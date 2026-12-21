@@ -1,8 +1,8 @@
 // المخزن
-import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, itemById } from '../state.js?v=1797887274';
-import { add } from '../db.js?v=1797887274';
-import { esc, EGP, num, toast, modal, fmtDate, fmtTime, uid, dayKey } from '../util.js?v=1797887274';
-import { icon } from '../icons.js?v=1797887274';
+import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, itemById } from '../state.js?v=1797887406';
+import { add } from '../db.js?v=1797887406';
+import { esc, EGP, num, toast, modal, fmtDate, fmtTime, uid, dayKey } from '../util.js?v=1797887406';
+import { icon } from '../icons.js?v=1797887406';
 
 const IN_REASONS = { production: 'إنتاج', purchase: 'شراء', sale_return: 'مرتجع بيع', adjust_in: 'تسوية زيادة' };
 const OUT_REASONS = { damage: 'تالف', gift: 'هدية', personal: 'استهلاك شخصي', adjust_out: 'تسوية نقص', sample: 'عينة' };

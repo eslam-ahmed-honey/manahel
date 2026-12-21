@@ -1,9 +1,9 @@
 // العملاء والآجل
-import { S, customerDebt, customerById } from '../state.js?v=1797887274';
-import { add } from '../db.js?v=1797887274';
-import { esc, EGP, num, toast, modal, fmtDate, fmtTime, confirmBox } from '../util.js?v=1797887274';
-import { showInvoice } from '../ui.js?v=1797887274';
-import { icon } from '../icons.js?v=1797887274';
+import { S, customerDebt, customerById } from '../state.js?v=1797887406';
+import { add } from '../db.js?v=1797887406';
+import { esc, EGP, num, toast, modal, fmtDate, fmtTime, confirmBox } from '../util.js?v=1797887406';
+import { showInvoice } from '../ui.js?v=1797887406';
+import { icon } from '../icons.js?v=1797887406';
 
 export function render(el) {
   const custs = S.customers.slice().sort((a, b) => customerDebt(b.id) - customerDebt(a.id));
