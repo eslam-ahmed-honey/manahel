@@ -104,6 +104,16 @@ window.addEventListener('hashchange', () => { if (S.ready) renderRoute(); });
 window.addEventListener('online', () => { setNet(); toast('رجع الاتصال — جاري المزامنة', 'ok'); });
 window.addEventListener('offline', () => { setNet(); toast('بدون إنترنت — الشغل بيتسجل على الجهاز'); });
 
+function layoutNav() {
+  const nav = document.getElementById('bottomNav');
+  const app = document.getElementById('app');
+  const screen = document.getElementById('screen');
+  if (!nav || !app || !screen) return;
+  const desktop = window.innerWidth >= 900;
+  if (desktop && nav.nextElementSibling !== screen) app.insertBefore(nav, screen);
+  else if (!desktop && nav.previousElementSibling !== screen) app.appendChild(nav);
+}
+
 async function boot() {
   setNet();
   try {
@@ -126,6 +136,8 @@ async function boot() {
       go(r);
     });
   });
+  layoutNav();
+  window.addEventListener('resize', layoutNav);
   const menuBtn = $('menuBtn');
   if (menuBtn) menuBtn.onclick = () => openMenu();
   if (navigator.serviceWorker) {

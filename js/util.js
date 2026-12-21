@@ -1,7 +1,7 @@
 // أدوات مساعدة عامة
 export const EGP = (n) => {
   const v = Math.round((Number(n) || 0) * 100) / 100;
-  return v.toLocaleString('ar-EG', { maximumFractionDigits: 2 }) + ' ج';
+  return v.toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ج';
 };
 export const num = (n) => Number(n) || 0;
 export const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

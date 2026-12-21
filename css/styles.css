@@ -106,8 +106,8 @@ textarea.input{min-height:80px;resize:vertical}
   border-radius:15px;padding:12px 14px;box-shadow:var(--shadow);
 }
 .list-row .grow{flex:1;min-width:0}
-.list-row .t{font-weight:700}
-.list-row .s{font-size:13px;color:var(--muted)}
+.list-row .t{display:block;font-weight:700}
+.list-row .s{display:block;font-size:13px;color:var(--muted);margin-top:1px}
 .list-row .end{text-align:left;font-weight:800;white-space:nowrap}
 .empty{text-align:center;color:var(--muted);padding:26px 10px;font-size:15px}
 
@@ -149,7 +149,11 @@ textarea.input{min-height:80px;resize:vertical}
 .nav-item .nav-ic{font-size:21px;line-height:1}
 .nav-item.on{color:var(--amber);background:var(--amber-soft)}
 @media(min-width:900px){
-  .bottomnav{display:none}
+  .bottomnav{position:static;display:flex;justify-content:center;gap:6px;background:transparent;border:0;
+    max-width:1080px;margin:0 auto;padding:8px 14px 0}
+  .bottomnav .nav-item{flex-direction:row;gap:7px;padding:9px 16px;font-size:15px;border:1px solid var(--line);background:#fff}
+  .bottomnav .nav-item .nav-ic{font-size:17px}
+  .bottomnav .nav-item.on{border-color:#F0D9AE}
 }
 
 /* modal / sheet */
