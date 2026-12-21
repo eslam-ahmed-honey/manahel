@@ -1,9 +1,11 @@
 // شاشة البيع
-import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, nextInvoiceNumber, customerById } from '../state.js?v=1797887865';
-import { add, update } from '../db.js?v=1797887865';
-import { esc, EGP, num, toast, modal, vibrate, uid, dayKey } from '../util.js?v=1797887865';
-import { showInvoice, printInvoice, whatsappInvoice } from '../ui.js?v=1797887865';
-import { icon } from '../icons.js?v=1797887865';
+import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, nextInvoiceNumber, customerById } from '../state.js?v=1797888111';
+import { add, update } from '../db.js?v=1797888111';
+import { esc, EGP, num, toast, modal, vibrate, uid, dayKey } from '../util.js?v=1797888111';
+import { showInvoice, printInvoice, whatsappInvoice } from '../ui.js?v=1797888111';
+import { icon } from '../icons.js?v=1797888111';
+import { openScanner } from '../scanner.js?v=1797888111';
+import { itemBarcode, normalizeCode } from '../barcode.js?v=1797888111';
 
 let cart = new Map();
 let channel = 'retail';
@@ -30,9 +32,12 @@ export function render(el) {
           ${whs.map((w) => `<option value="${w.id}" ${w.id === warehouseId ? 'selected' : ''}>${esc(w.name)}</option>`).join('')}
         </select>
       </label>` : ''}
-    <div style="position:relative;margin-bottom:12px">
-      <input class="input" id="search" placeholder="دوّر على صنف…" value="${esc(search)}" style="padding-left:44px" />
-      <span style="position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);display:grid;place-items:center">${icon('box', 'ic-sm')}</span>
+    <div class="row" style="gap:8px;margin-bottom:12px">
+      <div style="position:relative;flex:1">
+        <input class="input" id="search" placeholder="دوّر على صنف…" value="${esc(search)}" style="padding-left:44px" />
+        <span style="position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);display:grid;place-items:center">${icon('box', 'ic-sm')}</span>
+      </div>
+      <button class="btn btn-ghost scan-btn" id="scanBtn" aria-label="مسح الباركود">${icon('camera')}</button>
     </div>
     <div class="items-grid" id="itemsGrid">
       ${items.map((it) => {
@@ -64,6 +69,16 @@ export function render(el) {
   });
   const whSel = el.querySelector('#whSel');
   if (whSel) whSel.onchange = () => { warehouseId = whSel.value; render(el); };
+  const scanBtn = el.querySelector('#scanBtn');
+  if (scanBtn) scanBtn.onclick = () => openScanner((code) => {
+    const it = S.items.find((i) => normalizeCode(itemBarcode(i)) === code);
+    if (!it) { toast('مفيش صنف بالباركود ده', 'err'); return; }
+    const cur = cart.get(it.id) || 0;
+    cart.set(it.id, cur + 1);
+    vibrate(14);
+    toast('اتضاف: ' + it.name, 'ok');
+    render(el);
+  });
   const s = el.querySelector('#search');
   s.oninput = () => { search = s.value; const pos = s.selectionStart; render(el); const n = el.querySelector('#search'); n.focus(); n.setSelectionRange(pos, pos); };
 
@@ -184,6 +199,12 @@ function openCheckout(after) {
         <label class="field"><span>اسم العميل</span><input class="input" id="ncName" placeholder="الاسم" /></label>
         <label class="field"><span>الموبايل</span><input class="input" id="ncPhone" inputmode="tel" placeholder="01…" /></label>
       </div>
+      <label class="field"><span>نوع العميل</span>
+        <select class="input" id="ncType">
+          <option value="retail">قطاعي</option>
+          <option value="wholesale">جملة</option>
+        </select>
+      </label>
     </div>
     <label class="field" id="partialField" hidden>
       <span>دفعة الآن (اختياري)</span>
@@ -254,7 +275,8 @@ function openCheckout(after) {
           cName = root.querySelector('#ncName').value.trim();
           cPhone = root.querySelector('#ncPhone').value.trim();
           if (!cName) { toast('اكتب اسم العميل', 'err'); btn.disabled = false; btn.textContent = 'حفظ البيعة'; return; }
-          cid = await add('customers', { name: cName, phone: cPhone, active: true, createdAt: new Date().toISOString() });
+          const cType = root.querySelector('#ncType') ? root.querySelector('#ncType').value : 'retail';
+          cid = await add('customers', { name: cName, phone: cPhone, type: cType, active: true, createdAt: new Date().toISOString() });
         } else if (customerId) {
           const c = customerById(customerId);
           cid = customerId;

@@ -1,8 +1,9 @@
 // الإعدادات
-import { S, stockOf } from '../state.js?v=1797887865';
-import { add, update, remove, isCloud, signOutNow } from '../db.js?v=1797887865';
-import { esc, EGP, num, toast, modal, confirmBox, downloadJson, dayKey } from '../util.js?v=1797887865';
-import { icon } from '../icons.js?v=1797887865';
+import { S, stockOf } from '../state.js?v=1797888111';
+import { add, update, remove, isCloud, signOutNow } from '../db.js?v=1797888111';
+import { esc, EGP, num, toast, modal, confirmBox, downloadJson, dayKey } from '../util.js?v=1797888111';
+import { icon } from '../icons.js?v=1797888111';
+import { makeInternalBarcode, showBarcode } from '../barcode.js?v=1797888111';
 
 export function render(el) {
   const st = S.settings || {};
@@ -22,7 +23,7 @@ export function render(el) {
       ${S.items.map((it) => `<div class="list-row" data-iid="${it.id}" style="cursor:pointer">
         <span class="grow">
           <span class="t">${esc(it.name)}${it.active === false ? ' <span class="badge">موقوف</span>' : ''}</span>
-          <span class="s">جملة ${EGP(it.wholesalePrice)} • قطاعي ${EGP(it.retailPrice)} • رصيد ${stockOf(it.id)} • تكلفة الكيلو ${it.costPerKg != null ? EGP(it.costPerKg) : 'مش مسجلة'}</span>
+          <span class="s">جملة ${EGP(it.wholesalePrice)} • قطاعي ${EGP(it.retailPrice)} • رصيد ${stockOf(it.id)} • باركود ${esc(it.barcode || makeInternalBarcode(it.id))}</span>
         </span>
       </div>`).join('')}
     </div>
@@ -105,6 +106,12 @@ function itemModal(existing, after) {
         <label class="field"><span>تكلفة الكيلو (ج)</span><input class="input" id="iCostKg" inputmode="decimal" value="${it.costPerKg != null ? it.costPerKg : ''}" placeholder="فاضية = تقديري" /></label>
       </div>
       <label class="field"><span>حد التنبيه (رصيد قليل)</span><input class="input" id="iMin" inputmode="decimal" value="${it.minStock != null ? it.minStock : 5}" placeholder="5" /></label>
+      <label class="field"><span>الباركود (اختياري)</span>
+        <div class="row" style="gap:8px">
+          <input class="input" id="iBarcode" value="${esc(it.barcode || '')}" placeholder="سيبه فاضي = كود داخلي" style="flex:1" />
+          <button class="btn btn-ghost" id="iBcShow" type="button" style="flex:0 0 auto">${icon('barcode', 'ic-sm')}</button>
+        </div>
+      </label>
       <div class="grid2">
         <label class="field"><span>سعر الجملة</span><input class="input" id="iWhole" inputmode="decimal" value="${it.wholesalePrice != null ? it.wholesalePrice : ''}" placeholder="0" /></label>
         <label class="field"><span>سعر القطاعي</span><input class="input" id="iRetail" inputmode="decimal" value="${it.retailPrice != null ? it.retailPrice : ''}" placeholder="0" /></label>
@@ -118,8 +125,10 @@ function itemModal(existing, after) {
         label: 'حفظ', cls: 'btn-primary', onClick: async () => {
           const name = m.el.querySelector('#iName').value.trim();
           if (!name) { toast('اكتب اسم الصنف', 'err'); return false; }
+          const barcodeInput = m.el.querySelector('#iBarcode').value.trim();
           const data = {
             name,
+            barcode: barcodeInput || (existing && existing.barcode) || makeInternalBarcode(existing ? existing.id : 'tmp-' + Date.now()),
             type: m.el.querySelector('#iType').value.trim(),
             unitLabel: m.el.querySelector('#iUnit').value.trim() || 'كيلو',
             weightKg: num(m.el.querySelector('#iWeight').value) || 1,
@@ -137,6 +146,16 @@ function itemModal(existing, after) {
       },
     ],
   });
+  const bcBtn = m.el.querySelector('#iBcShow');
+  if (bcBtn) bcBtn.onclick = () => {
+    const preview = {
+      id: existing ? existing.id : 'tmp',
+      name: m.el.querySelector('#iName').value.trim() || 'صنف',
+      barcode: m.el.querySelector('#iBarcode').value.trim(),
+      retailPrice: num(m.el.querySelector('#iRetail').value),
+    };
+    showBarcode(preview);
+  };
   const del = m.el.querySelector('#delItem');
   if (del) del.onclick = async () => {
     m.close();

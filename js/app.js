@@ -1,15 +1,16 @@
 // نقطة البداية
-import { firebaseConfig } from './firebase-config.js?v=1797887865';
-import { initDb, onAuth, signIn, signOutNow, dbState, isCloud } from './db.js?v=1797887865';
-import { S, startState } from './state.js?v=1797887865';
-import { esc, toast } from './util.js?v=1797887865';
-import * as home from './screens/home.js?v=1797887865';
-import * as sell from './screens/sell.js?v=1797887865';
-import * as stock from './screens/stock.js?v=1797887865';
-import * as customers from './screens/customers.js?v=1797887865';
-import * as expenses from './screens/expenses.js?v=1797887865';
-import * as reports from './screens/reports.js?v=1797887865';
-import * as settings from './screens/settings.js?v=1797887865';
+import { firebaseConfig } from './firebase-config.js?v=1797888111';
+import { initDb, onAuth, signIn, signOutNow, dbState, isCloud } from './db.js?v=1797888111';
+import { S, startState } from './state.js?v=1797888111';
+import { esc, toast } from './util.js?v=1797888111';
+import * as home from './screens/home.js?v=1797888111';
+import * as sell from './screens/sell.js?v=1797888111';
+import * as stock from './screens/stock.js?v=1797888111';
+import * as customers from './screens/customers.js?v=1797888111';
+import * as expenses from './screens/expenses.js?v=1797888111';
+import * as reports from './screens/reports.js?v=1797888111';
+import * as settings from './screens/settings.js?v=1797888111';
+import { ensureWeeklyReport } from './weekly.js?v=1797888111';
 
 const SCREENS = { home, sell, stock, customers, expenses, reports, settings };
 const NAV_MAP = { home: 'home', sell: 'sell', stock: 'stock', customers: 'customers', expenses: 'more', reports: 'more', settings: 'more' };
@@ -74,6 +75,8 @@ function showAuth() {
   };
   $('authPass').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('authBtn').click(); });
 }
+
+let weeklyChecked = false;
 
 function renderRoute() {
   const h = (location.hash || '#/home').replace('#/', '');
@@ -140,6 +143,10 @@ async function boot() {
     if (!user && isCloud()) { showAuth(); return; }
     startState(() => {
       if (S.ready) renderApp();
+      if (S.ready && !weeklyChecked) {
+        weeklyChecked = true;
+        ensureWeeklyReport().then(() => { if (S.ready) renderRoute(); }).catch(() => {});
+      }
     });
   });
   document.querySelectorAll('.nav-item').forEach((a) => {

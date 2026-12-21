@@ -1,9 +1,9 @@
 // العملاء والآجل
-import { S, customerDebt, customerById } from '../state.js?v=1797887865';
-import { add } from '../db.js?v=1797887865';
-import { esc, EGP, num, toast, modal, fmtDate, fmtTime, confirmBox } from '../util.js?v=1797887865';
-import { showInvoice } from '../ui.js?v=1797887865';
-import { icon } from '../icons.js?v=1797887865';
+import { S, customerDebt, customerById, daysSinceLastPayment } from '../state.js?v=1797888111';
+import { add } from '../db.js?v=1797888111';
+import { esc, EGP, num, toast, modal, fmtDate, fmtTime, confirmBox } from '../util.js?v=1797888111';
+import { showInvoice } from '../ui.js?v=1797888111';
+import { icon } from '../icons.js?v=1797888111';
 
 export function render(el) {
   const custs = S.customers.slice().sort((a, b) => customerDebt(b.id) - customerDebt(a.id));
@@ -18,10 +18,13 @@ export function render(el) {
     <div class="list">
       ${custs.map((c) => {
         const d = customerDebt(c.id);
+        const days = daysSinceLastPayment(c.id);
+        const typeLabel = c.type === 'wholesale' ? 'جملة' : 'قطاعي';
         return `<div class="list-row" data-cid="${c.id}" style="cursor:pointer">
+          <span class="ico-box">${icon('user')}</span>
           <span class="grow">
             <span class="t">${esc(c.name)}</span>
-            <span class="s">${esc(c.phone || '')} ${d > 0 ? '' : '• مسدد'}</span>
+            <span class="s">${typeLabel}${c.phone ? ' • ' + esc(c.phone) : ''}${d > 0 ? (days > 30 ? ' • من غير دفعة من ' + days + ' يوم' : '') : ' • مسدد'}</span>
           </span>
           <span class="end" style="color:${d > 0 ? '#C0392B' : '#1F7A4D'}">${d > 0 ? EGP(d) : '0 ج'}</span>
         </div>`;
@@ -41,7 +44,13 @@ export function customerModal(after) {
     title: 'عميل جديد',
     body: `
       <label class="field"><span>الاسم</span><input class="input" id="cName" placeholder="اسم العميل" /></label>
-      <label class="field"><span>الموبايل</span><input class="input" id="cPhone" inputmode="tel" placeholder="01…" /></label>
+      <label class="field"><span>الموبايل (اختياري)</span><input class="input" id="cPhone" inputmode="tel" placeholder="01…" /></label>
+      <label class="field"><span>نوع العميل</span>
+        <select class="input" id="cType">
+          <option value="retail">قطاعي</option>
+          <option value="wholesale">جملة</option>
+        </select>
+      </label>
       <label class="field"><span>ملاحظة</span><input class="input" id="cNote" placeholder="اختياري" /></label>`,
     actions: [
       { label: 'إلغاء', cls: 'btn-ghost' },
@@ -51,7 +60,9 @@ export function customerModal(after) {
           if (!name) { toast('اكتب الاسم', 'err'); return false; }
           await add('customers', {
             name, phone: m.el.querySelector('#cPhone').value.trim(),
+            type: m.el.querySelector('#cType').value,
             note: m.el.querySelector('#cNote').value.trim(), active: true,
+            createdAt: new Date().toISOString(),
           });
           toast('اتضاف', 'ok');
           after && after();
@@ -94,7 +105,9 @@ function customerPage(cid, after) {
         <div class="stat ${debt > 0 ? 'danger' : 'ok'}"><div class="k">الباقي عليه</div><div class="v">${EGP(debt)}</div></div>
         <div class="stat"><div class="k">عدد الفواتير</div><div class="v">${invs.length}</div></div>
       </div>
-      ${c.phone ? `<div class="s" style="color:var(--muted);margin-bottom:10px">${esc(c.phone)}</div>` : ''}
+      <div class="s" style="color:var(--muted);margin-bottom:10px">
+        ${c.type === 'wholesale' ? 'عميل جملة' : 'عميل قطاعي'}${c.phone ? ' • ' + esc(c.phone) : ''}${debt > 0 && daysSinceLastPayment(cid) > 30 ? ' • من غير دفعة من ' + daysSinceLastPayment(cid) + ' يوم' : ''}
+      </div>
       <div class="row" style="margin-bottom:12px">
         <button class="btn btn-ok btn-sm" id="payBtn" style="flex:1">${icon('money', 'ic-sm')} تحصيل دفعة</button>
         <button class="btn btn-ghost btn-sm" id="waBtn" style="flex:1" ${c.phone ? '' : 'disabled'}>${icon('chat', 'ic-sm')} واتساب</button>

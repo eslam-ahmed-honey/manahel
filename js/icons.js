@@ -27,6 +27,8 @@ const P = {
   logout: '<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 8l-4 4 4 4"/><path d="M6 12h9"/>',
   calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/>',
   money: '<rect x="3" y="6" width="18" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/>',
+  camera: '<path d="M4 8.5h3l1.4-2.2h7.2L17 8.5h3A1.5 1.5 0 0 1 21.5 10v7A1.5 1.5 0 0 1 20 18.5H4A1.5 1.5 0 0 1 2.5 17v-7A1.5 1.5 0 0 1 4 8.5Z"/><circle cx="12" cy="13.3" r="3.2"/>',
+  barcode: '<path d="M3.5 5v14"/><path d="M6.5 5v14"/><path d="M9.8 5v10"/><path d="M13 5v14"/><path d="M16.4 5v10"/><path d="M20 5v14"/>',
 };
 
 export function icon(name, cls = 'ic') {

@@ -1,8 +1,9 @@
 // الرئيسية
-import { S, invoicesIn, salesTotal, totalDebt, stockOf, activeItems, totalStockKg, recurringDue, cycleLabel, lowStockItems, minStockOf, oldestUnpaidDays, customerDebt } from '../state.js?v=1797887865';
-import { esc, EGP, fmtDate, fmtTime, num, todayKey, monthStart, dayKey } from '../util.js?v=1797887865';
-import { showInvoice } from '../ui.js?v=1797887865';
-import { icon } from '../icons.js?v=1797887865';
+import { S, salesTotal, totalDebt, stockOf, activeItems, totalStockKg, recurringDue, cycleLabel, lowStockItems, minStockOf, debtorsList, paymentsIn, paymentsTotal } from '../state.js?v=1797888111';
+import { esc, EGP, fmtDate, fmtTime, todayKey, monthStart, dayKey } from '../util.js?v=1797888111';
+import { showInvoice } from '../ui.js?v=1797888111';
+import { icon } from '../icons.js?v=1797888111';
+import { weekKeyOf, currentWeeklyReport, showWeekly } from '../weekly.js?v=1797888111';
 
 export function render(el) {
   const today = new Date();
@@ -10,13 +11,14 @@ export function render(el) {
   const todayInvs = S.invoices.filter((i) => !i.canceled && dayKey(i.date) === tKey);
   const monthInvs = S.invoices.filter((i) => !i.canceled && new Date(i.date) >= monthStart(today));
   const debt = totalDebt();
+  const collected = paymentsTotal(paymentsIn(monthStart(today), today));
   const dueRecs = S.recurring.filter((r) => recurringDue(r));
   const hasStock = activeItems().some((it) => stockOf(it.id) > 0);
   const low = hasStock ? lowStockItems() : [];
-  const oldDebtors = S.customers
-    .map((c) => ({ c, days: oldestUnpaidDays(c.id), amount: customerDebt(c.id) }))
-    .filter((x) => x.days > 30 && x.amount > 0.5)
-    .sort((a, b) => b.days - a.days);
+  const debtors = debtorsList();
+  const oldDebtors = debtors.filter((x) => x.days > 30);
+  const wk = currentWeeklyReport();
+  const wkSaved = (S.weeklyReports || []).some((r) => r.id === weekKeyOf());
 
   const alerts = [];
   low.slice(0, 3).forEach((it) => alerts.push({
@@ -26,10 +28,10 @@ export function render(el) {
     route: '#/stock',
   }));
   if (low.length > 3) alerts.push({ icon: 'box', cls: 'amber', title: 'و' + (low.length - 3) + ' صنف كمان رصيده قليل', sub: '', route: '#/stock' });
-  oldDebtors.slice(0, 3).forEach(({ c, days, amount }) => alerts.push({
+  oldDebtors.slice(0, 3).forEach(({ c, amount, days }) => alerts.push({
     icon: 'user', cls: 'danger',
     title: c.name + ' عليه ' + EGP(amount),
-    sub: 'أقدم فاتورة آجل من ' + days + ' يوم',
+    sub: 'من غير أي دفعة من ' + days + ' يوم',
     route: '#/customers',
   }));
   dueRecs.forEach((r) => alerts.push({
@@ -52,8 +54,32 @@ export function render(el) {
       <div class="stat amber"><div class="k">مبيعات اليوم</div><div class="v">${EGP(salesTotal(todayInvs))}</div></div>
       <div class="stat"><div class="k">فواتير اليوم</div><div class="v">${todayInvs.length}</div></div>
       <div class="stat blue"><div class="k">مبيعات الشهر</div><div class="v">${EGP(salesTotal(monthInvs))}</div></div>
-      <div class="stat ${debt > 0 ? 'danger' : 'ok'}"><div class="k">إجمالي الديون (آجل)</div><div class="v">${EGP(debt)}</div></div>
+      <div class="stat ok"><div class="k">تحصيل الشهر</div><div class="v">${EGP(collected)}</div></div>
     </div>
+
+    ${debt > 0 ? `
+      <div class="card recv">
+        <div class="recv-head">
+          <span>${icon('users', 'ic-sm')} مستحق لك</span>
+          <b>${EGP(debt)}</b>
+        </div>
+        ${debtors.slice(0, 3).map((x) => `
+          <div class="recv-row" data-cid="${x.c.id}">
+            <span class="grow">
+              <span class="t">${esc(x.c.name)}</span>
+              <span class="s">${x.days > 30 ? 'من غير دفعة من ' + x.days + ' يوم' : 'آخر دفعة قريبة'}</span>
+            </span>
+            <span class="end" style="color:#C0392B">${EGP(x.amount)}</span>
+          </div>`).join('')}
+        <button class="btn btn-ghost btn-sm btn-block" id="allCust" style="margin-top:8px">كل العملاء (${debtors.length})</button>
+      </div>` : ''}
+
+    ${wkSaved ? `
+      <button class="list-row wk-ready" id="wkRow" style="width:100%;text-align:right;cursor:pointer">
+        <span class="ico-box">${icon('chart')}</span>
+        <span class="grow"><span class="t">تقرير الأسبوع جاهز</span><span class="s">مبيعات ${EGP(wk.sales)} • ربح ${EGP(wk.profit)}</span></span>
+        <span class="badge blue">تقرير</span>
+      </button>` : ''}
 
     ${alerts.length ? `
       <div class="sec-title"><h2>تنبيهات</h2><span class="hint">${alerts.length}</span></div>
@@ -99,6 +125,13 @@ export function render(el) {
   el.querySelector('#newSale').onclick = () => { location.hash = '#/sell'; };
   const goIn = el.querySelector('#goIn');
   if (goIn) goIn.onclick = () => { location.hash = '#/stock/in'; };
+  const allCust = el.querySelector('#allCust');
+  if (allCust) allCust.onclick = () => { location.hash = '#/customers'; };
+  el.querySelectorAll('.recv-row').forEach((row) => {
+    row.onclick = () => { location.hash = '#/customers'; };
+  });
+  const wkRow = el.querySelector('#wkRow');
+  if (wkRow) wkRow.onclick = () => showWeekly(wk);
   el.querySelectorAll('[data-route]').forEach((row) => {
     row.onclick = () => { location.hash = row.dataset.route; };
   });

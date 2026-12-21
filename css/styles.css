@@ -267,3 +267,33 @@ textarea.input{min-height:80px;resize:vertical}
 .empty-stock .es-t{font-size:19px;font-weight:900}
 .empty-stock .es-s{font-size:13px;color:var(--muted);line-height:1.5;max-width:280px}
 .empty-stock .btn{margin-top:8px;width:100%;max-width:320px}
+
+/* ===== الباركود والماسح ===== */
+.scan-btn{flex:0 0 auto;width:52px;min-height:52px;padding:0;display:grid;place-items:center}
+.scan-wrap{position:relative;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:3/4;margin-bottom:10px}
+.scan-wrap video{width:100%;height:100%;object-fit:cover;display:block}
+.scan-frame{position:absolute;left:8%;right:8%;top:30%;height:34%;border:2px solid #fff;border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+.bc-img{display:block;width:100%;max-width:320px;margin:8px auto;background:#fff;border-radius:10px;padding:6px}
+.bc-code{font-weight:800;letter-spacing:1.5px;font-variant-numeric:tabular-nums;margin-bottom:4px}
+.bc-label{background:#fff;color:#000;padding:10px;text-align:center;font-family:'Cairo',Tahoma,sans-serif;width:62mm;margin:0 auto;border-radius:8px}
+.bc-label .bc-name{font-weight:800;font-size:13px;margin-bottom:4px}
+.bc-label .bc-price{font-weight:900;font-size:14px;margin-top:2px}
+
+/* ===== مستحق لك ===== */
+.recv{margin:12px 0 4px}
+.recv-head{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:15px;margin-bottom:6px}
+.recv-head span{display:flex;align-items:center;gap:6px}
+.recv-head b{font-size:22px;color:#C0392B;font-variant-numeric:tabular-nums}
+.recv-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line);cursor:pointer}
+.recv-row .t{display:block;font-weight:700;font-size:14px}
+.recv-row .s{display:block;font-size:12px;color:var(--muted)}
+
+/* ===== تقرير الأسبوع ===== */
+.wk-ready{display:flex;align-items:center;gap:10px;width:100%;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;margin:10px 0}
+.wk-card .wk-t{display:flex;align-items:center;gap:6px;font-weight:900;font-size:15px}
+.wk-card .wk-s{font-size:12.5px;color:var(--muted);margin-top:2px}
+.wk-line{display:flex;justify-content:space-between;padding:5px 0;font-size:14px;border-bottom:1px dashed var(--line)}
+.wk-line:last-child{border-bottom:0}
+.wk-line b{font-variant-numeric:tabular-nums}
+.wk-line b.ok{color:#1F7A4D}
+.wk-line b.bad{color:#C0392B}

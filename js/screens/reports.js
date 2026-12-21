@@ -1,6 +1,8 @@
 // التقارير
-import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg } from '../state.js?v=1797887865';
-import { esc, EGP, num, fmtDate, dayKey, monthStart, toDate } from '../util.js?v=1797887865';
+import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg } from '../state.js?v=1797888111';
+import { esc, EGP, num, fmtDate, dayKey, monthStart, toDate } from '../util.js?v=1797888111';
+import { icon } from '../icons.js?v=1797888111';
+import { showWeekly, currentWeeklyReport, buildWeeklyReport, weekKeyOf } from '../weekly.js?v=1797888111';
 
 let period = 'month';
 
@@ -48,7 +50,26 @@ export function render(el) {
   const debtors = S.customers.map((c) => ({ c, d: customerDebt(c.id) })).filter((x) => x.d > 0).sort((a, b) => b.d - a.d);
   const stockRows = activeItems().map((it) => ({ it, q: stockOf(it.id) }));
 
+  const wk = currentWeeklyReport();
+  const pastWeeks = (S.weeklyReports || []).filter((r) => r.id !== weekKeyOf()).sort((a, b) => (a.id < b.id ? 1 : -1)).slice(0, 4);
+
   el.innerHTML = `
+    <div class="card wk-card" style="margin-bottom:12px">
+      <div class="row" style="justify-content:space-between;align-items:center;gap:10px">
+        <div class="grow">
+          <div class="wk-t">${icon('chart', 'ic-sm')} تقرير الأسبوع</div>
+          <div class="wk-s">مبيعات ${EGP(wk.sales)} • ربح ${EGP(wk.profit)}${wk.estimated ? ' (تقديري)' : ''}</div>
+        </div>
+        <button class="btn btn-primary btn-sm" id="wkOpen">افتح التقرير</button>
+      </div>
+    </div>
+    ${pastWeeks.length ? `<div class="list" style="margin-bottom:12px">${pastWeeks.map((r) => `
+      <div class="list-row" data-wk="${r.id}" style="cursor:pointer">
+        <span class="ico-box">${icon('calendar')}</span>
+        <span class="grow"><span class="t">أسبوع ${fmtDate(r.from)}</span><span class="s">مبيعات ${EGP(r.sales)} • ربح ${EGP(r.profit)}</span></span>
+        <span class="end">${EGP(r.sales)}</span>
+      </div>`).join('')}</div>` : ''}
+
     <div class="seg" style="margin-bottom:12px">
       <button data-p="today" class="${period === 'today' ? 'on' : ''}">اليوم</button>
       <button data-p="week" class="${period === 'week' ? 'on' : ''}">7 أيام</button>
@@ -109,4 +130,12 @@ export function render(el) {
   `;
 
   el.querySelectorAll('.seg button').forEach((b) => { b.onclick = () => { period = b.dataset.p; render(el); }; });
+  const wkOpen = el.querySelector('#wkOpen');
+  if (wkOpen) wkOpen.onclick = () => showWeekly(wk);
+  el.querySelectorAll('[data-wk]').forEach((row) => {
+    row.onclick = () => {
+      const rep = (S.weeklyReports || []).find((r) => r.id === row.dataset.wk);
+      if (rep) showWeekly(rep);
+    };
+  });
 }

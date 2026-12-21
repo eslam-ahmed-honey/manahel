@@ -1,13 +1,13 @@
 // حالة التطبيق والحسابات المشتقة
-import { watch, add, update, isCloud, dbState } from './db.js?v=1797887865';
-import { num, dayKey, toDate, todayKey, uid } from './util.js?v=1797887865';
+import { watch, add, update, isCloud, dbState } from './db.js?v=1797888111';
+import { num, dayKey, toDate, todayKey, uid } from './util.js?v=1797888111';
 
 export const S = {
   items: [], warehouses: [], movements: [], invoices: [], customers: [],
-  payments: [], expenses: [], recurring: [], settings: null, ready: false,
+  payments: [], expenses: [], recurring: [], weeklyReports: [], settings: null, ready: false,
 };
 
-const COLLS = ['items', 'warehouses', 'movements', 'invoices', 'customers', 'payments', 'expenses', 'recurring', 'settings'];
+const COLLS = ['items', 'warehouses', 'movements', 'invoices', 'customers', 'payments', 'expenses', 'recurring', 'weeklyReports', 'settings'];
 const loaded = new Set();
 let onChange = () => {};
 
@@ -108,6 +108,49 @@ export function customerDebt(customerId) {
     if (p.customerId === customerId) d -= num(p.amount);
   }
   return Math.round(d * 100) / 100;
+}
+
+export function paymentsIn(from, to) {
+  return S.payments.filter((p) => {
+    const d = toDate(p.date);
+    if (!d) return false;
+    if (from && d < from) return false;
+    if (to && d > to) return false;
+    return true;
+  });
+}
+export const paymentsTotal = (rows) => rows.reduce((a, p) => a + num(p.amount), 0);
+
+/* آخر دفعة للعميل (أو أقدم فاتورة آجل لسه مفتوحة لو مفيش دفعات) */
+export function lastPaymentDate(customerId) {
+  let last = null;
+  for (const p of S.payments) {
+    if (p.customerId !== customerId) continue;
+    const d = toDate(p.date);
+    if (d && (!last || d > last)) last = d;
+  }
+  return last;
+}
+
+export function daysSinceLastPayment(customerId) {
+  let base = lastPaymentDate(customerId);
+  if (!base) {
+    const open = S.invoices
+      .filter((i) => i.customerId === customerId && !i.canceled && (num(i.total) - num(i.paidAmount)) > 0.5)
+      .map((i) => toDate(i.date))
+      .filter(Boolean)
+      .sort((a, b) => a - b);
+    base = open[0] || null;
+  }
+  if (!base) return 0;
+  return Math.max(0, Math.floor((Date.now() - base.getTime()) / 86400000));
+}
+
+export function debtorsList() {
+  return S.customers
+    .map((c) => ({ c, amount: customerDebt(c.id), days: daysSinceLastPayment(c.id) }))
+    .filter((x) => x.amount > 0.5)
+    .sort((a, b) => b.amount - a.amount);
 }
 
 export function totalDebt() {
