@@ -1,8 +1,8 @@
 // أرشيف الفواتير — كل بيعة فاتورة مستقلة، وترجع لأي فاتورة في أي وقت
-import { S } from '../state.js?v=1797892884';
-import { esc, EGP, num, fmtDateShort, fmtTime, toDate } from '../util.js?v=1797892884';
-import { icon } from '../icons.js?v=1797892884';
-import { showInvoice } from '../ui.js?v=1797892884';
+import { S } from '../state.js?v=1797893057';
+import { esc, EGP, num, fmtDateShort, fmtTime, toDate } from '../util.js?v=1797893057';
+import { icon } from '../icons.js?v=1797893057';
+import { showInvoice } from '../ui.js?v=1797893057';
 
 let q = '';
 let fromDate = '';
@@ -54,11 +54,10 @@ export function render(el) {
     ${shown.length ? `<div class="list">${shown.map((inv) => {
       const ch = inv.channel === 'wholesale' ? 'جملة' : 'قطاعي';
       const pay = inv.payment === 'credit' ? 'آجل' : 'كاش';
-      return `<div class="list-row" data-inv="${inv.id}" style="cursor:pointer">
-        <span class="ico-box">${icon('sell')}</span>
+      return `<div class="list-row inv-row" data-inv="${inv.id}" style="cursor:pointer">
         <span class="grow">
           <span class="t">${esc(inv.number || '')}${inv.canceled ? ' <span class="badge danger" style="font-size:10px">ملغية</span>' : ''}</span>
-          <span class="s">${fmtDateShort(inv.date)} — ${fmtTime(inv.date)} • ${esc(inv.customerName || 'عميل نقدي')} • ${ch} / ${pay}</span>
+          <span class="s">${fmtDateShort(inv.date)} ${fmtTime(inv.date)} • ${esc(inv.customerName || 'عميل نقدي')} • ${ch} / ${pay}</span>
         </span>
         <span class="end" style="${inv.canceled ? 'text-decoration:line-through;color:var(--muted)' : ''}">${EGP(inv.total)}</span>
       </div>`;

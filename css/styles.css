@@ -324,5 +324,7 @@ input,select,textarea{max-width:100%;box-sizing:border-box}
 .mv-nums .bal{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 /* ===== أرشيف الفواتير ===== */
 .inv-line .nm{font-size:14px}
+.inv-row .s{font-size:11.5px;white-space:normal;line-height:1.5}
+.inv-row .t{font-size:15px}
 .inv-line .q{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 .link-btn{background:none;border:0;padding:0;font-family:inherit;color:var(--honey);font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
