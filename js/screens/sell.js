@@ -1,11 +1,11 @@
 // شاشة البيع
-import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, nextInvoiceNumber, customerById } from '../state.js?v=1797891643';
-import { add, update } from '../db.js?v=1797891643';
-import { esc, EGP, num, toast, modal, vibrate, uid, dayKey, confirmBox } from '../util.js?v=1797891643';
-import { showInvoice, printInvoice, whatsappInvoice } from '../ui.js?v=1797891643';
-import { icon } from '../icons.js?v=1797891643';
-import { openScanner } from '../scanner.js?v=1797891643';
-import { itemBarcode, normalizeCode } from '../barcode.js?v=1797891643';
+import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, nextInvoiceNumber, customerById } from '../state.js?v=1797891785';
+import { add, update } from '../db.js?v=1797891785';
+import { esc, EGP, num, toast, modal, vibrate, uid, dayKey, confirmBox } from '../util.js?v=1797891785';
+import { showInvoice, printInvoice, whatsappInvoice } from '../ui.js?v=1797891785';
+import { icon } from '../icons.js?v=1797891785';
+import { openScanner } from '../scanner.js?v=1797891785';
+import { itemBarcode, normalizeCode } from '../barcode.js?v=1797891785';
 
 let cart = new Map();
 let channel = 'retail';
@@ -281,7 +281,7 @@ function openCheckout(after) {
 
     box.innerHTML = [...cart.entries()].map(([id, q]) => {
       const it = S.items.find((i) => i.id === id);
-      return `<div class="cart-line" data-lid="${id}">
+      return `<div class="cart-line cart-edit" data-lid="${id}">
         <span class="nm">${esc(itemTitle(it))}<span class="unit-sm">${esc(unitOf(it))}</span></span>
         <span class="stepper">
           <button data-act="minus" aria-label="أنقص">−</button>

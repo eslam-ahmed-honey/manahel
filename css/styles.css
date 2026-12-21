@@ -178,6 +178,11 @@ input,select,textarea{max-width:100%;box-sizing:border-box}
   color:var(--danger);display:grid;place-items:center;padding:0}
 .line-del:active{transform:scale(.92)}
 .cart-line .unit-sm{font-size:11px;color:var(--muted);font-weight:600;margin-right:6px}
+.cart-edit{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"nm nm del" "step . price";gap:8px;align-items:center;padding:10px 0}
+.cart-edit .nm{grid-area:nm;min-width:0;font-size:14.5px}
+.cart-edit .line-del{grid-area:del}
+.cart-edit .stepper{grid-area:step}
+.cart-edit .end{grid-area:price;justify-self:end;min-width:0}
 .total-bar{position:sticky;bottom:calc(var(--nav-h) + 10px);z-index:20;margin-top:var(--s3);
   background:color-mix(in srgb,var(--card) 92%, var(--honey-soft));border:1px solid color-mix(in srgb,var(--honey) 26%,var(--line));
   border-radius:var(--r-lg);padding:12px 14px;box-shadow:var(--shadow);backdrop-filter:blur(8px)}
