@@ -1,6 +1,6 @@
 // حالة التطبيق والحسابات المشتقة
-import { watch, add, update, isCloud, dbState } from './db.js?v=1797891519';
-import { num, dayKey, toDate, todayKey, uid } from './util.js?v=1797891519';
+import { watch, add, update, isCloud, dbState } from './db.js?v=1797891643';
+import { num, dayKey, toDate, todayKey, uid } from './util.js?v=1797891643';
 
 export const S = {
   items: [], warehouses: [], movements: [], invoices: [], customers: [],
@@ -101,7 +101,7 @@ export const invoiceTotal = (inv) => num(inv.total);
 export function customerDebt(customerId) {
   let d = 0;
   for (const inv of S.invoices) {
-    if (inv.customerId !== customerId) continue;
+    if (inv.customerId !== customerId || inv.canceled) continue;
     d += num(inv.total) - num(inv.paidAmount);
   }
   for (const p of S.payments) {

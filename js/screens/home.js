@@ -1,9 +1,9 @@
 // الرئيسية
-import { S, salesTotal, totalDebt, stockOf, activeItems, totalStockKg, recurringDue, cycleLabel, lowStockItems, minStockOf, debtorsList, paymentsIn, paymentsTotal } from '../state.js?v=1797891519';
-import { esc, EGP, fmtDate, fmtTime, todayKey, monthStart, dayKey } from '../util.js?v=1797891519';
-import { showInvoice } from '../ui.js?v=1797891519';
-import { icon } from '../icons.js?v=1797891519';
-import { weekKeyOf, currentWeeklyReport, showWeekly } from '../weekly.js?v=1797891519';
+import { S, salesTotal, totalDebt, stockOf, activeItems, totalStockKg, recurringDue, cycleLabel, lowStockItems, minStockOf, debtorsList, paymentsIn, paymentsTotal } from '../state.js?v=1797891643';
+import { esc, EGP, fmtDate, fmtTime, todayKey, monthStart, dayKey } from '../util.js?v=1797891643';
+import { showInvoice } from '../ui.js?v=1797891643';
+import { icon } from '../icons.js?v=1797891643';
+import { weekKeyOf, currentWeeklyReport, showWeekly } from '../weekly.js?v=1797891643';
 
 export function render(el) {
   const today = new Date();
@@ -41,7 +41,7 @@ export function render(el) {
     route: '#/expenses',
   }));
 
-  const recent = S.invoices.filter((i) => !i.canceled)
+  const recent = S.invoices.slice()
     .sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 6);
 
   el.innerHTML = `
@@ -115,10 +115,10 @@ export function render(el) {
     ${recent.length ? `<div class="list">${recent.map((inv) => `
       <div class="list-row" data-inv="${inv.id}" style="cursor:pointer">
         <span class="grow">
-          <span class="t">${esc(inv.customerName || 'عميل نقدي')} — ${esc(inv.number || '')}</span>
+          <span class="t">${esc(inv.customerName || 'عميل نقدي')} — ${esc(inv.number || '')}${inv.canceled ? ' <span class="badge danger" style="font-size:10px">ملغية</span>' : ''}</span>
           <span class="s">${fmtDate(inv.date)} ${fmtTime(inv.date)} • ${inv.channel === 'wholesale' ? 'جملة' : 'قطاعي'} • ${inv.payment === 'credit' ? 'آجل' : 'كاش'}</span>
         </span>
-        <span class="end">${EGP(inv.total)}</span>
+        <span class="end" style="${inv.canceled ? 'text-decoration:line-through;color:var(--muted)' : ''}">${EGP(inv.total)}</span>
       </div>`).join('')}</div>` : `<div class="empty">لسه مفيش فواتير — اضغط "بيعة جديدة"</div>`}
   `;
 

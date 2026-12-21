@@ -1,8 +1,8 @@
 // عناصر مشتركة: القائمة، الفاتورة، الطباعة، واتساب
-import { S, itemById, customerById, stockOf } from './state.js?v=1797891519';
-import { esc, EGP, fmtDate, fmtTime, num, modal, toast, confirmBox, vibrate } from './util.js?v=1797891519';
-import { remove, update } from './db.js?v=1797891519';
-import { icon } from './icons.js?v=1797891519';
+import { S, itemById, customerById, stockOf } from './state.js?v=1797891643';
+import { esc, EGP, fmtDate, fmtTime, num, modal, toast, confirmBox, vibrate } from './util.js?v=1797891643';
+import { remove, update, add } from './db.js?v=1797891643';
+import { icon } from './icons.js?v=1797891643';
 
 export function showMoreMenu() {
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -106,6 +106,7 @@ export function showInvoice(inv) {
   const m = modal({
     title: 'فاتورة ' + (inv.number || ''),
     body: `
+      ${inv.canceled ? '<div class="card" style="margin-bottom:8px;background:var(--danger-soft);color:#C0392B;font-weight:800;font-size:13px">فاتورة ملغية — الكميات رجعت للمخزن</div>' : ''}
       <div class="row" style="justify-content:space-between;margin-bottom:8px">
         <span class="badge ${inv.channel === 'wholesale' ? 'blue' : 'amber'}">${ch}</span>
         <span class="badge ${inv.payment === 'credit' ? 'danger' : 'ok'}">${pay}</span>
@@ -121,24 +122,46 @@ export function showInvoice(inv) {
     actions: [
       { label: 'طباعة', cls: 'btn-ghost', onClick: () => { setTimeout(() => printInvoice(inv), 80); } },
       { label: 'واتساب', cls: 'btn-ok', onClick: () => { whatsappInvoice(inv); } },
+      inv.canceled
+        ? { label: 'الفاتورة ملغية بالفعل', cls: 'btn-ghost', onClick: () => { toast('الفاتورة ملغية بالفعل', 'err'); return false; } }
+        : { label: 'إلغاء الفاتورة', cls: 'btn-danger', onClick: () => { setTimeout(() => cancelInvoice(inv), 60); } },
     ],
   });
   return m;
 }
 
-/* ---------- حذف فاتورة (يرجّع المخزون) ---------- */
-export async function deleteInvoice(inv) {
-  const ok = await confirmBox('حذف الفاتورة', 'هتتحذف الفاتورة وترجع الكميات للمخزن. متأكد؟', 'احذف', true);
+/* ---------- إلغاء فاتورة محفوظة (يرجّع الكميات للمخزن) ----------
+   استثناء واحد مبرر لقاعدة «مفيش زيادة رصيد إلا من زرار إضافة بضاعة في المخزن»:
+   البضاعة اللي خرجت بفاتورة واتلغت ما اتبعتتش، فبترجع بنفس الكمية بالظبط.
+   ممنوع أي زيادة رصيد تانية من أي مكان تاني في البرنامج. */
+export async function cancelInvoice(inv) {
+  if (inv.canceled) { toast('الفاتورة ملغية بالفعل', 'err'); return false; }
+  const ok = await confirmBox('إلغاء الفاتورة', 'الفاتورة هتتحول لـ«ملغية» وترجع الكميات للمخزن، ولو آجل هيتشال من ديون العميل. متأكد؟', 'الغي الفاتورة', true);
   if (!ok) return false;
   try {
-    await update('invoices', inv.id, { canceled: true });
+    const now = new Date().toISOString();
     for (const l of inv.lines || []) {
-      await update('movements', 'mv-' + inv.id + '-' + l.itemId, { canceled: true });
+      await add('movements', {
+        id: 'mvc-' + inv.id + '-' + l.itemId,
+        itemId: l.itemId,
+        warehouseId: inv.warehouseId,
+        dir: 'in',
+        reason: 'sale_cancel',
+        qty: num(l.qty),
+        date: now,
+        refType: 'invoice',
+        refId: inv.id,
+        note: 'إلغاء فاتورة ' + (inv.number || ''),
+      });
     }
-    toast('اتحذفت', 'ok');
+    await update('invoices', inv.id, { canceled: true, canceledAt: now });
+    toast('اتلغت ورجعت للمخزن', 'ok');
     return true;
   } catch (e) {
-    toast('مش قادر أحذف', 'err');
+    console.error(e);
+    toast('مش قادر ألغي الفاتورة', 'err');
     return false;
   }
 }
+
+export const deleteInvoice = cancelInvoice;
