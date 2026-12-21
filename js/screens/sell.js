@@ -1,11 +1,11 @@
 // شاشة البيع
-import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, nextInvoiceNumber, customerById } from '../state.js?v=1797890235';
-import { add, update } from '../db.js?v=1797890235';
-import { esc, EGP, num, toast, modal, vibrate, uid, dayKey } from '../util.js?v=1797890235';
-import { showInvoice, printInvoice, whatsappInvoice } from '../ui.js?v=1797890235';
-import { icon } from '../icons.js?v=1797890235';
-import { openScanner } from '../scanner.js?v=1797890235';
-import { itemBarcode, normalizeCode } from '../barcode.js?v=1797890235';
+import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, nextInvoiceNumber, customerById } from '../state.js?v=1797891519';
+import { add, update } from '../db.js?v=1797891519';
+import { esc, EGP, num, toast, modal, vibrate, uid, dayKey, confirmBox } from '../util.js?v=1797891519';
+import { showInvoice, printInvoice, whatsappInvoice } from '../ui.js?v=1797891519';
+import { icon } from '../icons.js?v=1797891519';
+import { openScanner } from '../scanner.js?v=1797891519';
+import { itemBarcode, normalizeCode } from '../barcode.js?v=1797891519';
 
 let cart = new Map();
 let channel = 'retail';
@@ -95,7 +95,10 @@ export function render(el) {
     ${items.length === 0 ? '<div class="empty">مفيش أصناف — ضيف أصناف من الإعدادات</div>' : ''}
 
     <div class="total-bar" id="totalBar">
-      <div class="sum"><span>${cartCount() ? cartCount() + ' صنف في السلة' : 'اختار الأصناف'}</span><b>${EGP(cartTotal())}</b></div>
+      <button class="sum" id="sumBtn" type="button">
+        <span>${cartCount() ? cartCount() + ' صنف في السلة' : 'اختار الأصناف'}</span>
+        <b>${EGP(cartTotal())}</b>
+      </button>
       <div class="row" style="gap:8px">
         <button class="btn btn-primary btn-xl" id="checkoutBtn" style="flex:2" ${cartCount() ? '' : 'disabled'}>إتمام البيعة</button>
         <button class="btn btn-ghost btn-xl" id="optionsBtn" style="flex:1;font-size:15px" ${cartCount() ? '' : 'disabled'}>آجل / عميل</button>
@@ -133,6 +136,8 @@ export function render(el) {
       render(el);
     };
   });
+  const sumBtn = el.querySelector('#sumBtn');
+  if (sumBtn) sumBtn.onclick = () => openCheckout(() => render(el));
   const co = el.querySelector('#checkoutBtn');
   if (co) co.onclick = () => quickSave(() => render(el));
   const ob = el.querySelector('#optionsBtn');
@@ -196,35 +201,22 @@ async function quickSave(after) {
 }
 
 function openCheckout(after) {
-  const lines = [...cart.entries()].map(([id, q]) => {
-    const it = S.items.find((i) => i.id === id);
-    return { itemId: id, name: it.name, qty: q, price: priceOf(it), total: priceOf(it) * q, unitCost: num(it.costPrice) };
-  });
-  const total = lines.reduce((a, l) => a + l.total, 0);
   const custs = S.customers.filter((c) => c.active !== false);
   let payment = 'cash';
   let customerId = '';
-  let partial = '';
 
   const body = `
-    <div id="linesBox">
-      ${lines.map((l) => `
-        <div class="cart-line" data-lid="${l.itemId}">
-          <span class="nm">${esc(l.name)}</span>
-          <span class="stepper">
-            <button data-act="minus">−</button>
-            <span class="q">${l.qty}</span>
-            <button data-act="plus">+</button>
-          </span>
-          <span class="end" style="min-width:70px;text-align:left">${EGP(l.total)}</span>
-        </div>`).join('')}
+    <div id="linesBox"></div>
+    <div id="emptyCart" hidden>
+      <div class="empty" style="padding:16px 8px">السلة فاضية — اقفل وضيف أصناف من شاشة البيع</div>
     </div>
-    <div class="cart-line" style="border-top:2px solid var(--line);margin-top:4px">
+    <div class="cart-line" id="totalLine" style="border-top:2px solid var(--line);margin-top:4px">
       <span class="nm" style="font-size:17px">الإجمالي</span>
-      <span class="end" style="font-size:22px">${EGP(total)}</span>
+      <span class="end" id="totalVal" style="font-size:22px">0 ج</span>
     </div>
+    <button class="btn btn-ghost btn-block" id="clearCart" style="margin:10px 0 2px">${icon('trash', 'ic-sm')} مسح كل السلة</button>
 
-    <div class="seg" id="paySeg" style="margin:14px 0 10px">
+    <div class="seg" id="paySeg" style="margin:12px 0 10px">
       <button data-pay="cash" class="on">كاش</button>
       <button data-pay="credit">آجل</button>
     </div>
@@ -257,50 +249,88 @@ function openCheckout(after) {
   `;
 
   const m = modal({
-    title: 'إتمام البيعة',
+    title: 'السلة',
     body,
     actions: [
-      { label: 'إلغاء', cls: 'btn-ghost' },
+      { label: 'إغلاق', cls: 'btn-ghost' },
       { label: 'حفظ البيعة', cls: 'btn-primary', onClick: () => { save(); return false; } },
     ],
   });
 
   const root = m.el;
+  const saveBtn = root.querySelector('.modal-actions .btn-primary');
+
+  function setQty(id, next) {
+    const it = S.items.find((i) => i.id === id);
+    const avail = availOf(id);
+    if (next <= 0) { cart.delete(id); return; }
+    if (next > avail) {
+      toast('المتاح من ' + itemTitle(it) + ' ' + avail + ' ' + unitOf(it) + ' بس', 'err');
+      cart.set(id, avail);
+      return;
+    }
+    cart.set(id, next);
+  }
+
   function refresh() {
     const box = root.querySelector('#linesBox');
-    if (![...cart.keys()].length) { m.close(); after && after(); return; }
+    const empty = root.querySelector('#emptyCart');
+    const totalLine = root.querySelector('#totalLine');
+    const clearBtn = root.querySelector('#clearCart');
+    const isEmpty = cart.size === 0;
+
     box.innerHTML = [...cart.entries()].map(([id, q]) => {
       const it = S.items.find((i) => i.id === id);
       return `<div class="cart-line" data-lid="${id}">
-        <span class="nm">${esc(it.name)}</span>
-        <span class="stepper"><button data-act="minus">−</button><span class="q">${q}</span><button data-act="plus">+</button></span>
-        <span class="end" style="min-width:70px;text-align:left">${EGP(priceOf(it) * q)}</span>
+        <span class="nm">${esc(itemTitle(it))}<span class="unit-sm">${esc(unitOf(it))}</span></span>
+        <span class="stepper">
+          <button data-act="minus" aria-label="أنقص">−</button>
+          <input class="qty-in" data-qty inputmode="numeric" value="${q}" aria-label="الكمية" />
+          <button data-act="plus" aria-label="زود">+</button>
+        </span>
+        <span class="end" style="min-width:66px;text-align:left">${EGP(priceOf(it) * q)}</span>
+        <button class="line-del" data-del aria-label="مسح">${icon('trash', 'ic-sm')}</button>
       </div>`;
     }).join('');
-    const t = cartTotal();
-    box.nextElementSibling.querySelector('.end').textContent = EGP(t);
+
+    empty.hidden = !isEmpty;
+    totalLine.hidden = isEmpty;
+    clearBtn.hidden = isEmpty;
+    root.querySelector('#totalVal').textContent = EGP(cartTotal());
+    if (saveBtn) { saveBtn.disabled = isEmpty; }
     bind();
   }
+
   function bind() {
-    root.querySelectorAll('#linesBox .stepper button').forEach((b) => {
-      b.onclick = () => {
-        const lid = b.closest('[data-lid]').dataset.lid;
-        const cur = cart.get(lid) || 0;
-        if (b.dataset.act === 'plus') {
-          const avail = availOf(lid);
-          if (cur + 1 > avail) {
-            const it = S.items.find((i) => i.id === lid);
-            toast('المتاح من ' + itemTitle(it) + ' ' + avail + ' ' + unitOf(it) + ' بس', 'err');
-            return;
-          }
-        }
-        const next = b.dataset.act === 'plus' ? cur + 1 : cur - 1;
-        if (next <= 0) cart.delete(lid); else cart.set(lid, next);
-        refresh();
-      };
+    root.querySelectorAll('#linesBox .cart-line').forEach((row) => {
+      const id = row.dataset.lid;
+      row.querySelectorAll('.stepper button').forEach((b) => {
+        b.onclick = () => {
+          const cur = cart.get(id) || 0;
+          setQty(id, b.dataset.act === 'plus' ? cur + 1 : cur - 1);
+          refresh();
+        };
+      });
+      const inp = row.querySelector('[data-qty]');
+      if (inp) {
+        inp.onchange = () => {
+          const v = Math.round(num(inp.value) * 100) / 100;
+          if (!(v > 0)) { setQty(id, 0); refresh(); return; }
+          setQty(id, v);
+          refresh();
+        };
+        inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } };
+      }
+      const del = row.querySelector('[data-del]');
+      if (del) del.onclick = () => { cart.delete(id); refresh(); };
     });
   }
-  bind();
+
+  root.querySelector('#clearCart').onclick = async () => {
+    if (!(await confirmBox('مسح السلة', 'هتمسح كل الأصناف اللي في السلة. متأكد؟', 'امسح', true))) return;
+    cart = new Map();
+    refresh();
+  };
 
   root.querySelectorAll('#paySeg button').forEach((b) => {
     b.onclick = () => {
@@ -316,24 +346,26 @@ function openCheckout(after) {
     root.querySelector('#newCustBox').hidden = custSel.value !== '__new';
   };
 
+  refresh();
+
   async function save() {
+    if (cart.size === 0) return;
     if (blockIfShort(after)) return;
-    const btn = root.querySelector('.modal-actions .btn-primary');
-    btn.disabled = true; btn.textContent = 'بيحفظ…';
+    saveBtn.disabled = true; saveBtn.textContent = 'بيحفظ…';
     try {
       let cName = '', cPhone = '', cid = null;
       if (payment === 'credit') {
         if (customerId === '__new') {
           cName = root.querySelector('#ncName').value.trim();
           cPhone = root.querySelector('#ncPhone').value.trim();
-          if (!cName) { toast('اكتب اسم العميل', 'err'); btn.disabled = false; btn.textContent = 'حفظ البيعة'; return; }
+          if (!cName) { toast('اكتب اسم العميل', 'err'); saveBtn.disabled = false; saveBtn.textContent = 'حفظ البيعة'; return; }
           const cType = root.querySelector('#ncType') ? root.querySelector('#ncType').value : 'retail';
           cid = await add('customers', { name: cName, phone: cPhone, type: cType, active: true, createdAt: new Date().toISOString() });
         } else if (customerId) {
           const c = customerById(customerId);
           cid = customerId;
           cName = c ? c.name : ''; cPhone = c ? (c.phone || '') : '';
-        } else { toast('اختار العميل للآجل', 'err'); btn.disabled = false; btn.textContent = 'حفظ البيعة'; return; }
+        } else { toast('اختار العميل للآجل', 'err'); saveBtn.disabled = false; saveBtn.textContent = 'حفظ البيعة'; return; }
       }
       m.close();
       await saveSale({
@@ -347,7 +379,7 @@ function openCheckout(after) {
     } catch (e) {
       console.error(e);
       toast('مشكلة في الحفظ: ' + e.message, 'err');
-      btn.disabled = false; btn.textContent = 'حفظ البيعة';
+      saveBtn.disabled = false; saveBtn.textContent = 'حفظ البيعة';
     }
   }
 }
