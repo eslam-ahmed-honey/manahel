@@ -1,8 +1,9 @@
 // العملاء والآجل
-import { S, customerDebt, customerById } from '../state.js?v=1797886836';
-import { add } from '../db.js?v=1797886836';
-import { esc, EGP, num, toast, modal, fmtDate, fmtTime, confirmBox } from '../util.js?v=1797886836';
-import { showInvoice } from '../ui.js?v=1797886836';
+import { S, customerDebt, customerById } from '../state.js?v=1797887274';
+import { add } from '../db.js?v=1797887274';
+import { esc, EGP, num, toast, modal, fmtDate, fmtTime, confirmBox } from '../util.js?v=1797887274';
+import { showInvoice } from '../ui.js?v=1797887274';
+import { icon } from '../icons.js?v=1797887274';
 
 export function render(el) {
   const custs = S.customers.slice().sort((a, b) => customerDebt(b.id) - customerDebt(a.id));
@@ -93,10 +94,10 @@ function customerPage(cid, after) {
         <div class="stat ${debt > 0 ? 'danger' : 'ok'}"><div class="k">الباقي عليه</div><div class="v">${EGP(debt)}</div></div>
         <div class="stat"><div class="k">عدد الفواتير</div><div class="v">${invs.length}</div></div>
       </div>
-      ${c.phone ? `<div class="s" style="color:#7A6E5F;margin-bottom:10px">📞 ${esc(c.phone)}</div>` : ''}
+      ${c.phone ? `<div class="s" style="color:var(--muted);margin-bottom:10px">${esc(c.phone)}</div>` : ''}
       <div class="row" style="margin-bottom:12px">
-        <button class="btn btn-ok btn-sm" id="payBtn" style="flex:1">💰 تحصيل دفعة</button>
-        <button class="btn btn-ghost btn-sm" id="waBtn" style="flex:1" ${c.phone ? '' : 'disabled'}>💬 واتساب</button>
+        <button class="btn btn-ok btn-sm" id="payBtn" style="flex:1">${icon('money', 'ic-sm')} تحصيل دفعة</button>
+        <button class="btn btn-ghost btn-sm" id="waBtn" style="flex:1" ${c.phone ? '' : 'disabled'}>${icon('chat', 'ic-sm')} واتساب</button>
       </div>
       <div class="sec-title" style="margin:8px 2px"><h2 style="font-size:16px">كشف الحساب</h2></div>
       ${rows || '<div class="empty">مفيش حركات</div>'}

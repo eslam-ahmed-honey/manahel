@@ -1,7 +1,8 @@
 // المصاريف (عادية + دورية)
-import { S, expensesTotal, cycleLabel, recurringDue, advanceDue, postDueRecurring } from '../state.js?v=1797886836';
-import { add, update, remove } from '../db.js?v=1797886836';
-import { esc, EGP, num, toast, modal, fmtDate, dayKey, confirmBox } from '../util.js?v=1797886836';
+import { S, expensesTotal, cycleLabel, recurringDue, advanceDue, postDueRecurring } from '../state.js?v=1797887274';
+import { add, update, remove } from '../db.js?v=1797887274';
+import { esc, EGP, num, toast, modal, fmtDate, dayKey, confirmBox } from '../util.js?v=1797887274';
+import { icon } from '../icons.js?v=1797887274';
 
 let tab = 'normal';
 const CATS = ['إيجار', 'كهربا', 'عمالة', 'نقل ومواصلات', 'علف وتغذية', 'علاج وخلايا', 'اشتراكات', 'صيانة', 'أخرى'];
@@ -25,7 +26,7 @@ export function render(el) {
       <button class="btn btn-primary btn-block" id="addExp" style="margin-bottom:12px">+ مصروف جديد</button>
       <div class="list">
         ${rows.map((e) => `<div class="list-row" data-eid="${e.id}" style="cursor:pointer">
-          <span style="font-size:18px">💸</span>
+          <span class="ico-box">${icon('wallet')}</span>
           <span class="grow"><span class="t">${esc(e.category || 'مصروف')}</span><span class="s">${fmtDate(e.date)}${e.note ? ' • ' + esc(e.note) : ''}${e.auto ? ' • تلقائي' : ''}</span></span>
           <span class="end">${EGP(e.amount)}</span>
         </div>`).join('')}
@@ -39,7 +40,7 @@ export function render(el) {
       <button class="btn btn-primary btn-block" id="addRec" style="margin-bottom:12px">+ مصروف دوري</button>
       <div class="list">
         ${S.recurring.map((r) => `<div class="list-row" data-rid="${r.id}" style="cursor:pointer">
-          <span style="font-size:18px">🔁</span>
+          <span class="ico-box">${icon('transfer')}</span>
           <span class="grow">
             <span class="t">${esc(r.name)}</span>
             <span class="s">${EGP(r.amount)} • ${cycleLabel(r.cycle)} • الاستحقاق ${fmtDate(r.nextDue)}${r.active === false ? ' • موقوف' : ''}</span>

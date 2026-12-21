@@ -1,21 +1,33 @@
 // نقطة البداية
-import { firebaseConfig } from './firebase-config.js?v=1797886836';
-import { initDb, onAuth, signIn, signOutNow, dbState, isCloud } from './db.js?v=1797886836';
-import { S, startState } from './state.js?v=1797886836';
-import { esc, toast } from './util.js?v=1797886836';
-import * as home from './screens/home.js?v=1797886836';
-import * as sell from './screens/sell.js?v=1797886836';
-import * as stock from './screens/stock.js?v=1797886836';
-import * as customers from './screens/customers.js?v=1797886836';
-import * as expenses from './screens/expenses.js?v=1797886836';
-import * as reports from './screens/reports.js?v=1797886836';
-import * as settings from './screens/settings.js?v=1797886836';
+import { firebaseConfig } from './firebase-config.js?v=1797887274';
+import { initDb, onAuth, signIn, signOutNow, dbState, isCloud } from './db.js?v=1797887274';
+import { S, startState } from './state.js?v=1797887274';
+import { esc, toast } from './util.js?v=1797887274';
+import * as home from './screens/home.js?v=1797887274';
+import * as sell from './screens/sell.js?v=1797887274';
+import * as stock from './screens/stock.js?v=1797887274';
+import * as customers from './screens/customers.js?v=1797887274';
+import * as expenses from './screens/expenses.js?v=1797887274';
+import * as reports from './screens/reports.js?v=1797887274';
+import * as settings from './screens/settings.js?v=1797887274';
 
 const SCREENS = { home, sell, stock, customers, expenses, reports, settings };
 const NAV_MAP = { home: 'home', sell: 'sell', stock: 'stock', customers: 'customers', expenses: 'more', reports: 'more', settings: 'more' };
 let currentRoute = 'home';
 
 const $ = (id) => document.getElementById(id);
+
+export function currentTheme() {
+  return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+}
+export function toggleTheme() {
+  const next = currentTheme() === 'dark' ? 'light' : 'dark';
+  if (next === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+  else document.documentElement.removeAttribute('data-theme');
+  try { localStorage.setItem('manahel-theme', next); } catch (e) {}
+  const meta = document.querySelector('meta[name="theme-color"]');
+  return next;
+}
 
 function setNet() {
   const dot = $('netDot');
@@ -31,7 +43,9 @@ function showAuth() {
   b.hidden = false;
   b.innerHTML = `
     <div class="auth">
-      <div class="logo">🐝</div>
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 20 7v10l-8 4.5L4 17V7l8-4.5Z"/><path d="M12 8.2c1.6 1.6 2.6 2.8 2.6 4.1a2.6 2.6 0 0 1-5.2 0c0-1.3 1-2.5 2.6-4.1Z"/></svg>
+      </div>
       <h1>مناحل عزة الاسلام</h1>
       <p>برنامج التجارة — سجّل الدخول</p>
       <label class="field"><span>الإيميل</span>
@@ -151,5 +165,7 @@ async function boot() {
 }
 
 window.appGo = go;
+window.appToggleTheme = toggleTheme;
+window.appCurrentTheme = currentTheme;
 window.appSignOut = signOutNow;
 boot();

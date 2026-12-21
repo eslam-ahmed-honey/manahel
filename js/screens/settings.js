@@ -1,7 +1,8 @@
 // الإعدادات
-import { S, stockOf } from '../state.js?v=1797886836';
-import { add, update, remove, isCloud, signOutNow } from '../db.js?v=1797886836';
-import { esc, EGP, num, toast, modal, confirmBox, downloadJson, dayKey } from '../util.js?v=1797886836';
+import { S, stockOf } from '../state.js?v=1797887274';
+import { add, update, remove, isCloud, signOutNow } from '../db.js?v=1797887274';
+import { esc, EGP, num, toast, modal, confirmBox, downloadJson, dayKey } from '../util.js?v=1797887274';
+import { icon } from '../icons.js?v=1797887274';
 
 export function render(el) {
   const st = S.settings || {};
@@ -30,7 +31,7 @@ export function render(el) {
     <button class="btn btn-ghost btn-block" id="addWh" style="margin-bottom:10px">+ مخزن جديد</button>
     <div class="list">
       ${S.warehouses.map((w) => `<div class="list-row" data-wid="${w.id}" style="cursor:pointer">
-        <span style="font-size:18px">🏬</span>
+        <span class="ico-box">${icon('box')}</span>
         <span class="grow"><span class="t">${esc(w.name)}</span><span class="s">${w.active === false ? 'موقوف' : 'شغال'}</span></span>
       </div>`).join('')}
     </div>
@@ -38,7 +39,7 @@ export function render(el) {
     <div class="sec-title"><h2>نسخة احتياطية</h2></div>
     <div class="card">
       <div class="s" style="color:#7A6E5F;margin-bottom:10px">نزّل نسخة من كل بياناتك على الجهاز (ملف واحد).</div>
-      <button class="btn btn-ghost btn-block" id="exportBtn">⬇️ تنزيل نسخة</button>
+      <button class="btn btn-ghost btn-block" id="exportBtn">${icon('download', 'ic-sm')} تنزيل نسخة</button>
     </div>
 
     <div class="sec-title"><h2>الحساب</h2></div>

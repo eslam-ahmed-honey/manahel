@@ -1,25 +1,32 @@
 // عناصر مشتركة: القائمة، الفاتورة، الطباعة، واتساب
-import { S, itemById, customerById, stockOf } from './state.js?v=1797886836';
-import { esc, EGP, fmtDate, fmtTime, num, modal, toast, confirmBox, vibrate } from './util.js?v=1797886836';
-import { remove, update } from './db.js?v=1797886836';
+import { S, itemById, customerById, stockOf } from './state.js?v=1797887274';
+import { esc, EGP, fmtDate, fmtTime, num, modal, toast, confirmBox, vibrate } from './util.js?v=1797887274';
+import { remove, update } from './db.js?v=1797887274';
+import { icon } from './icons.js?v=1797887274';
 
 export function showMoreMenu() {
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const item = (route, ic, title, sub) => `
+    <button class="list-row" style="width:100%;text-align:right;cursor:pointer" onclick="location.hash='#/${route}';document.querySelector('.modal-back')?.remove()">
+      <span class="ico-box">${icon(ic)}</span>
+      <span class="grow"><span class="t">${title}</span><span class="s">${sub}</span></span>
+    </button>`;
   const m = modal({
     title: 'المزيد',
     body: `
       <div class="list">
-        <button class="list-row" style="width:100%;text-align:right;cursor:pointer" onclick="location.hash='#/expenses';document.querySelector('.modal-back')?.remove()">
-          <span style="font-size:22px">💸</span><span class="grow"><span class="t">المصاريف</span><span class="s">مصاريف عادية ودورية</span></span>
-        </button>
-        <button class="list-row" style="width:100%;text-align:right;cursor:pointer" onclick="location.hash='#/reports';document.querySelector('.modal-back')?.remove()">
-          <span style="font-size:22px">📊</span><span class="grow"><span class="t">التقارير</span><span class="s">مبيعات، ربح، ديون، مخزون</span></span>
-        </button>
-        <button class="list-row" style="width:100%;text-align:right;cursor:pointer" onclick="location.hash='#/settings';document.querySelector('.modal-back')?.remove()">
-          <span style="font-size:22px">⚙️</span><span class="grow"><span class="t">الإعدادات</span><span class="s">الأصناف، المخازن، نسخة احتياطية</span></span>
+        ${item('expenses', 'wallet', 'المصاريف', 'مصاريف عادية ودورية')}
+        ${item('reports', 'chart', 'التقارير', 'مبيعات، ربح، ديون، مخزون')}
+        ${item('settings', 'settings', 'الإعدادات', 'الأصناف، المخازن، نسخة احتياطية')}
+        <button class="list-row" id="themeRow" style="width:100%;text-align:right;cursor:pointer">
+          <span class="ico-box">${icon(dark ? 'sun' : 'moon')}</span>
+          <span class="grow"><span class="t">${dark ? 'الوضع النهاري' : 'الوضع الليلي'}</span><span class="s">تغيير شكل البرنامج</span></span>
         </button>
       </div>`,
     actions: [{ label: 'إغلاق', cls: 'btn-ghost' }],
   });
+  const row = m.el.querySelector('#themeRow');
+  if (row) row.onclick = () => { window.appToggleTheme && window.appToggleTheme(); m.close(); setTimeout(() => window.appGo && window.appGo(location.hash.replace('#/', '') || 'home'), 30); };
   return m;
 }
 
@@ -111,8 +118,8 @@ export function showInvoice(inv) {
       ${rest > 0.5 ? `<div class="cart-line"><span class="nm">الباقي آجل</span><span class="end" style="color:#C0392B">${EGP(rest)}</span></div>` : ''}
       ${inv.note ? `<div class="s" style="color:#7A6E5F;margin-top:8px">ملاحظة: ${esc(inv.note)}</div>` : ''}`,
     actions: [
-      { label: '🖨️ طباعة', cls: 'btn-ghost', onClick: () => { setTimeout(() => printInvoice(inv), 80); } },
-      { label: '💬 واتساب', cls: 'btn-ok', onClick: () => { whatsappInvoice(inv); } },
+      { label: 'طباعة', cls: 'btn-ghost', onClick: () => { setTimeout(() => printInvoice(inv), 80); } },
+      { label: 'واتساب', cls: 'btn-ok', onClick: () => { whatsappInvoice(inv); } },
     ],
   });
   return m;

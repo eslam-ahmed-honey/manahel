@@ -1,8 +1,9 @@
 // شاشة البيع
-import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, nextInvoiceNumber, customerById } from '../state.js?v=1797886836';
-import { add, update } from '../db.js?v=1797886836';
-import { esc, EGP, num, toast, modal, vibrate, uid, dayKey } from '../util.js?v=1797886836';
-import { showInvoice, printInvoice, whatsappInvoice } from '../ui.js?v=1797886836';
+import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, nextInvoiceNumber, customerById } from '../state.js?v=1797887274';
+import { add, update } from '../db.js?v=1797887274';
+import { esc, EGP, num, toast, modal, vibrate, uid, dayKey } from '../util.js?v=1797887274';
+import { showInvoice, printInvoice, whatsappInvoice } from '../ui.js?v=1797887274';
+import { icon } from '../icons.js?v=1797887274';
 
 let cart = new Map();
 let channel = 'retail';
@@ -29,12 +30,16 @@ export function render(el) {
           ${whs.map((w) => `<option value="${w.id}" ${w.id === warehouseId ? 'selected' : ''}>${esc(w.name)}</option>`).join('')}
         </select>
       </label>` : ''}
-    <input class="input" id="search" placeholder="🔍 دوّر على صنف…" value="${esc(search)}" style="margin-bottom:12px" />
+    <div style="position:relative;margin-bottom:12px">
+      <input class="input" id="search" placeholder="دوّر على صنف…" value="${esc(search)}" style="padding-left:44px" />
+      <span style="position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);display:grid;place-items:center">${icon('box', 'ic-sm')}</span>
+    </div>
     <div class="items-grid" id="itemsGrid">
       ${items.map((it) => {
         const st = stockOf(it.id, warehouseId);
         const q = cart.get(it.id) || 0;
         return `<div class="item-card ${st <= 0 ? 'out' : ''}" data-id="${it.id}">
+          ${q ? `<span class="qbadge">${q}</span>` : ''}
           <div class="nm">${esc(it.name)}</div>
           <div class="pr">${EGP(priceOf(it))}</div>
           <div class="st">${q ? 'في السلة: ' + q : 'رصيد: ' + st}</div>
@@ -45,7 +50,10 @@ export function render(el) {
 
     <div class="total-bar" id="totalBar">
       <div class="sum"><span>${cartCount() ? cartCount() + ' صنف في السلة' : 'اختار الأصناف'}</span><b>${EGP(cartTotal())}</b></div>
-      <button class="btn btn-primary btn-xl btn-block" id="checkoutBtn" ${cartCount() ? '' : 'disabled'}>إتمام البيعة</button>
+      <div class="row" style="gap:8px">
+        <button class="btn btn-primary btn-xl" id="checkoutBtn" style="flex:2" ${cartCount() ? '' : 'disabled'}>إتمام البيعة</button>
+        <button class="btn btn-ghost btn-xl" id="optionsBtn" style="flex:1;font-size:15px" ${cartCount() ? '' : 'disabled'}>آجل / عميل</button>
+      </div>
     </div>
   `;
 
@@ -67,7 +75,64 @@ export function render(el) {
     };
   });
   const co = el.querySelector('#checkoutBtn');
-  if (co) co.onclick = () => openCheckout(() => render(el));
+  if (co) co.onclick = () => quickSave(() => render(el));
+  const ob = el.querySelector('#optionsBtn');
+  if (ob) ob.onclick = () => openCheckout(() => render(el));
+}
+
+async function saveSale({ payment, customerId, customerName, customerPhone, note, paidAmountInput }, after, onError) {
+  let cName = customerName || '';
+  let cPhone = customerPhone || '';
+  let cid = customerId || null;
+  const invId = uid('inv');
+  const invLines = [...cart.entries()].map(([id, q]) => {
+    const it = S.items.find((i) => i.id === id);
+    return { itemId: id, name: it.name, qty: q, price: priceOf(it), total: priceOf(it) * q, unitCost: num(it.costPrice), weightKg: num(it.weightKg) };
+  });
+  const total = invLines.reduce((a, l) => a + l.total, 0);
+  const paidAmount = payment === 'cash' ? total : Math.min(num(paidAmountInput), total);
+  const inv = {
+    id: invId,
+    number: nextInvoiceNumber(),
+    date: new Date().toISOString(),
+    customerId: cid,
+    customerName: cName || 'عميل نقدي',
+    customerPhone: cPhone || '',
+    channel, payment,
+    lines: invLines,
+    total,
+    paidAmount,
+    warehouseId,
+    note: note || '',
+    createdAt: new Date().toISOString(),
+  };
+  await add('invoices', inv);
+  for (const l of invLines) {
+    await add('movements', {
+      id: 'mv-' + invId + '-' + l.itemId,
+      itemId: l.itemId, warehouseId, dir: 'out', reason: 'sale', qty: l.qty,
+      date: inv.date, refType: 'invoice', refId: invId, note: 'فاتورة ' + inv.number,
+    });
+  }
+  cart = new Map();
+  toast('تم الحفظ', 'ok');
+  vibrate(28);
+  after && after();
+  showInvoice(inv);
+  return inv;
+}
+
+async function quickSave(after) {
+  if (!cartCount()) return;
+  const btn = document.getElementById('checkoutBtn');
+  if (btn) { btn.disabled = true; btn.textContent = 'بيحفظ…'; }
+  try {
+    await saveSale({ payment: 'cash' }, after);
+  } catch (e) {
+    console.error(e);
+    toast('مشكلة في الحفظ: ' + e.message, 'err');
+    if (btn) { btn.disabled = false; btn.textContent = 'إتمام البيعة'; }
+  }
 }
 
 function openCheckout(after) {
@@ -181,56 +246,28 @@ function openCheckout(after) {
     const btn = root.querySelector('.modal-actions .btn-primary');
     btn.disabled = true; btn.textContent = 'بيحفظ…';
     try {
-      let cName = '', cPhone = '';
+      let cName = '', cPhone = '', cid = null;
       if (payment === 'credit') {
         if (customerId === '__new') {
           cName = root.querySelector('#ncName').value.trim();
           cPhone = root.querySelector('#ncPhone').value.trim();
           if (!cName) { toast('اكتب اسم العميل', 'err'); btn.disabled = false; btn.textContent = 'حفظ البيعة'; return; }
-          const nid = await add('customers', { name: cName, phone: cPhone, active: true, createdAt: new Date().toISOString() });
-          customerId = nid;
+          cid = await add('customers', { name: cName, phone: cPhone, active: true, createdAt: new Date().toISOString() });
         } else if (customerId) {
           const c = customerById(customerId);
+          cid = customerId;
           cName = c ? c.name : ''; cPhone = c ? (c.phone || '') : '';
         } else { toast('اختار العميل للآجل', 'err'); btn.disabled = false; btn.textContent = 'حفظ البيعة'; return; }
       }
-      const invId = uid('inv');
-      const invLines = [...cart.entries()].map(([id, q]) => {
-        const it = S.items.find((i) => i.id === id);
-        return { itemId: id, name: it.name, qty: q, price: priceOf(it), total: priceOf(it) * q, unitCost: num(it.costPrice), weightKg: num(it.weightKg) };
-      });
-      const total = invLines.reduce((a, l) => a + l.total, 0);
-      const partialAmt = num(root.querySelector('#partialInp')?.value);
-      const paidAmount = payment === 'cash' ? total : Math.min(partialAmt, total);
-      const inv = {
-        id: invId,
-        number: nextInvoiceNumber(),
-        date: new Date().toISOString(),
-        customerId: customerId || null,
-        customerName: cName || 'عميل نقدي',
-        customerPhone: cPhone || '',
-        channel, payment,
-        lines: invLines,
-        total,
-        paidAmount,
-        warehouseId,
-        note: root.querySelector('#noteInp').value.trim(),
-        createdAt: new Date().toISOString(),
-      };
-      await add('invoices', inv);
-      for (const l of invLines) {
-        await add('movements', {
-          id: 'mv-' + invId + '-' + l.itemId,
-          itemId: l.itemId, warehouseId, dir: 'out', reason: 'sale', qty: l.qty,
-          date: inv.date, refType: 'invoice', refId: invId, note: 'فاتورة ' + inv.number,
-        });
-      }
-      cart = new Map();
       m.close();
-      toast('تم الحفظ ✅', 'ok');
-      vibrate(30);
-      after && after();
-      showInvoice(inv);
+      await saveSale({
+        payment,
+        customerId: cid,
+        customerName: cName,
+        customerPhone: cPhone,
+        note: root.querySelector('#noteInp').value.trim(),
+        paidAmountInput: root.querySelector('#partialInp') ? root.querySelector('#partialInp').value : 0,
+      }, after);
     } catch (e) {
       console.error(e);
       toast('مشكلة في الحفظ: ' + e.message, 'err');

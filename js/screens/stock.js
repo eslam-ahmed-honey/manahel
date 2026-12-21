@@ -1,7 +1,8 @@
 // المخزن
-import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, itemById } from '../state.js?v=1797886836';
-import { add } from '../db.js?v=1797886836';
-import { esc, EGP, num, toast, modal, fmtDate, fmtTime, uid, dayKey } from '../util.js?v=1797886836';
+import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, itemById } from '../state.js?v=1797887274';
+import { add } from '../db.js?v=1797887274';
+import { esc, EGP, num, toast, modal, fmtDate, fmtTime, uid, dayKey } from '../util.js?v=1797887274';
+import { icon } from '../icons.js?v=1797887274';
 
 const IN_REASONS = { production: 'إنتاج', purchase: 'شراء', sale_return: 'مرتجع بيع', adjust_in: 'تسوية زيادة' };
 const OUT_REASONS = { damage: 'تالف', gift: 'هدية', personal: 'استهلاك شخصي', adjust_out: 'تسوية نقص', sample: 'عينة' };
@@ -24,9 +25,9 @@ export function render(el) {
     </div>` : ''}
 
     <div class="grid3 stock-actions" style="margin-bottom:12px">
-      <button class="btn btn-ok" id="btnIn">⬇️ دخول</button>
-      <button class="btn btn-danger" id="btnOut">⬆️ خروج</button>
-      <button class="btn btn-ghost" id="btnMove">🔁 تحويل</button>
+      <button class="btn btn-ok" id="btnIn">${icon('arrowIn', 'ic-sm')} دخول</button>
+      <button class="btn btn-danger" id="btnOut">${icon('arrowOut', 'ic-sm')} خروج</button>
+      <button class="btn btn-ghost" id="btnMove">${icon('transfer', 'ic-sm')} تحويل</button>
     </div>
 
     <div class="sec-title"><h2>الرصيد</h2><span class="hint">${Math.round(totalKg * 100) / 100} كيلو</span></div>
@@ -46,7 +47,7 @@ export function render(el) {
       const it = itemById(m.itemId);
       const isIn = m.dir === 'in';
       return `<div class="list-row">
-        <span style="font-size:18px">${isIn ? '⬇️' : '⬆️'}</span>
+        <span class="ico-box" style="color:${isIn ? 'var(--ok)' : 'var(--danger)'}">${icon(isIn ? 'arrowIn' : 'arrowOut')}</span>
         <span class="grow">
           <span class="t">${esc(it ? it.name : 'صنف محذوف')}</span>
           <span class="s">${esc(reasonLabel(m.reason))} • ${fmtDate(m.date)} ${fmtTime(m.date)}${m.note ? ' • ' + esc(m.note) : ''}</span>

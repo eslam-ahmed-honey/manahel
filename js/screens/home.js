@@ -1,7 +1,8 @@
 // الرئيسية
-import { S, invoicesIn, salesTotal, totalDebt, stockOf, activeItems, totalStockKg, recurringDue, cycleLabel, lowStockItems, minStockOf, oldestUnpaidDays, customerDebt } from '../state.js?v=1797886836';
-import { esc, EGP, fmtDate, fmtTime, num, todayKey, monthStart, dayKey } from '../util.js?v=1797886836';
-import { showInvoice } from '../ui.js?v=1797886836';
+import { S, invoicesIn, salesTotal, totalDebt, stockOf, activeItems, totalStockKg, recurringDue, cycleLabel, lowStockItems, minStockOf, oldestUnpaidDays, customerDebt } from '../state.js?v=1797887274';
+import { esc, EGP, fmtDate, fmtTime, num, todayKey, monthStart, dayKey } from '../util.js?v=1797887274';
+import { showInvoice } from '../ui.js?v=1797887274';
+import { icon } from '../icons.js?v=1797887274';
 
 export function render(el) {
   const today = new Date();
@@ -18,20 +19,20 @@ export function render(el) {
 
   const alerts = [];
   low.slice(0, 3).forEach((it) => alerts.push({
-    icon: '📦', cls: 'amber',
+    icon: 'box', cls: 'amber',
     title: 'رصيد قليل: ' + it.name,
     sub: 'الرصيد ' + stockOf(it.id) + ' — الحد ' + minStockOf(it),
     route: '#/stock',
   }));
-  if (low.length > 3) alerts.push({ icon: '📦', cls: 'amber', title: 'و' + (low.length - 3) + ' صنف كمان رصيده قليل', sub: '', route: '#/stock' });
+  if (low.length > 3) alerts.push({ icon: 'box', cls: 'amber', title: 'و' + (low.length - 3) + ' صنف كمان رصيده قليل', sub: '', route: '#/stock' });
   oldDebtors.slice(0, 3).forEach(({ c, days, amount }) => alerts.push({
-    icon: '👤', cls: 'danger',
+    icon: 'user', cls: 'danger',
     title: c.name + ' عليه ' + EGP(amount),
     sub: 'أقدم فاتورة آجل من ' + days + ' يوم',
     route: '#/customers',
   }));
   dueRecs.forEach((r) => alerts.push({
-    icon: '🔁', cls: 'blue',
+    icon: 'transfer', cls: 'blue',
     title: 'مصروف مستحق: ' + r.name,
     sub: EGP(r.amount) + ' — ' + cycleLabel(r.cycle),
     route: '#/expenses',
@@ -41,8 +42,9 @@ export function render(el) {
     .sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 6);
 
   el.innerHTML = `
-    <button class="btn btn-primary btn-xl btn-block" id="newSale" style="margin-bottom:12px">
-      🧾 بيعة جديدة
+    <button class="hero-sell" id="newSale">
+      ${icon('sell', 'ic-lg')}
+      <span>بيعة جديدة</span>
     </button>
 
     <div class="stats">
@@ -57,7 +59,7 @@ export function render(el) {
       <div class="list">
         ${alerts.map((a) => `
           <div class="list-row" data-route="${a.route}" style="cursor:pointer">
-            <span style="font-size:19px">${a.icon}</span>
+            <span class="ico-box">${icon(a.icon)}</span>
             <span class="grow"><span class="t">${esc(a.title)}</span>${a.sub ? `<span class="s">${esc(a.sub)}</span>` : ''}</span>
             <span class="badge ${a.cls}">تنبيه</span>
           </div>`).join('')}
@@ -68,7 +70,7 @@ export function render(el) {
       <div class="list">
         ${low.slice(0, 6).map((it) => `
           <div class="list-row" onclick="location.hash='#/stock'">
-            <span style="font-size:20px">📦</span>
+            <span class="ico-box">${icon('box')}</span>
             <span class="grow"><span class="t">${esc(it.name)}</span><span class="s">الرصيد ${stockOf(it.id)} ${esc(it.unitLabel || '')} — الحد ${minStockOf(it)}</span></span>
             <span class="badge danger">قليل</span>
           </div>`).join('')}
