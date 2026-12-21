@@ -1,0 +1,242 @@
+// شاشة البيع
+import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, nextInvoiceNumber, customerById } from '../state.js';
+import { add, update } from '../db.js';
+import { esc, EGP, num, toast, modal, vibrate, uid, dayKey } from '../util.js';
+import { showInvoice, printInvoice, whatsappInvoice } from '../ui.js';
+
+let cart = new Map();
+let channel = 'retail';
+let warehouseId = null;
+let search = '';
+
+const priceOf = (it) => num(channel === 'wholesale' ? it.wholesalePrice : it.retailPrice);
+const cartCount = () => [...cart.values()].reduce((a, b) => a + b, 0);
+const cartTotal = () => [...cart.entries()].reduce((a, [id, q]) => a + priceOf(S.items.find((i) => i.id === id) || {}) * q, 0);
+
+export function render(el) {
+  if (!warehouseId) warehouseId = mainWarehouse().id;
+  const items = activeItems().filter((i) => !search || i.name.includes(search) || (i.type || '').includes(search));
+  const whs = activeWarehouses();
+
+  el.innerHTML = `
+    <div class="seg" id="chSeg" style="margin-bottom:12px">
+      <button data-ch="retail" class="${channel === 'retail' ? 'on' : ''}">قطاعي</button>
+      <button data-ch="wholesale" class="${channel === 'wholesale' ? 'on' : ''}">جملة</button>
+    </div>
+    ${whs.length > 1 ? `
+      <label class="field"><span style="font-size:13px">المخزن</span>
+        <select class="input" id="whSel" style="min-height:48px">
+          ${whs.map((w) => `<option value="${w.id}" ${w.id === warehouseId ? 'selected' : ''}>${esc(w.name)}</option>`).join('')}
+        </select>
+      </label>` : ''}
+    <input class="input" id="search" placeholder="🔍 دوّر على صنف…" value="${esc(search)}" style="margin-bottom:12px" />
+    <div class="items-grid" id="itemsGrid">
+      ${items.map((it) => {
+        const st = stockOf(it.id, warehouseId);
+        const q = cart.get(it.id) || 0;
+        return `<div class="item-card ${st <= 0 ? 'out' : ''}" data-id="${it.id}">
+          <div class="nm">${esc(it.name)}</div>
+          <div class="pr">${EGP(priceOf(it))}</div>
+          <div class="st">${q ? 'في السلة: ' + q : 'رصيد: ' + st}</div>
+        </div>`;
+      }).join('')}
+    </div>
+    ${items.length === 0 ? '<div class="empty">مفيش أصناف — ضيف أصناف من الإعدادات</div>' : ''}
+
+    <div class="total-bar" id="totalBar">
+      <div class="sum"><span>${cartCount() ? cartCount() + ' صنف في السلة' : 'اختار الأصناف'}</span><b>${EGP(cartTotal())}</b></div>
+      <button class="btn btn-primary btn-xl btn-block" id="checkoutBtn" ${cartCount() ? '' : 'disabled'}>إتمام البيعة</button>
+    </div>
+  `;
+
+  el.querySelectorAll('#chSeg button').forEach((b) => {
+    b.onclick = () => { channel = b.dataset.ch; render(el); };
+  });
+  const whSel = el.querySelector('#whSel');
+  if (whSel) whSel.onchange = () => { warehouseId = whSel.value; render(el); };
+  const s = el.querySelector('#search');
+  s.oninput = () => { search = s.value; const pos = s.selectionStart; render(el); const n = el.querySelector('#search'); n.focus(); n.setSelectionRange(pos, pos); };
+
+  el.querySelectorAll('.item-card').forEach((c) => {
+    c.onclick = () => {
+      const id = c.dataset.id;
+      const cur = cart.get(id) || 0;
+      cart.set(id, cur + 1);
+      vibrate(10);
+      render(el);
+    };
+  });
+  const co = el.querySelector('#checkoutBtn');
+  if (co) co.onclick = () => openCheckout(() => render(el));
+}
+
+function openCheckout(after) {
+  const lines = [...cart.entries()].map(([id, q]) => {
+    const it = S.items.find((i) => i.id === id);
+    return { itemId: id, name: it.name, qty: q, price: priceOf(it), total: priceOf(it) * q, unitCost: num(it.costPrice) };
+  });
+  const total = lines.reduce((a, l) => a + l.total, 0);
+  const custs = S.customers.filter((c) => c.active !== false);
+  let payment = 'cash';
+  let customerId = '';
+  let partial = '';
+
+  const body = `
+    <div id="linesBox">
+      ${lines.map((l) => `
+        <div class="cart-line" data-lid="${l.itemId}">
+          <span class="nm">${esc(l.name)}</span>
+          <span class="stepper">
+            <button data-act="minus">−</button>
+            <span class="q">${l.qty}</span>
+            <button data-act="plus">+</button>
+          </span>
+          <span class="end" style="min-width:70px;text-align:left">${EGP(l.total)}</span>
+        </div>`).join('')}
+    </div>
+    <div class="cart-line" style="border-top:2px solid var(--line);margin-top:4px">
+      <span class="nm" style="font-size:17px">الإجمالي</span>
+      <span class="end" style="font-size:22px">${EGP(total)}</span>
+    </div>
+
+    <div class="seg" id="paySeg" style="margin:14px 0 10px">
+      <button data-pay="cash" class="on">كاش</button>
+      <button data-pay="credit">آجل</button>
+    </div>
+
+    <div class="field" id="custField" hidden>
+      <label>العميل</label>
+      <select class="input" id="custSel">
+        <option value="">— اختار عميل —</option>
+        ${custs.map((c) => `<option value="${c.id}">${esc(c.name)}${c.phone ? ' — ' + esc(c.phone) : ''}</option>`).join('')}
+        <option value="__new">+ عميل جديد</option>
+      </select>
+    </div>
+    <div id="newCustBox" hidden>
+      <div class="grid2">
+        <label class="field"><span>اسم العميل</span><input class="input" id="ncName" placeholder="الاسم" /></label>
+        <label class="field"><span>الموبايل</span><input class="input" id="ncPhone" inputmode="tel" placeholder="01…" /></label>
+      </div>
+    </div>
+    <label class="field" id="partialField" hidden>
+      <span>دفعة الآن (اختياري)</span>
+      <input class="input" id="partialInp" inputmode="decimal" placeholder="0" />
+    </label>
+    <label class="field"><span>ملاحظة (اختياري)</span><input class="input" id="noteInp" placeholder="أي ملاحظة" /></label>
+  `;
+
+  const m = modal({
+    title: 'إتمام البيعة',
+    body,
+    actions: [
+      { label: 'إلغاء', cls: 'btn-ghost' },
+      { label: 'حفظ البيعة', cls: 'btn-primary', onClick: () => { save(); return false; } },
+    ],
+  });
+
+  const root = m.el;
+  function refresh() {
+    const box = root.querySelector('#linesBox');
+    if (![...cart.keys()].length) { m.close(); after && after(); return; }
+    box.innerHTML = [...cart.entries()].map(([id, q]) => {
+      const it = S.items.find((i) => i.id === id);
+      return `<div class="cart-line" data-lid="${id}">
+        <span class="nm">${esc(it.name)}</span>
+        <span class="stepper"><button data-act="minus">−</button><span class="q">${q}</span><button data-act="plus">+</button></span>
+        <span class="end" style="min-width:70px;text-align:left">${EGP(priceOf(it) * q)}</span>
+      </div>`;
+    }).join('');
+    const t = cartTotal();
+    box.nextElementSibling.querySelector('.end').textContent = EGP(t);
+    bind();
+  }
+  function bind() {
+    root.querySelectorAll('#linesBox .stepper button').forEach((b) => {
+      b.onclick = () => {
+        const lid = b.closest('[data-lid]').dataset.lid;
+        const cur = cart.get(lid) || 0;
+        const next = b.dataset.act === 'plus' ? cur + 1 : cur - 1;
+        if (next <= 0) cart.delete(lid); else cart.set(lid, next);
+        refresh();
+      };
+    });
+  }
+  bind();
+
+  root.querySelectorAll('#paySeg button').forEach((b) => {
+    b.onclick = () => {
+      payment = b.dataset.pay;
+      root.querySelectorAll('#paySeg button').forEach((x) => x.classList.toggle('on', x === b));
+      root.querySelector('#custField').hidden = payment !== 'credit';
+      root.querySelector('#partialField').hidden = payment !== 'credit';
+    };
+  });
+  const custSel = root.querySelector('#custSel');
+  custSel.onchange = () => {
+    customerId = custSel.value;
+    root.querySelector('#newCustBox').hidden = custSel.value !== '__new';
+  };
+
+  async function save() {
+    const btn = root.querySelector('.modal-actions .btn-primary');
+    btn.disabled = true; btn.textContent = 'بيحفظ…';
+    try {
+      let cName = '', cPhone = '';
+      if (payment === 'credit') {
+        if (customerId === '__new') {
+          cName = root.querySelector('#ncName').value.trim();
+          cPhone = root.querySelector('#ncPhone').value.trim();
+          if (!cName) { toast('اكتب اسم العميل', 'err'); btn.disabled = false; btn.textContent = 'حفظ البيعة'; return; }
+          const nid = await add('customers', { name: cName, phone: cPhone, active: true, createdAt: new Date().toISOString() });
+          customerId = nid;
+        } else if (customerId) {
+          const c = customerById(customerId);
+          cName = c ? c.name : ''; cPhone = c ? (c.phone || '') : '';
+        } else { toast('اختار العميل للآجل', 'err'); btn.disabled = false; btn.textContent = 'حفظ البيعة'; return; }
+      }
+      const invId = uid('inv');
+      const invLines = [...cart.entries()].map(([id, q]) => {
+        const it = S.items.find((i) => i.id === id);
+        return { itemId: id, name: it.name, qty: q, price: priceOf(it), total: priceOf(it) * q, unitCost: num(it.costPrice), weightKg: num(it.weightKg) };
+      });
+      const total = invLines.reduce((a, l) => a + l.total, 0);
+      const partialAmt = num(root.querySelector('#partialInp')?.value);
+      const paidAmount = payment === 'cash' ? total : Math.min(partialAmt, total);
+      const inv = {
+        id: invId,
+        number: nextInvoiceNumber(),
+        date: new Date().toISOString(),
+        customerId: customerId || null,
+        customerName: cName || 'عميل نقدي',
+        customerPhone: cPhone || '',
+        channel, payment,
+        lines: invLines,
+        total,
+        paidAmount,
+        warehouseId,
+        note: root.querySelector('#noteInp').value.trim(),
+        createdAt: new Date().toISOString(),
+      };
+      await add('invoices', inv);
+      for (const l of invLines) {
+        await add('movements', {
+          id: 'mv-' + invId + '-' + l.itemId,
+          itemId: l.itemId, warehouseId, dir: 'out', reason: 'sale', qty: l.qty,
+          date: inv.date, refType: 'invoice', refId: invId, note: 'فاتورة ' + inv.number,
+        });
+      }
+      cart = new Map();
+      m.close();
+      toast('تم الحفظ ✅', 'ok');
+      vibrate(30);
+      after && after();
+      showInvoice(inv);
+    } catch (e) {
+      console.error(e);
+      toast('مشكلة في الحفظ: ' + e.message, 'err');
+      btn.disabled = false; btn.textContent = 'حفظ البيعة';
+    }
+  }
+}
+
+export function resetCart() { cart = new Map(); }

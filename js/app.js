@@ -1,0 +1,138 @@
+// نقطة البداية
+import { firebaseConfig } from './firebase-config.js';
+import { initDb, onAuth, signIn, signOutNow, dbState, isCloud } from './db.js';
+import { S, startState } from './state.js';
+import { esc, toast } from './util.js';
+import * as home from './screens/home.js';
+import * as sell from './screens/sell.js';
+import * as stock from './screens/stock.js';
+import * as customers from './screens/customers.js';
+import * as expenses from './screens/expenses.js';
+import * as reports from './screens/reports.js';
+import * as settings from './screens/settings.js';
+
+const SCREENS = { home, sell, stock, customers, expenses, reports, settings };
+const NAV_MAP = { home: 'home', sell: 'sell', stock: 'stock', customers: 'customers', expenses: 'more', reports: 'more', settings: 'more' };
+let currentRoute = 'home';
+
+const $ = (id) => document.getElementById(id);
+
+function setNet() {
+  const dot = $('netDot');
+  if (!dot) return;
+  const on = navigator.onLine;
+  dot.className = 'net-dot' + (on ? '' : ' off');
+  dot.title = on ? 'متصل' : 'بدون إنترنت — بيتسجل على الجهاز وهيتزامن لما يرجع';
+}
+
+function showAuth() {
+  document.getElementById('app').hidden = true;
+  const b = document.getElementById('boot');
+  b.hidden = false;
+  b.innerHTML = `
+    <div class="auth">
+      <div class="logo">🐝</div>
+      <h1>مناحل عزة الاسلام</h1>
+      <p>برنامج التجارة — سجّل الدخول</p>
+      <label class="field"><span>الإيميل</span>
+        <input class="input" id="authEmail" type="email" inputmode="email" autocomplete="username" placeholder="example@gmail.com" />
+      </label>
+      <label class="field"><span>الباسورد</span>
+        <input class="input" id="authPass" type="password" autocomplete="current-password" placeholder="••••••••" />
+      </label>
+      <button class="btn btn-primary btn-xl btn-block" id="authBtn">دخول</button>
+      <div id="authErr" style="color:#C0392B;text-align:center;margin-top:10px;font-size:14px"></div>
+      <p style="margin-top:18px;font-size:12px">البيانات على حسابك الخاص في Firebase — محدش يشوفها غيرك.</p>
+    </div>`;
+  $('authBtn').onclick = async () => {
+    const email = $('authEmail').value.trim();
+    const pass = $('authPass').value;
+    if (!email || !pass) { $('authErr').textContent = 'اكتب الإيميل والباسورد'; return; }
+    $('authBtn').disabled = true;
+    $('authBtn').textContent = 'بيدخل…';
+    try {
+      await signIn(email, pass);
+    } catch (e) {
+      $('authErr').textContent = 'الإيميل أو الباسورد غلط';
+      $('authBtn').disabled = false;
+      $('authBtn').textContent = 'دخول';
+    }
+  };
+  $('authPass').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('authBtn').click(); });
+}
+
+function renderRoute() {
+  const h = (location.hash || '#/home').replace('#/', '');
+  const [name, param] = h.split('/');
+  const key = SCREENS[name] ? name : 'home';
+  currentRoute = key;
+  const el = $('screen');
+  if (!el) return;
+  el.innerHTML = '';
+  const navKey = NAV_MAP[key] || 'home';
+  document.querySelectorAll('.nav-item').forEach((a) => {
+    a.classList.toggle('on', a.dataset.route === navKey);
+  });
+  try {
+    SCREENS[key].render(el, param);
+  } catch (e) {
+    console.error(e);
+    el.innerHTML = '<div class="empty">حصل خطأ في العرض: ' + esc(e.message) + '</div>';
+  }
+  window.scrollTo(0, 0);
+}
+
+function renderApp() {
+  const boot = $('boot');
+  if (boot) boot.hidden = true;
+  $('app').hidden = false;
+  if (S.settings && S.settings.businessName) $('brandName').textContent = S.settings.businessName;
+  $('brandSub').textContent = isCloud() ? 'البيانات متزامنة' : 'وضع المعاينة';
+  renderRoute();
+}
+
+function go(route) {
+  if (location.hash === '#/' + route) renderRoute();
+  else location.hash = '#/' + route;
+}
+
+export function openMenu() {
+  import('./ui.js').then(({ showMoreMenu }) => showMoreMenu());
+}
+
+window.addEventListener('hashchange', () => { if (S.ready) renderRoute(); });
+window.addEventListener('online', () => { setNet(); toast('رجع الاتصال — جاري المزامنة', 'ok'); });
+window.addEventListener('offline', () => { setNet(); toast('بدون إنترنت — الشغل بيتسجل على الجهاز'); });
+
+async function boot() {
+  setNet();
+  try {
+    await initDb(firebaseConfig);
+  } catch (e) {
+    console.error(e);
+    toast('مشكلة في الاتصال بقاعدة البيانات', 'err');
+  }
+  onAuth((user) => {
+    if (!user && isCloud()) { showAuth(); return; }
+    startState(() => {
+      if (S.ready) renderApp();
+    });
+  });
+  document.querySelectorAll('.nav-item').forEach((a) => {
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      const r = a.dataset.route;
+      if (r === 'more') { openMenu(); return; }
+      go(r);
+    });
+  });
+  const menuBtn = $('menuBtn');
+  if (menuBtn) menuBtn.onclick = () => openMenu();
+  if (navigator.serviceWorker) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+}
+
+window.appGo = go;
+window.appSignOut = signOutNow;
+boot();

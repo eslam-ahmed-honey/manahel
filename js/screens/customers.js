@@ -1,0 +1,149 @@
+// العملاء والآجل
+import { S, customerDebt, customerById } from '../state.js';
+import { add } from '../db.js';
+import { esc, EGP, num, toast, modal, fmtDate, fmtTime, confirmBox } from '../util.js';
+import { showInvoice } from '../ui.js';
+
+export function render(el) {
+  const custs = S.customers.slice().sort((a, b) => customerDebt(b.id) - customerDebt(a.id));
+  const total = custs.reduce((a, c) => a + Math.max(0, customerDebt(c.id)), 0);
+
+  el.innerHTML = `
+    <div class="stats" style="margin-bottom:12px">
+      <div class="stat danger"><div class="k">إجمالي الديون</div><div class="v">${EGP(total)}</div></div>
+      <div class="stat"><div class="k">عدد العملاء</div><div class="v">${custs.length}</div></div>
+    </div>
+    <button class="btn btn-primary btn-block" id="addCust" style="margin-bottom:12px">+ عميل جديد</button>
+    <div class="list">
+      ${custs.map((c) => {
+        const d = customerDebt(c.id);
+        return `<div class="list-row" data-cid="${c.id}" style="cursor:pointer">
+          <span class="grow">
+            <span class="t">${esc(c.name)}</span>
+            <span class="s">${esc(c.phone || '')} ${d > 0 ? '' : '• مسدد'}</span>
+          </span>
+          <span class="end" style="color:${d > 0 ? '#C0392B' : '#1F7A4D'}">${d > 0 ? EGP(d) : '0 ج'}</span>
+        </div>`;
+      }).join('')}
+    </div>
+    ${custs.length === 0 ? '<div class="empty">مفيش عملاء لسه — ضيف عميل أو اعمل بيعة آجل</div>' : ''}
+  `;
+
+  el.querySelector('#addCust').onclick = () => customerModal(() => render(el));
+  el.querySelectorAll('[data-cid]').forEach((row) => {
+    row.onclick = () => customerPage(row.dataset.cid, () => render(el));
+  });
+}
+
+export function customerModal(after) {
+  const m = modal({
+    title: 'عميل جديد',
+    body: `
+      <label class="field"><span>الاسم</span><input class="input" id="cName" placeholder="اسم العميل" /></label>
+      <label class="field"><span>الموبايل</span><input class="input" id="cPhone" inputmode="tel" placeholder="01…" /></label>
+      <label class="field"><span>ملاحظة</span><input class="input" id="cNote" placeholder="اختياري" /></label>`,
+    actions: [
+      { label: 'إلغاء', cls: 'btn-ghost' },
+      {
+        label: 'حفظ', cls: 'btn-primary', onClick: async () => {
+          const name = m.el.querySelector('#cName').value.trim();
+          if (!name) { toast('اكتب الاسم', 'err'); return false; }
+          await add('customers', {
+            name, phone: m.el.querySelector('#cPhone').value.trim(),
+            note: m.el.querySelector('#cNote').value.trim(), active: true,
+          });
+          toast('اتضاف', 'ok');
+          after && after();
+        }
+      },
+    ],
+  });
+}
+
+function customerPage(cid, after) {
+  const c = customerById(cid);
+  if (!c) return;
+  const debt = customerDebt(cid);
+  const invs = S.invoices.filter((i) => i.customerId === cid && !i.canceled);
+  const pays = S.payments.filter((p) => p.customerId === cid);
+  const events = [
+    ...invs.map((i) => ({ date: i.date, kind: 'inv', inv: i, amount: num(i.total) - num(i.paidAmount) })),
+    ...pays.map((p) => ({ date: p.date, kind: 'pay', pay: p, amount: -num(p.amount) })),
+  ].sort((a, b) => new Date(a.date) - new Date(b.date));
+
+  let run = 0;
+  const rows = events.map((e) => {
+    run += e.amount;
+    if (e.kind === 'inv') {
+      return `<div class="list-row" data-inv="${e.inv.id}" style="cursor:pointer">
+        <span class="grow"><span class="t">فاتورة ${esc(e.inv.number || '')}</span><span class="s">${fmtDate(e.date)} • ${e.inv.channel === 'wholesale' ? 'جملة' : 'قطاعي'}</span></span>
+        <span class="end" style="color:#C0392B">+${EGP(e.amount)}</span>
+      </div>`;
+    }
+    return `<div class="list-row">
+      <span class="grow"><span class="t">تحصيل</span><span class="s">${fmtDate(e.date)} ${fmtTime(e.date)}${e.pay.note ? ' • ' + esc(e.pay.note) : ''}</span></span>
+      <span class="end" style="color:#1F7A4D">−${EGP(num(e.pay.amount))}</span>
+    </div>`;
+  }).reverse().join('');
+
+  const m = modal({
+    title: c.name,
+    body: `
+      <div class="stats" style="margin-bottom:12px">
+        <div class="stat ${debt > 0 ? 'danger' : 'ok'}"><div class="k">الباقي عليه</div><div class="v">${EGP(debt)}</div></div>
+        <div class="stat"><div class="k">عدد الفواتير</div><div class="v">${invs.length}</div></div>
+      </div>
+      ${c.phone ? `<div class="s" style="color:#7A6E5F;margin-bottom:10px">📞 ${esc(c.phone)}</div>` : ''}
+      <div class="row" style="margin-bottom:12px">
+        <button class="btn btn-ok btn-sm" id="payBtn" style="flex:1">💰 تحصيل دفعة</button>
+        <button class="btn btn-ghost btn-sm" id="waBtn" style="flex:1" ${c.phone ? '' : 'disabled'}>💬 واتساب</button>
+      </div>
+      <div class="sec-title" style="margin:8px 2px"><h2 style="font-size:16px">كشف الحساب</h2></div>
+      ${rows || '<div class="empty">مفيش حركات</div>'}
+    `,
+    actions: [{ label: 'إغلاق', cls: 'btn-ghost' }],
+  });
+
+  m.el.querySelector('#payBtn').onclick = () => {
+    m.close();
+    paymentModal(c, () => { after && after(); customerPage(cid, after); });
+  };
+  const wa = m.el.querySelector('#waBtn');
+  if (wa) wa.onclick = () => {
+    const phone = String(c.phone || '').replace(/[^\d]/g, '');
+    const text = encodeURIComponent(`أهلاً ${c.name}،\nالباقي عليك: ${EGP(debt)}\nمناحل عزة الاسلام 🐝`);
+    window.open(`https://wa.me/${phone.length === 11 ? '2' + phone : phone}?text=${text}`, '_blank');
+  };
+  m.el.querySelectorAll('[data-inv]').forEach((row) => {
+    row.onclick = () => {
+      const inv = S.invoices.find((i) => i.id === row.dataset.inv);
+      if (inv) { m.close(); showInvoice(inv); }
+    };
+  });
+}
+
+export function paymentModal(c, after) {
+  const debt = customerDebt(c.id);
+  const m = modal({
+    title: 'تحصيل دفعة — ' + c.name,
+    body: `
+      <div class="s" style="color:#7A6E5F;margin-bottom:10px">الباقي عليه: <b>${EGP(debt)}</b></div>
+      <label class="field"><span>المبلغ</span><input class="input" id="pAmt" inputmode="decimal" placeholder="0" value="${debt > 0 ? debt : ''}" /></label>
+      <label class="field"><span>ملاحظة</span><input class="input" id="pNote" placeholder="اختياري" /></label>`,
+    actions: [
+      { label: 'إلغاء', cls: 'btn-ghost' },
+      {
+        label: 'تسجيل', cls: 'btn-ok', onClick: async () => {
+          const amount = num(m.el.querySelector('#pAmt').value);
+          if (amount <= 0) { toast('اكتب مبلغ', 'err'); return false; }
+          await add('payments', {
+            customerId: c.id, amount, date: new Date().toISOString(),
+            note: m.el.querySelector('#pNote').value.trim(),
+          });
+          toast('اتسجل التحصيل', 'ok');
+          after && after();
+        }
+      },
+    ],
+  });
+}

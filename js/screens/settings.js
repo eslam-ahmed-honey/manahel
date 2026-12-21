@@ -1,0 +1,169 @@
+// الإعدادات
+import { S, stockOf } from '../state.js';
+import { add, update, remove, isCloud, signOutNow } from '../db.js';
+import { esc, EGP, num, toast, modal, confirmBox, downloadJson, dayKey } from '../util.js';
+
+export function render(el) {
+  const st = S.settings || {};
+  el.innerHTML = `
+    <div class="card">
+      <div class="sec-title" style="margin:0 0 8px"><h2>بيانات المحل</h2></div>
+      <label class="field"><span>الاسم</span><input class="input" id="sName" value="${esc(st.businessName || '')}" /></label>
+      <label class="field"><span>التليفون</span><input class="input" id="sPhone" value="${esc(st.phone || '')}" inputmode="tel" /></label>
+      <label class="field"><span>العنوان (يظهر في الفاتورة)</span><input class="input" id="sAddr" value="${esc(st.address || '')}" /></label>
+      <label class="field"><span>بداية الموسم</span><input class="input" id="sSeason" type="date" value="${esc(dayKey(st.seasonStart || '2026-11-01'))}" /></label>
+      <button class="btn btn-primary btn-block" id="saveBiz">حفظ البيانات</button>
+    </div>
+
+    <div class="sec-title"><h2>الأصناف</h2><span class="hint">${S.items.length}</span></div>
+    <button class="btn btn-ghost btn-block" id="addItem" style="margin-bottom:10px">+ صنف جديد</button>
+    <div class="list">
+      ${S.items.map((it) => `<div class="list-row" data-iid="${it.id}" style="cursor:pointer">
+        <span class="grow">
+          <span class="t">${esc(it.name)}${it.active === false ? ' <span class="badge">موقوف</span>' : ''}</span>
+          <span class="s">جملة ${EGP(it.wholesalePrice)} • قطاعي ${EGP(it.retailPrice)} • رصيد ${stockOf(it.id)}</span>
+        </span>
+      </div>`).join('')}
+    </div>
+
+    <div class="sec-title"><h2>المخازن</h2></div>
+    <button class="btn btn-ghost btn-block" id="addWh" style="margin-bottom:10px">+ مخزن جديد</button>
+    <div class="list">
+      ${S.warehouses.map((w) => `<div class="list-row" data-wid="${w.id}" style="cursor:pointer">
+        <span style="font-size:18px">🏬</span>
+        <span class="grow"><span class="t">${esc(w.name)}</span><span class="s">${w.active === false ? 'موقوف' : 'شغال'}</span></span>
+      </div>`).join('')}
+    </div>
+
+    <div class="sec-title"><h2>نسخة احتياطية</h2></div>
+    <div class="card">
+      <div class="s" style="color:#7A6E5F;margin-bottom:10px">نزّل نسخة من كل بياناتك على الجهاز (ملف واحد).</div>
+      <button class="btn btn-ghost btn-block" id="exportBtn">⬇️ تنزيل نسخة</button>
+    </div>
+
+    <div class="sec-title"><h2>الحساب</h2></div>
+    <div class="card">
+      <div class="s" style="color:#7A6E5F;margin-bottom:8px">${isCloud() ? 'متصل بـ Firebase — البيانات على حسابك' : 'وضع المعاينة المحلي (مش متزامن)'}</div>
+      <button class="btn btn-danger btn-block" id="logoutBtn">خروج</button>
+    </div>
+    <div style="height:24px"></div>
+  `;
+
+  el.querySelector('#saveBiz').onclick = async () => {
+    await update('settings', 'main', {
+      businessName: el.querySelector('#sName').value.trim() || 'مناحل عزة الاسلام',
+      phone: el.querySelector('#sPhone').value.trim(),
+      address: el.querySelector('#sAddr').value.trim(),
+      seasonStart: el.querySelector('#sSeason').value || '2026-11-01',
+    });
+    const bn = document.getElementById('brandName');
+    if (bn) bn.textContent = el.querySelector('#sName').value.trim() || 'مناحل عزة الاسلام';
+    toast('اتحفظ', 'ok');
+  };
+
+  el.querySelector('#addItem').onclick = () => itemModal(null, () => render(el));
+  el.querySelectorAll('[data-iid]').forEach((row) => {
+    row.onclick = () => itemModal(S.items.find((i) => i.id === row.dataset.iid), () => render(el));
+  });
+
+  el.querySelector('#addWh').onclick = () => warehouseModal(null, () => render(el));
+  el.querySelectorAll('[data-wid]').forEach((row) => {
+    row.onclick = () => warehouseModal(S.warehouses.find((w) => w.id === row.dataset.wid), () => render(el));
+  });
+
+  el.querySelector('#exportBtn').onclick = () => {
+    const data = {
+      exportedAt: new Date().toISOString(),
+      settings: S.settings, items: S.items, warehouses: S.warehouses, movements: S.movements,
+      invoices: S.invoices, customers: S.customers, payments: S.payments,
+      expenses: S.expenses, recurring: S.recurring,
+    };
+    downloadJson('manahel-backup-' + dayKey(new Date()) + '.json', data);
+    toast('اتنزلت', 'ok');
+  };
+
+  el.querySelector('#logoutBtn').onclick = async () => {
+    if (!(await confirmBox('خروج', 'هتحتاج تدخل تاني بالإيميل والباسورد.', 'خروج', true))) return;
+    await signOutNow();
+    location.reload();
+  };
+}
+
+function itemModal(existing, after) {
+  const it = existing || {};
+  const m = modal({
+    title: existing ? 'تعديل صنف' : 'صنف جديد',
+    body: `
+      <label class="field"><span>اسم الصنف</span><input class="input" id="iName" value="${esc(it.name || '')}" placeholder="عسل برسيم — كيلو" /></label>
+      <div class="grid2">
+        <label class="field"><span>نوع العسل</span><input class="input" id="iType" value="${esc(it.type || '')}" placeholder="برسيم" /></label>
+        <label class="field"><span>الوحدة</span><input class="input" id="iUnit" value="${esc(it.unitLabel || 'كيلو')}" placeholder="كيلو / نص كيلو" /></label>
+      </div>
+      <div class="grid2">
+        <label class="field"><span>الوزن بالكيلو</span><input class="input" id="iWeight" inputmode="decimal" value="${it.weightKg != null ? it.weightKg : 1}" /></label>
+        <label class="field"><span>سعر التكلفة</span><input class="input" id="iCost" inputmode="decimal" value="${it.costPrice != null ? it.costPrice : ''}" placeholder="0" /></label>
+      </div>
+      <div class="grid2">
+        <label class="field"><span>سعر الجملة</span><input class="input" id="iWhole" inputmode="decimal" value="${it.wholesalePrice != null ? it.wholesalePrice : ''}" placeholder="0" /></label>
+        <label class="field"><span>سعر القطاعي</span><input class="input" id="iRetail" inputmode="decimal" value="${it.retailPrice != null ? it.retailPrice : ''}" placeholder="0" /></label>
+      </div>
+      ${existing ? `<label class="field"><span>الحالة</span>
+        <select class="input" id="iActive"><option value="1" ${it.active !== false ? 'selected' : ''}>شغال</option><option value="0" ${it.active === false ? 'selected' : ''}>موقوف</option></select></label>
+        <button class="btn btn-danger btn-block" id="delItem">حذف الصنف</button>` : ''}`,
+    actions: [
+      { label: 'إلغاء', cls: 'btn-ghost' },
+      {
+        label: 'حفظ', cls: 'btn-primary', onClick: async () => {
+          const name = m.el.querySelector('#iName').value.trim();
+          if (!name) { toast('اكتب اسم الصنف', 'err'); return false; }
+          const data = {
+            name,
+            type: m.el.querySelector('#iType').value.trim(),
+            unitLabel: m.el.querySelector('#iUnit').value.trim() || 'كيلو',
+            weightKg: num(m.el.querySelector('#iWeight').value) || 1,
+            costPrice: num(m.el.querySelector('#iCost').value),
+            wholesalePrice: num(m.el.querySelector('#iWhole').value),
+            retailPrice: num(m.el.querySelector('#iRetail').value),
+            active: existing ? m.el.querySelector('#iActive').value === '1' : true,
+          };
+          if (existing) await update('items', existing.id, data);
+          else await add('items', data);
+          toast('اتحفظ', 'ok');
+          after && after();
+        }
+      },
+    ],
+  });
+  const del = m.el.querySelector('#delItem');
+  if (del) del.onclick = async () => {
+    m.close();
+    if (await confirmBox('حذف الصنف', 'الأفضل توقفه بدل حذفه لو عليه حركات. متأكد من الحذف؟', 'احذف', true)) {
+      await remove('items', existing.id); toast('اتحذف', 'ok'); after && after();
+    }
+  };
+}
+
+function warehouseModal(existing, after) {
+  const w = existing || {};
+  const m = modal({
+    title: existing ? 'تعديل مخزن' : 'مخزن جديد',
+    body: `
+      <label class="field"><span>اسم المخزن</span><input class="input" id="wName" value="${esc(w.name || '')}" placeholder="المخزن الرئيسي / مخزن الفرع" /></label>
+      ${existing ? `<label class="field"><span>الحالة</span>
+        <select class="input" id="wActive"><option value="1" ${w.active !== false ? 'selected' : ''}>شغال</option><option value="0" ${w.active === false ? 'selected' : ''}>موقوف</option></select></label>` : ''}`,
+    actions: [
+      { label: 'إلغاء', cls: 'btn-ghost' },
+      {
+        label: 'حفظ', cls: 'btn-primary', onClick: async () => {
+          const name = m.el.querySelector('#wName').value.trim();
+          if (!name) { toast('اكتب الاسم', 'err'); return false; }
+          const data = { name, active: existing ? m.el.querySelector('#wActive').value === '1' : true };
+          if (existing) await update('warehouses', existing.id, data);
+          else await add('warehouses', data);
+          toast('اتحفظ', 'ok');
+          after && after();
+        }
+      },
+    ],
+  });
+}
