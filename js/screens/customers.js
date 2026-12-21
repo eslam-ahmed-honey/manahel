@@ -1,10 +1,10 @@
 // العملاء والآجل
-import { S, customerDebt, customerById, daysSinceLastPayment } from '../state.js?v=1797897030';
-import { add } from '../db.js?v=1797897030';
-import { esc, EGP, num, toast, modal, fmtDate, fmtTime, confirmBox } from '../util.js?v=1797897030';
-import { showInvoice } from '../ui.js?v=1797897030';
-import { icon } from '../icons.js?v=1797897030';
-import { paymentText, statementText, whatsappPreview, sendWhatsApp, money, businessName, dateTimeText } from '../messages.js?v=1797897030';
+import { S, customerDebt, customerById, daysSinceLastPayment } from '../state.js?v=1797897154';
+import { add } from '../db.js?v=1797897154';
+import { esc, EGP, num, toast, modal, fmtDate, fmtTime, confirmBox } from '../util.js?v=1797897154';
+import { showInvoice } from '../ui.js?v=1797897154';
+import { icon } from '../icons.js?v=1797897154';
+import { paymentText, statementText, whatsappPreview, sendWhatsApp, money, businessName, dateTimeText } from '../messages.js?v=1797897154';
 
 export function render(el) {
   const custs = S.customers.slice().sort((a, b) => customerDebt(b.id) - customerDebt(a.id));

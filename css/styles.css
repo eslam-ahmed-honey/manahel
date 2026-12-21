@@ -171,7 +171,7 @@ input,select,textarea{max-width:100%;box-sizing:border-box}
   display:grid;place-items:center;cursor:pointer;transition:transform .1s}
 .stepper button:active{transform:scale(.9)}
 .stepper .q{min-width:40px;text-align:center;font-weight:900;font-variant-numeric:tabular-nums}
-.stepper .qty-in{width:52px;height:40px;text-align:center;font-weight:900;font-size:16px;font-variant-numeric:tabular-nums;
+.stepper .qty-in{width:64px;height:40px;text-align:center;font-weight:900;font-size:16px;font-variant-numeric:tabular-nums;
   border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-family:inherit;padding:0}
 .stepper .qty-in:focus{outline:none;border-color:var(--honey)}
 .line-del{flex:0 0 auto;width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--card);

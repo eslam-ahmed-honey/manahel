@@ -1,11 +1,11 @@
 // شاشة البيع
-import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, nextInvoiceNumber, customerById, costPerUnitOf } from '../state.js?v=1797897030';
-import { add, update } from '../db.js?v=1797897030';
-import { esc, EGP, num, qtyTxt, toast, modal, vibrate, uid, dayKey, confirmBox } from '../util.js?v=1797897030';
-import { showInvoice, printInvoice, whatsappInvoice } from '../ui.js?v=1797897030';
-import { icon } from '../icons.js?v=1797897030';
-import { openScanner } from '../scanner.js?v=1797897030';
-import { itemBarcode, normalizeCode } from '../barcode.js?v=1797897030';
+import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, nextInvoiceNumber, customerById, costPerUnitOf } from '../state.js?v=1797897154';
+import { add, update } from '../db.js?v=1797897154';
+import { esc, EGP, num, qtyTxt, toast, modal, vibrate, uid, dayKey, confirmBox } from '../util.js?v=1797897154';
+import { showInvoice, printInvoice, whatsappInvoice } from '../ui.js?v=1797897154';
+import { icon } from '../icons.js?v=1797897154';
+import { openScanner } from '../scanner.js?v=1797897154';
+import { itemBarcode, normalizeCode } from '../barcode.js?v=1797897154';
 
 let cart = new Map();
 let channel = 'retail';
@@ -135,7 +135,7 @@ export function render(el) {
 
     <div class="total-bar" id="totalBar">
       <button class="sum" id="sumBtn" type="button">
-        <span>${cartCount() ? cartCount() + ' صنف في السلة' : 'اختار الأصناف'}</span>
+        <span>${cart.size ? cart.size + (cart.size === 1 ? ' صنف في السلة' : ' أصناف في السلة') : 'اختار الأصناف'}</span>
         <b>${EGP(cartTotal())}</b>
       </button>
       <div class="row" style="gap:8px">
