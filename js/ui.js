@@ -1,7 +1,7 @@
 // عناصر مشتركة: القائمة، الفاتورة، الطباعة، واتساب
-import { S, itemById, customerById, stockOf } from './state.js?v=1797886753';
-import { esc, EGP, fmtDate, fmtTime, num, modal, toast, confirmBox, vibrate } from './util.js?v=1797886753';
-import { remove, update } from './db.js?v=1797886753';
+import { S, itemById, customerById, stockOf } from './state.js?v=1797886836';
+import { esc, EGP, fmtDate, fmtTime, num, modal, toast, confirmBox, vibrate } from './util.js?v=1797886836';
+import { remove, update } from './db.js?v=1797886836';
 
 export function showMoreMenu() {
   const m = modal({

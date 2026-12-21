@@ -1,6 +1,6 @@
 // حالة التطبيق والحسابات المشتقة
-import { watch, add, update, isCloud, dbState } from './db.js?v=1797886753';
-import { num, dayKey, toDate, todayKey, uid } from './util.js?v=1797886753';
+import { watch, add, update, isCloud, dbState } from './db.js?v=1797886836';
+import { num, dayKey, toDate, todayKey, uid } from './util.js?v=1797886836';
 
 export const S = {
   items: [], warehouses: [], movements: [], invoices: [], customers: [],
@@ -208,6 +208,7 @@ export async function postDueRecurring() {
       const already = S.expenses.some((e) => e.recurringId === rec.id && e.dueKey === dueKey);
       if (!already) {
         await add('expenses', {
+          id: 'rec-' + rec.id + '-' + dueKey,
           category: rec.category || rec.name,
           amount: num(rec.amount),
           date: dueKey + 'T09:00:00',

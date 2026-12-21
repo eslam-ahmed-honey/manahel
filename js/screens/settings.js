@@ -1,7 +1,7 @@
 // الإعدادات
-import { S, stockOf } from '../state.js?v=1797886753';
-import { add, update, remove, isCloud, signOutNow } from '../db.js?v=1797886753';
-import { esc, EGP, num, toast, modal, confirmBox, downloadJson, dayKey } from '../util.js?v=1797886753';
+import { S, stockOf } from '../state.js?v=1797886836';
+import { add, update, remove, isCloud, signOutNow } from '../db.js?v=1797886836';
+import { esc, EGP, num, toast, modal, confirmBox, downloadJson, dayKey } from '../util.js?v=1797886836';
 
 export function render(el) {
   const st = S.settings || {};
