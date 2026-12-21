@@ -1,8 +1,8 @@
 // آخر الحركات — كل دخول وخروج بضاعة في مكان واحد
-import { S, itemById } from '../state.js?v=1797890116';
-import { esc, num, fmtDate, fmtTime, toDate } from '../util.js?v=1797890116';
-import { icon } from '../icons.js?v=1797890116';
-import { reasonLabel } from './stock.js?v=1797890116';
+import { S, itemById } from '../state.js?v=1797890235';
+import { esc, num, fmtDateShort, fmtTime, toDate } from '../util.js?v=1797890235';
+import { icon } from '../icons.js?v=1797890235';
+import { reasonLabel } from './stock.js?v=1797890235';
 
 let filter = 'all';
 let fromDate = '';
@@ -68,7 +68,7 @@ export function render(el) {
       return `<div class="list-row mv-row">
         <span class="grow">
           <span class="t">${esc(it ? it.name : 'صنف محذوف')}</span>
-          <span class="s">${esc(typeLabel(m))} • ${fmtDate(m.date)} ${fmtTime(m.date)}${m.note ? ' • ' + esc(m.note) : ''}</span>
+          <span class="s">${esc(typeLabel(m))} • ${fmtDateShort(m.date)} — ${fmtTime(m.date)}${m.note ? ' • ' + esc(m.note) : ''}</span>
         </span>
         <span class="mv-nums">
           <span class="q" style="color:${isIn ? '#1F7A4D' : '#C0392B'}">${isIn ? '+' : '−'}${qty}</span>
