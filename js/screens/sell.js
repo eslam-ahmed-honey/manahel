@@ -1,12 +1,11 @@
 // شاشة البيع
-import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, nextInvoiceNumber, customerById } from '../state.js?v=1797889268';
-import { add, update } from '../db.js?v=1797889268';
-import { esc, EGP, num, toast, modal, vibrate, uid, dayKey } from '../util.js?v=1797889268';
-import { showInvoice, printInvoice, whatsappInvoice } from '../ui.js?v=1797889268';
-import { icon } from '../icons.js?v=1797889268';
-import { openScanner } from '../scanner.js?v=1797889268';
-import { openInFor } from './stock.js?v=1797889268';
-import { itemBarcode, normalizeCode } from '../barcode.js?v=1797889268';
+import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, nextInvoiceNumber, customerById } from '../state.js?v=1797889299';
+import { add, update } from '../db.js?v=1797889299';
+import { esc, EGP, num, toast, modal, vibrate, uid, dayKey } from '../util.js?v=1797889299';
+import { showInvoice, printInvoice, whatsappInvoice } from '../ui.js?v=1797889299';
+import { icon } from '../icons.js?v=1797889299';
+import { openScanner } from '../scanner.js?v=1797889299';
+import { itemBarcode, normalizeCode } from '../barcode.js?v=1797889299';
 
 let cart = new Map();
 let channel = 'retail';
@@ -32,12 +31,12 @@ function showShortage(s, refresh) {
   const m = modal({
     title: 'الرصيد مش كفاية',
     body: `<p style="margin:0 0 10px;font-size:16px;line-height:1.7">المتاح من <b>${esc(itemTitle(s.item))}</b> <b>${s.avail}</b> ${esc(unitOf(s.item))} بس.</p>
-      <p style="margin:0;color:var(--muted);font-size:13px">إنت طالب ${s.qty} ${esc(unitOf(s.item))} — سجّل دخول بضاعة الأول عشان تقدر تبيع.</p>`,
+      <p style="margin:0;color:var(--muted);font-size:13px">إنت طالب ${s.qty} ${esc(unitOf(s.item))} — أضف بضاعة من شاشة المخزن الأول عشان تقدر تبيع.</p>`,
     actions: [
       { label: 'رجوع', cls: 'btn-ghost' },
       {
-        label: 'سجّل دخول بضاعة', cls: 'btn-primary', onClick: () => {
-          setTimeout(() => openInFor(s.id, () => { if (refresh) refresh(); }), 60);
+        label: 'افتح المخزن', cls: 'btn-primary', onClick: () => {
+          setTimeout(() => { location.hash = '#/stock'; }, 60);
         }
       },
     ],

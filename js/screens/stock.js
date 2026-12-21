@@ -1,8 +1,8 @@
 // المخزن
-import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, itemById } from '../state.js?v=1797889268';
-import { add } from '../db.js?v=1797889268';
-import { esc, EGP, num, toast, modal, fmtDate, fmtTime, uid, dayKey } from '../util.js?v=1797889268';
-import { icon } from '../icons.js?v=1797889268';
+import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, itemById } from '../state.js?v=1797889299';
+import { add } from '../db.js?v=1797889299';
+import { esc, EGP, num, toast, modal, fmtDate, fmtTime, uid, dayKey } from '../util.js?v=1797889299';
+import { icon } from '../icons.js?v=1797889299';
 
 const IN_REASONS = { production: 'إنتاج', purchase: 'شراء', sale_return: 'مرتجع بيع', adjust_in: 'تسوية زيادة' };
 const OUT_REASONS = { damage: 'تالف', gift: 'هدية', personal: 'استهلاك شخصي', adjust_out: 'تسوية نقص', sample: 'عينة' };
@@ -10,7 +10,7 @@ export const reasonLabel = (r) => IN_REASONS[r] || OUT_REASONS[r] || r || '';
 
 let whId = null;
 
-export function render(el, param) {
+export function render(el) {
   const whs = activeWarehouses();
   if (!whId || !whs.some((w) => w.id === whId)) whId = mainWarehouse().id;
   const items = activeItems();
@@ -25,9 +25,8 @@ export function render(el, param) {
     </div>` : ''}
 
     <div class="grid3 stock-actions" style="margin-bottom:12px">
-      <button class="btn btn-ok" id="btnIn">${icon('arrowIn', 'ic-sm')} دخول</button>
+      <button class="btn btn-ok" id="btnIn" style="grid-column:span 2">${icon('arrowIn', 'ic-sm')} إضافة بضاعة</button>
       <button class="btn btn-danger" id="btnOut">${icon('arrowOut', 'ic-sm')} خروج</button>
-      <button class="btn btn-ghost" id="btnMove">${icon('transfer', 'ic-sm')} تحويل</button>
     </div>
 
     <div class="sec-title"><h2>الرصيد</h2><span class="hint">${Math.round(totalKg * 100) / 100} كيلو</span></div>
@@ -60,16 +59,10 @@ export function render(el, param) {
   el.querySelectorAll('#whSeg button').forEach((b) => { b.onclick = () => { whId = b.dataset.wh; render(el); }; });
   el.querySelector('#btnIn').onclick = () => movementModal('in', () => render(el));
   el.querySelector('#btnOut').onclick = () => movementModal('out', () => render(el));
-  el.querySelector('#btnMove').onclick = () => transferModal(() => render(el));
-  if (param === 'in') {
-    history.replaceState(null, '', '#/stock');
-    movementModal('in', () => render(el));
-  }
+
 }
 
-export function openInFor(itemId, after) { movementModal('in', after, itemId); }
-
-export function movementModal(dir, after, presetItemId) {
+export function movementModal(dir, after) {
   const items = activeItems();
   const reasons = dir === 'in' ? IN_REASONS : OUT_REASONS;
   const m = modal({
@@ -101,54 +94,6 @@ export function movementModal(dir, after, presetItemId) {
             note: m.el.querySelector('#mNote').value.trim(),
           });
           toast('اتسجلت الحركة', 'ok');
-          after && after();
-        }
-      },
-    ],
-  });
-  if (presetItemId) {
-    const sel = m.el.querySelector('#mItem');
-    if (sel) sel.value = presetItemId;
-    const qty = m.el.querySelector('#mQty');
-    if (qty) setTimeout(() => { try { qty.focus(); } catch (e) {} }, 120);
-  }
-}
-
-export function transferModal(after) {
-  const whs = activeWarehouses();
-  const items = activeItems();
-  if (whs.length < 2) {
-    toast('محتاج أكتر من مخزن للتحويل — ضيف مخزن من الإعدادات', 'err');
-    return;
-  }
-  const m = modal({
-    title: 'تحويل بين المخازن',
-    body: `
-      <label class="field"><span>من مخزن</span>
-        <select class="input" id="tFrom">${whs.map((w) => `<option value="${w.id}">${esc(w.name)}</option>`).join('')}</select>
-      </label>
-      <label class="field"><span>إلى مخزن</span>
-        <select class="input" id="tTo">${whs.map((w) => `<option value="${w.id}" ${w.id !== whs[0].id ? 'selected' : ''}>${esc(w.name)}</option>`).join('')}</select>
-      </label>
-      <label class="field"><span>الصنف</span>
-        <select class="input" id="tItem">${items.map((i) => `<option value="${i.id}">${esc(i.name)}</option>`).join('')}</select>
-      </label>
-      <label class="field"><span>الكمية</span><input class="input" id="tQty" inputmode="decimal" placeholder="0" /></label>`,
-    actions: [
-      { label: 'إلغاء', cls: 'btn-ghost' },
-      {
-        label: 'تحويل', cls: 'btn-primary', onClick: async () => {
-          const from = m.el.querySelector('#tFrom').value;
-          const to = m.el.querySelector('#tTo').value;
-          const itemId = m.el.querySelector('#tItem').value;
-          const qty = num(m.el.querySelector('#tQty').value);
-          if (from === to) { toast('اختار مخزنين مختلفين', 'err'); return false; }
-          if (qty <= 0) { toast('اكتب كمية', 'err'); return false; }
-          const tid = uid('tr');
-          const now = new Date().toISOString();
-          await add('movements', { id: tid + '-out', itemId, warehouseId: from, dir: 'out', reason: 'transfer', qty, date: now, transferId: tid, note: 'تحويل مخزن' });
-          await add('movements', { id: tid + '-in', itemId, warehouseId: to, dir: 'in', reason: 'transfer', qty, date: now, transferId: tid, note: 'تحويل مخزن' });
-          toast('اتحولت', 'ok');
           after && after();
         }
       },

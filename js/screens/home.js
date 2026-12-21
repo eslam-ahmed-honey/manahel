@@ -1,9 +1,9 @@
 // الرئيسية
-import { S, salesTotal, totalDebt, stockOf, activeItems, totalStockKg, recurringDue, cycleLabel, lowStockItems, minStockOf, debtorsList, paymentsIn, paymentsTotal } from '../state.js?v=1797889268';
-import { esc, EGP, fmtDate, fmtTime, todayKey, monthStart, dayKey } from '../util.js?v=1797889268';
-import { showInvoice } from '../ui.js?v=1797889268';
-import { icon } from '../icons.js?v=1797889268';
-import { weekKeyOf, currentWeeklyReport, showWeekly } from '../weekly.js?v=1797889268';
+import { S, salesTotal, totalDebt, stockOf, activeItems, totalStockKg, recurringDue, cycleLabel, lowStockItems, minStockOf, debtorsList, paymentsIn, paymentsTotal } from '../state.js?v=1797889299';
+import { esc, EGP, fmtDate, fmtTime, todayKey, monthStart, dayKey } from '../util.js?v=1797889299';
+import { showInvoice } from '../ui.js?v=1797889299';
+import { icon } from '../icons.js?v=1797889299';
+import { weekKeyOf, currentWeeklyReport, showWeekly } from '../weekly.js?v=1797889299';
 
 export function render(el) {
   const today = new Date();
@@ -96,8 +96,8 @@ export function render(el) {
       <div class="card empty-stock">
         <div class="es-ic">${icon('box', 'ic-lg')}</div>
         <div class="es-t">المخزن فاضي</div>
-        <div class="es-s">سجّل أول دخول بضاعة عشان الأرصدة والتنبيهات تشتغل</div>
-        <button class="btn btn-primary btn-xl" id="goIn">${icon('arrowIn', 'ic-sm')} سجّل دخول بضاعة</button>
+        <div class="es-s">أضف أول بضاعة من شاشة المخزن عشان الأرصدة والتنبيهات تشتغل</div>
+        <button class="btn btn-primary btn-xl" id="goIn">${icon('arrowIn', 'ic-sm')} افتح المخزن</button>
       </div>` : `
     <div class="sec-title"><h2>المخزون</h2><span class="hint">${totalStockKg()} كيلو إجمالي</span></div>
     ${low.length ? `
@@ -124,7 +124,7 @@ export function render(el) {
 
   el.querySelector('#newSale').onclick = () => { location.hash = '#/sell'; };
   const goIn = el.querySelector('#goIn');
-  if (goIn) goIn.onclick = () => { location.hash = '#/stock/in'; };
+  if (goIn) goIn.onclick = () => { location.hash = '#/stock'; };
   const allCust = el.querySelector('#allCust');
   if (allCust) allCust.onclick = () => { location.hash = '#/customers'; };
   el.querySelectorAll('.recv-row').forEach((row) => {
