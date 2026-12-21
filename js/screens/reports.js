@@ -1,6 +1,6 @@
 // التقارير
-import { S, invoicesIn, salesTotal, cogsTotal, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg } from '../state.js';
-import { esc, EGP, num, fmtDate, dayKey, monthStart, toDate } from '../util.js';
+import { S, invoicesIn, salesTotal, cogsTotal, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg } from '../state.js?v=1797884531';
+import { esc, EGP, num, fmtDate, dayKey, monthStart, toDate } from '../util.js?v=1797884531';
 
 let period = 'month';
 

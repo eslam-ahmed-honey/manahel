@@ -1,8 +1,8 @@
 // شاشة البيع
-import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, nextInvoiceNumber, customerById } from '../state.js';
-import { add, update } from '../db.js';
-import { esc, EGP, num, toast, modal, vibrate, uid, dayKey } from '../util.js';
-import { showInvoice, printInvoice, whatsappInvoice } from '../ui.js';
+import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, nextInvoiceNumber, customerById } from '../state.js?v=1797884531';
+import { add, update } from '../db.js?v=1797884531';
+import { esc, EGP, num, toast, modal, vibrate, uid, dayKey } from '../util.js?v=1797884531';
+import { showInvoice, printInvoice, whatsappInvoice } from '../ui.js?v=1797884531';
 
 let cart = new Map();
 let channel = 'retail';

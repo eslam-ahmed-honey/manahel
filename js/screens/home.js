@@ -1,7 +1,7 @@
 // الرئيسية
-import { S, invoicesIn, salesTotal, totalDebt, stockOf, activeItems, activeWarehouses, totalStockKg, recurringDue, cycleLabel } from '../state.js';
-import { esc, EGP, fmtDate, fmtTime, num, todayKey, monthStart, dayKey } from '../util.js';
-import { showInvoice } from '../ui.js';
+import { S, invoicesIn, salesTotal, totalDebt, stockOf, activeItems, activeWarehouses, totalStockKg, recurringDue, cycleLabel } from '../state.js?v=1797884531';
+import { esc, EGP, fmtDate, fmtTime, num, todayKey, monthStart, dayKey } from '../util.js?v=1797884531';
+import { showInvoice } from '../ui.js?v=1797884531';
 
 export function render(el) {
   const today = new Date();
