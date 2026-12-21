@@ -1,11 +1,12 @@
 // شاشة البيع
-import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, nextInvoiceNumber, customerById } from '../state.js?v=1797888502';
-import { add, update } from '../db.js?v=1797888502';
-import { esc, EGP, num, toast, modal, vibrate, uid, dayKey } from '../util.js?v=1797888502';
-import { showInvoice, printInvoice, whatsappInvoice } from '../ui.js?v=1797888502';
-import { icon } from '../icons.js?v=1797888502';
-import { openScanner } from '../scanner.js?v=1797888502';
-import { itemBarcode, normalizeCode } from '../barcode.js?v=1797888502';
+import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, nextInvoiceNumber, customerById } from '../state.js?v=1797889268';
+import { add, update } from '../db.js?v=1797889268';
+import { esc, EGP, num, toast, modal, vibrate, uid, dayKey } from '../util.js?v=1797889268';
+import { showInvoice, printInvoice, whatsappInvoice } from '../ui.js?v=1797889268';
+import { icon } from '../icons.js?v=1797889268';
+import { openScanner } from '../scanner.js?v=1797889268';
+import { openInFor } from './stock.js?v=1797889268';
+import { itemBarcode, normalizeCode } from '../barcode.js?v=1797889268';
 
 let cart = new Map();
 let channel = 'retail';
@@ -14,6 +15,42 @@ let search = '';
 
 const priceOf = (it) => num(channel === 'wholesale' ? it.wholesalePrice : it.retailPrice);
 const cartCount = () => [...cart.values()].reduce((a, b) => a + b, 0);
+const availOf = (id) => stockOf(id, warehouseId);
+const itemTitle = (it) => (it ? (it.type ? 'عسل ' + it.type : it.name) : 'الصنف');
+const unitOf = (it) => (it && it.unitLabel ? it.unitLabel : '');
+
+/* أول صنف في السلة كميته أكبر من المتاح */
+function shortageInCart() {
+  for (const [id, q] of cart.entries()) {
+    const avail = availOf(id);
+    if (q > avail) return { id, qty: q, avail, item: S.items.find((i) => i.id === id) };
+  }
+  return null;
+}
+
+function showShortage(s, refresh) {
+  const m = modal({
+    title: 'الرصيد مش كفاية',
+    body: `<p style="margin:0 0 10px;font-size:16px;line-height:1.7">المتاح من <b>${esc(itemTitle(s.item))}</b> <b>${s.avail}</b> ${esc(unitOf(s.item))} بس.</p>
+      <p style="margin:0;color:var(--muted);font-size:13px">إنت طالب ${s.qty} ${esc(unitOf(s.item))} — سجّل دخول بضاعة الأول عشان تقدر تبيع.</p>`,
+    actions: [
+      { label: 'رجوع', cls: 'btn-ghost' },
+      {
+        label: 'سجّل دخول بضاعة', cls: 'btn-primary', onClick: () => {
+          setTimeout(() => openInFor(s.id, () => { if (refresh) refresh(); }), 60);
+        }
+      },
+    ],
+  });
+  return m;
+}
+
+function blockIfShort(refresh) {
+  const s = shortageInCart();
+  if (!s) return false;
+  showShortage(s, refresh);
+  return true;
+}
 const cartTotal = () => [...cart.entries()].reduce((a, [id, q]) => a + priceOf(S.items.find((i) => i.id === id) || {}) * q, 0);
 
 export function render(el) {
@@ -41,15 +78,18 @@ export function render(el) {
     </div>
     <div class="items-grid" id="itemsGrid">
       ${items.map((it) => {
-        const st = stockOf(it.id, warehouseId);
+        const st = availOf(it.id);
         const q = cart.get(it.id) || 0;
+        const left = Math.max(0, st - q);
         const title = it.type ? ('عسل ' + it.type) : it.name;
+        const stText = (q && left > 0) ? ('في السلة: ' + q) : ('الرصيد ' + left);
+        const zero = left <= 0;
         return `<div class="item-card" data-id="${it.id}">
           ${q ? `<span class="qbadge">${q}</span>` : ''}
           <div class="nm">${esc(title)}</div>
           <div class="unit">${esc(it.unitLabel || '')}</div>
           <div class="pr">${EGP(priceOf(it))}</div>
-          <div class="st ${!q && st <= 0 ? 'zero' : ''}">${q ? 'في السلة: ' + q : 'الرصيد ' + st}</div>
+          <div class="st ${zero ? 'zero' : ''}">${stText}</div>
         </div>`;
       }).join('')}
     </div>
@@ -86,6 +126,9 @@ export function render(el) {
     c.onclick = () => {
       const id = c.dataset.id;
       const cur = cart.get(id) || 0;
+      const avail = availOf(id);
+      if (avail <= 0) { toast('الرصيد 0 — سجّل دخول بضاعة الأول', 'err'); return; }
+      if (cur + 1 > avail) { toast('المتاح من ' + itemTitle(S.items.find((i) => i.id === id)) + ' ' + avail + ' ' + unitOf(S.items.find((i) => i.id === id)) + ' بس', 'err'); return; }
       cart.set(id, cur + 1);
       vibrate(10);
       render(el);
@@ -141,6 +184,7 @@ async function saveSale({ payment, customerId, customerName, customerPhone, note
 
 async function quickSave(after) {
   if (!cartCount()) return;
+  if (blockIfShort(after)) return;
   const btn = document.getElementById('checkoutBtn');
   if (btn) { btn.disabled = true; btn.textContent = 'بيحفظ…'; }
   try {
@@ -243,6 +287,14 @@ function openCheckout(after) {
       b.onclick = () => {
         const lid = b.closest('[data-lid]').dataset.lid;
         const cur = cart.get(lid) || 0;
+        if (b.dataset.act === 'plus') {
+          const avail = availOf(lid);
+          if (cur + 1 > avail) {
+            const it = S.items.find((i) => i.id === lid);
+            toast('المتاح من ' + itemTitle(it) + ' ' + avail + ' ' + unitOf(it) + ' بس', 'err');
+            return;
+          }
+        }
         const next = b.dataset.act === 'plus' ? cur + 1 : cur - 1;
         if (next <= 0) cart.delete(lid); else cart.set(lid, next);
         refresh();
@@ -266,6 +318,7 @@ function openCheckout(after) {
   };
 
   async function save() {
+    if (blockIfShort(after)) return;
     const btn = root.querySelector('.modal-actions .btn-primary');
     btn.disabled = true; btn.textContent = 'بيحفظ…';
     try {

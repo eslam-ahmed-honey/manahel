@@ -1,8 +1,8 @@
 // المخزن
-import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, itemById } from '../state.js?v=1797888502';
-import { add } from '../db.js?v=1797888502';
-import { esc, EGP, num, toast, modal, fmtDate, fmtTime, uid, dayKey } from '../util.js?v=1797888502';
-import { icon } from '../icons.js?v=1797888502';
+import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, itemById } from '../state.js?v=1797889268';
+import { add } from '../db.js?v=1797889268';
+import { esc, EGP, num, toast, modal, fmtDate, fmtTime, uid, dayKey } from '../util.js?v=1797889268';
+import { icon } from '../icons.js?v=1797889268';
 
 const IN_REASONS = { production: 'إنتاج', purchase: 'شراء', sale_return: 'مرتجع بيع', adjust_in: 'تسوية زيادة' };
 const OUT_REASONS = { damage: 'تالف', gift: 'هدية', personal: 'استهلاك شخصي', adjust_out: 'تسوية نقص', sample: 'عينة' };
@@ -67,7 +67,9 @@ export function render(el, param) {
   }
 }
 
-export function movementModal(dir, after) {
+export function openInFor(itemId, after) { movementModal('in', after, itemId); }
+
+export function movementModal(dir, after, presetItemId) {
   const items = activeItems();
   const reasons = dir === 'in' ? IN_REASONS : OUT_REASONS;
   const m = modal({
@@ -104,6 +106,12 @@ export function movementModal(dir, after) {
       },
     ],
   });
+  if (presetItemId) {
+    const sel = m.el.querySelector('#mItem');
+    if (sel) sel.value = presetItemId;
+    const qty = m.el.querySelector('#mQty');
+    if (qty) setTimeout(() => { try { qty.focus(); } catch (e) {} }, 120);
+  }
 }
 
 export function transferModal(after) {
