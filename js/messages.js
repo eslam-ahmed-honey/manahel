@@ -1,7 +1,7 @@
 // رسائل واتساب الجاهزة (نص بس — مش API)
-import { S, itemById } from './state.js?v=1797896303';
-import { EGP, esc, num, fmtTime, toast, modal } from './util.js?v=1797896303';
-import { icon } from './icons.js?v=1797896303';
+import { S, itemById } from './state.js?v=1797896465';
+import { EGP, esc, num, fmtTime, toast, modal } from './util.js?v=1797896465';
+import { icon } from './icons.js?v=1797896465';
 
 export const businessName = () => (S.settings && S.settings.businessName) || 'مناحل عزة الاسلام';
 export const businessPhone = () => (S.settings && S.settings.phone) || '01066247193';

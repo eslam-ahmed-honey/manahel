@@ -330,4 +330,4 @@ input,select,textarea{max-width:100%;box-sizing:border-box}
 .link-btn{background:none;border:0;padding:0;font-family:inherit;color:var(--honey);font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 /* ===== معاينة رسالة واتساب ===== */
 .wa-preview{white-space:pre-line;background:var(--card);border:1px solid var(--line);border-radius:14px;
-  padding:12px 14px;font-size:13.5px;line-height:1.9;color:var(--ink)}
+  padding:12px 12px;font-size:12.5px;line-height:1.8;color:var(--ink);word-break:break-word}

@@ -1,11 +1,11 @@
 // شاشة البيع
-import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, nextInvoiceNumber, customerById } from '../state.js?v=1797896303';
-import { add, update } from '../db.js?v=1797896303';
-import { esc, EGP, num, toast, modal, vibrate, uid, dayKey, confirmBox } from '../util.js?v=1797896303';
-import { showInvoice, printInvoice, whatsappInvoice } from '../ui.js?v=1797896303';
-import { icon } from '../icons.js?v=1797896303';
-import { openScanner } from '../scanner.js?v=1797896303';
-import { itemBarcode, normalizeCode } from '../barcode.js?v=1797896303';
+import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, nextInvoiceNumber, customerById } from '../state.js?v=1797896465';
+import { add, update } from '../db.js?v=1797896465';
+import { esc, EGP, num, toast, modal, vibrate, uid, dayKey, confirmBox } from '../util.js?v=1797896465';
+import { showInvoice, printInvoice, whatsappInvoice } from '../ui.js?v=1797896465';
+import { icon } from '../icons.js?v=1797896465';
+import { openScanner } from '../scanner.js?v=1797896465';
+import { itemBarcode, normalizeCode } from '../barcode.js?v=1797896465';
 
 let cart = new Map();
 let channel = 'retail';
