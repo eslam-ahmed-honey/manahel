@@ -303,7 +303,8 @@ input,select,textarea{max-width:100%;box-sizing:border-box}
 /* ===== آخر الحركات ===== */
 .mv-row{align-items:flex-start}
 .mv-row .grow{min-width:0}
-.mv-row .grow .t{white-space:normal}
-.mv-nums{display:flex;flex-direction:column;align-items:flex-start;gap:2px;flex:0 0 62px}
+.mv-row .grow .t{white-space:normal;font-size:14.5px}
+.mv-row .grow .s{font-size:11.5px;line-height:1.45}
+.mv-nums{display:flex;flex-direction:column;align-items:flex-start;gap:2px;flex:0 0 56px}
 .mv-nums .q{font-weight:900;font-size:16px;font-variant-numeric:tabular-nums}
 .mv-nums .bal{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}

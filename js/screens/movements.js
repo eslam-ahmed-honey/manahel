@@ -1,8 +1,8 @@
 // آخر الحركات — كل دخول وخروج بضاعة في مكان واحد
-import { S, itemById } from '../state.js?v=1797889989';
-import { esc, num, fmtDate, fmtTime, toDate } from '../util.js?v=1797889989';
-import { icon } from '../icons.js?v=1797889989';
-import { reasonLabel } from './stock.js?v=1797889989';
+import { S, itemById } from '../state.js?v=1797890116';
+import { esc, num, fmtDate, fmtTime, toDate } from '../util.js?v=1797890116';
+import { icon } from '../icons.js?v=1797890116';
+import { reasonLabel } from './stock.js?v=1797890116';
 
 let filter = 'all';
 let fromDate = '';
@@ -66,7 +66,6 @@ export function render(el) {
       const qty = num(m.qty);
       const b = bal.get(m.id || (m.itemId + m.date));
       return `<div class="list-row mv-row">
-        <span class="ico-box" style="color:${isIn ? 'var(--ok)' : 'var(--danger)'}">${icon(isIn ? 'arrowIn' : 'arrowOut')}</span>
         <span class="grow">
           <span class="t">${esc(it ? it.name : 'صنف محذوف')}</span>
           <span class="s">${esc(typeLabel(m))} • ${fmtDate(m.date)} ${fmtTime(m.date)}${m.note ? ' • ' + esc(m.note) : ''}</span>
