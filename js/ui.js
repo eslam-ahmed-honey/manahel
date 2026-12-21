@@ -1,8 +1,8 @@
 // عناصر مشتركة: القائمة، الفاتورة، الطباعة، واتساب
-import { S, itemById, customerById, stockOf } from './state.js?v=1797891925';
-import { esc, EGP, fmtDate, fmtTime, num, modal, toast, confirmBox, vibrate } from './util.js?v=1797891925';
-import { remove, update, add } from './db.js?v=1797891925';
-import { icon } from './icons.js?v=1797891925';
+import { S, itemById, customerById, stockOf } from './state.js?v=1797892884';
+import { esc, EGP, fmtDate, fmtTime, num, modal, toast, confirmBox, vibrate } from './util.js?v=1797892884';
+import { remove, update, add } from './db.js?v=1797892884';
+import { icon } from './icons.js?v=1797892884';
 
 export function showMoreMenu() {
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -15,6 +15,7 @@ export function showMoreMenu() {
     title: 'المزيد',
     body: `
       <div class="list">
+        ${item('invoices', 'sell', 'الفواتير', 'أرشيف كل الفواتير والبحث فيها')}
         ${item('movements', 'transfer', 'آخر الحركات', 'كل دخول وخروج بضاعة بالتاريخ')}
         ${item('expenses', 'wallet', 'المصاريف', 'مصاريف عادية ودورية')}
         ${item('reports', 'chart', 'التقارير', 'مبيعات، ربح، ديون، مخزون')}
@@ -85,6 +86,7 @@ export function printInvoice(inv) {
         <tbody>${rows}</tbody>
       </table>
       <div class="ip-totals">
+        ${num(inv.discount) > 0 ? `<div class="row-line"><span>الخصم</span><b>−${EGP(inv.discount)}</b></div>` : ''}
         <div class="row-line"><span>الإجمالي</span><b>${EGP(inv.total)}</b></div>
         <div class="row-line"><span>المدفوع</span><b>${EGP(inv.paidAmount)}</b></div>
         ${rest > 0.5 ? `<div class="row-line rest"><span>الباقي (آجل)</span><b>${EGP(rest)}</b></div>` : ''}
@@ -99,9 +101,18 @@ export function printInvoice(inv) {
 export function showInvoice(inv) {
   const ch = inv.channel === 'wholesale' ? 'جملة' : 'قطاعي';
   const pay = inv.payment === 'credit' ? 'آجل' : 'كاش';
+  const unitOf = (l) => {
+    const it = itemById(l.itemId);
+    return (it && it.unitLabel) || '';
+  };
   const lines = (inv.lines || []).map((l) =>
-    `<div class="cart-line"><span class="nm">${esc(l.name)}</span><span class="q">${l.qty}</span><span class="end">${EGP(l.total)}</span></div>`
+    `<div class="cart-line inv-line">
+      <span class="nm">${esc(l.name)}${unitOf(l) ? `<span class="unit-sm">${esc(unitOf(l))}</span>` : ''}</span>
+      <span class="q">${l.qty} × ${EGP(l.price)}</span>
+      <span class="end">${EGP(l.total)}</span>
+    </div>`
   ).join('');
+  const discount = num(inv.discount);
   const rest = num(inv.total) - num(inv.paidAmount);
   const m = modal({
     title: 'فاتورة ' + (inv.number || ''),
@@ -114,13 +125,16 @@ export function showInvoice(inv) {
       </div>
       <div class="s" style="color:#7A6E5F;margin-bottom:6px">العميل: ${esc(inv.customerName || 'عميل نقدي')}</div>
       ${lines}
+      ${discount > 0 ? `<div class="cart-line"><span class="nm">الخصم</span><span class="end" style="color:#C0392B">−${EGP(discount)}</span></div>` : ''}
       <div class="cart-line" style="border-top:2px solid var(--line);margin-top:6px">
         <span class="nm" style="font-size:17px">الإجمالي</span><span class="end" style="font-size:20px">${EGP(inv.total)}</span>
       </div>
+      ${inv.payment === 'credit' ? `<div class="cart-line"><span class="nm">المدفوع</span><span class="end">${EGP(inv.paidAmount)}</span></div>` : ''}
       ${rest > 0.5 ? `<div class="cart-line"><span class="nm">الباقي آجل</span><span class="end" style="color:#C0392B">${EGP(rest)}</span></div>` : ''}
       ${inv.note ? `<div class="s" style="color:#7A6E5F;margin-top:8px">ملاحظة: ${esc(inv.note)}</div>` : ''}`,
     actions: [
       { label: 'طباعة', cls: 'btn-ghost', onClick: () => { setTimeout(() => printInvoice(inv), 80); } },
+      { label: 'حفظ PDF', cls: 'btn-ghost', onClick: () => { setTimeout(() => printInvoice(inv), 80); } },
       { label: 'واتساب', cls: 'btn-ok', onClick: () => { whatsappInvoice(inv); } },
       inv.canceled
         ? { label: 'الفاتورة ملغية بالفعل', cls: 'btn-ghost', onClick: () => { toast('الفاتورة ملغية بالفعل', 'err'); return false; } }

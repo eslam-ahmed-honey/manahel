@@ -1,20 +1,21 @@
 // نقطة البداية
-import { firebaseConfig } from './firebase-config.js?v=1797891925';
-import { initDb, onAuth, signIn, signOutNow, dbState, isCloud } from './db.js?v=1797891925';
-import { S, startState } from './state.js?v=1797891925';
-import { esc, toast } from './util.js?v=1797891925';
-import * as home from './screens/home.js?v=1797891925';
-import * as sell from './screens/sell.js?v=1797891925';
-import * as stock from './screens/stock.js?v=1797891925';
-import * as customers from './screens/customers.js?v=1797891925';
-import * as expenses from './screens/expenses.js?v=1797891925';
-import * as reports from './screens/reports.js?v=1797891925';
-import * as settings from './screens/settings.js?v=1797891925';
-import * as movements from './screens/movements.js?v=1797891925';
-import { ensureWeeklyReport } from './weekly.js?v=1797891925';
+import { firebaseConfig } from './firebase-config.js?v=1797892884';
+import { initDb, onAuth, signIn, signOutNow, dbState, isCloud } from './db.js?v=1797892884';
+import { S, startState } from './state.js?v=1797892884';
+import { esc, toast } from './util.js?v=1797892884';
+import * as home from './screens/home.js?v=1797892884';
+import * as sell from './screens/sell.js?v=1797892884';
+import * as stock from './screens/stock.js?v=1797892884';
+import * as customers from './screens/customers.js?v=1797892884';
+import * as expenses from './screens/expenses.js?v=1797892884';
+import * as reports from './screens/reports.js?v=1797892884';
+import * as settings from './screens/settings.js?v=1797892884';
+import * as movements from './screens/movements.js?v=1797892884';
+import * as invoices from './screens/invoices.js?v=1797892884';
+import { ensureWeeklyReport } from './weekly.js?v=1797892884';
 
-const SCREENS = { home, sell, stock, customers, expenses, reports, settings, movements };
-const NAV_MAP = { home: 'home', sell: 'sell', stock: 'stock', customers: 'customers', expenses: 'more', reports: 'more', settings: 'more', movements: 'more' };
+const SCREENS = { home, sell, stock, customers, expenses, reports, settings, movements, invoices };
+const NAV_MAP = { home: 'home', sell: 'sell', stock: 'stock', customers: 'customers', expenses: 'more', reports: 'more', settings: 'more', movements: 'more', invoices: 'more' };
 let currentRoute = 'home';
 
 const $ = (id) => document.getElementById(id);

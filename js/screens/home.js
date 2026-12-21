@@ -1,9 +1,9 @@
 // الرئيسية
-import { S, salesTotal, totalDebt, stockOf, activeItems, totalStockKg, recurringDue, cycleLabel, lowStockItems, minStockOf, debtorsList, paymentsIn, paymentsTotal } from '../state.js?v=1797891925';
-import { esc, EGP, fmtDate, fmtTime, todayKey, monthStart, dayKey } from '../util.js?v=1797891925';
-import { showInvoice } from '../ui.js?v=1797891925';
-import { icon } from '../icons.js?v=1797891925';
-import { weekKeyOf, currentWeeklyReport, showWeekly } from '../weekly.js?v=1797891925';
+import { S, salesTotal, totalDebt, stockOf, activeItems, totalStockKg, recurringDue, cycleLabel, lowStockItems, minStockOf, debtorsList, paymentsIn, paymentsTotal } from '../state.js?v=1797892884';
+import { esc, EGP, fmtDate, fmtTime, todayKey, monthStart, dayKey } from '../util.js?v=1797892884';
+import { showInvoice } from '../ui.js?v=1797892884';
+import { icon } from '../icons.js?v=1797892884';
+import { weekKeyOf, currentWeeklyReport, showWeekly } from '../weekly.js?v=1797892884';
 
 export function render(el) {
   const today = new Date();
@@ -111,7 +111,7 @@ export function render(el) {
       </div>` : `<div class="card"><span style="color:#7A6E5F">كل الأصناف رصيدها كويس 👍</span></div>`}
     `}
 
-    <div class="sec-title"><h2>آخر الفواتير</h2><span class="hint">اضغط على أي فاتورة</span></div>
+    <div class="sec-title"><h2>آخر الفواتير</h2><button class="hint link-btn" id="allInvoices">كل الفواتير</button></div>
     ${recent.length ? `<div class="list">${recent.map((inv) => `
       <div class="list-row" data-inv="${inv.id}" style="cursor:pointer">
         <span class="grow">
@@ -130,6 +130,8 @@ export function render(el) {
   el.querySelectorAll('.recv-row').forEach((row) => {
     row.onclick = () => { location.hash = '#/customers'; };
   });
+  const allInv = el.querySelector('#allInvoices');
+  if (allInv) allInv.onclick = () => { location.hash = '#/invoices'; };
   const wkRow = el.querySelector('#wkRow');
   if (wkRow) wkRow.onclick = () => showWeekly(wk);
   el.querySelectorAll('[data-route]').forEach((row) => {
