@@ -1,8 +1,8 @@
 // عناصر مشتركة: القائمة، الفاتورة، الطباعة، واتساب
-import { S, itemById, customerById, stockOf } from './state.js?v=1797889700';
-import { esc, EGP, fmtDate, fmtTime, num, modal, toast, confirmBox, vibrate } from './util.js?v=1797889700';
-import { remove, update } from './db.js?v=1797889700';
-import { icon } from './icons.js?v=1797889700';
+import { S, itemById, customerById, stockOf } from './state.js?v=1797889820';
+import { esc, EGP, fmtDate, fmtTime, num, modal, toast, confirmBox, vibrate } from './util.js?v=1797889820';
+import { remove, update } from './db.js?v=1797889820';
+import { icon } from './icons.js?v=1797889820';
 
 export function showMoreMenu() {
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -15,6 +15,7 @@ export function showMoreMenu() {
     title: 'المزيد',
     body: `
       <div class="list">
+        ${item('movements', 'transfer', 'آخر الحركات', 'كل دخول وخروج بضاعة بالتاريخ')}
         ${item('expenses', 'wallet', 'المصاريف', 'مصاريف عادية ودورية')}
         ${item('reports', 'chart', 'التقارير', 'مبيعات، ربح، ديون، مخزون')}
         ${item('settings', 'settings', 'الإعدادات', 'الأصناف، المخازن، نسخة احتياطية')}

@@ -1,8 +1,8 @@
 // المخزن
-import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, itemById } from '../state.js?v=1797889700';
-import { add } from '../db.js?v=1797889700';
-import { esc, EGP, num, toast, modal, fmtDate, fmtTime, uid, dayKey } from '../util.js?v=1797889700';
-import { icon } from '../icons.js?v=1797889700';
+import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, itemById } from '../state.js?v=1797889820';
+import { add } from '../db.js?v=1797889820';
+import { esc, EGP, num, toast, modal, fmtDate, fmtTime, uid, dayKey } from '../util.js?v=1797889820';
+import { icon } from '../icons.js?v=1797889820';
 
 const IN_REASONS = { production: 'إنتاج', purchase: 'شراء', sale_return: 'مرتجع بيع', adjust_in: 'تسوية زيادة' };
 const OUT_REASONS = { damage: 'تالف', gift: 'هدية', personal: 'استهلاك شخصي', adjust_out: 'تسوية نقص', sample: 'عينة' };
@@ -28,6 +28,7 @@ export function render(el) {
       <button class="btn btn-ok" id="btnIn" style="grid-column:span 2">${icon('arrowIn', 'ic-sm')} إضافة بضاعة</button>
       <button class="btn btn-danger" id="btnOut">${icon('arrowOut', 'ic-sm')} خروج</button>
     </div>
+    <button class="btn btn-ghost btn-block" id="mvLink" style="margin-bottom:12px">${icon('transfer', 'ic-sm')} آخر الحركات</button>
 
     <div class="sec-title"><h2>الرصيد</h2><span class="hint">${Math.round(totalKg * 100) / 100} كيلو</span></div>
     <div class="list">
@@ -45,6 +46,8 @@ export function render(el) {
 
   el.querySelectorAll('#whSeg button').forEach((b) => { b.onclick = () => { whId = b.dataset.wh; render(el); }; });
   el.querySelector('#btnIn').onclick = () => movementModal('in', () => render(el));
+  const mvBtn = el.querySelector('#mvLink');
+  if (mvBtn) mvBtn.onclick = () => { location.hash = '#/movements'; };
   el.querySelector('#btnOut').onclick = () => movementModal('out', () => render(el));
 
 }
