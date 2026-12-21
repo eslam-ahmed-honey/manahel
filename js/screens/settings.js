@@ -1,9 +1,9 @@
 // الإعدادات
-import { S, stockOf } from '../state.js?v=1797896465';
-import { add, update, remove, isCloud, signOutNow } from '../db.js?v=1797896465';
-import { esc, EGP, num, toast, modal, confirmBox, downloadJson, dayKey } from '../util.js?v=1797896465';
-import { icon } from '../icons.js?v=1797896465';
-import { makeInternalBarcode, showBarcode } from '../barcode.js?v=1797896465';
+import { S, stockOf, costPerUnitOf } from '../state.js?v=1797896920';
+import { add, update, remove, isCloud, signOutNow } from '../db.js?v=1797896920';
+import { esc, EGP, num, qtyTxt, toast, modal, confirmBox, downloadJson, dayKey, UNIT_OPTIONS, unitOptionsHtml, resolveUnit } from '../util.js?v=1797896920';
+import { icon } from '../icons.js?v=1797896920';
+import { makeInternalBarcode, showBarcode } from '../barcode.js?v=1797896920';
 
 export function render(el) {
   const st = S.settings || {};
@@ -23,7 +23,7 @@ export function render(el) {
       ${S.items.map((it) => `<div class="list-row" data-iid="${it.id}" style="cursor:pointer">
         <span class="grow">
           <span class="t">${esc(it.name)}${it.active === false ? ' <span class="badge">موقوف</span>' : ''}</span>
-          <span class="s">جملة ${EGP(it.wholesalePrice)} • قطاعي ${EGP(it.retailPrice)} • رصيد ${stockOf(it.id)} • باركود ${esc(it.barcode || makeInternalBarcode(it.id))}</span>
+          <span class="s">${esc(it.unitLabel || 'كيلو')} • جملة ${EGP(it.wholesalePrice)} • قطاعي ${EGP(it.retailPrice)} • رصيد ${qtyTxt(stockOf(it.id))} ${esc(it.unitLabel || '')} • باركود ${esc(it.barcode || makeInternalBarcode(it.id))}</span>
         </span>
       </div>`).join('')}
     </div>
@@ -93,29 +93,32 @@ export function render(el) {
 
 function itemModal(existing, after) {
   const it = existing || {};
+  const curUnit = String(it.unitLabel || 'كيلو').trim();
+  const unitKnown = UNIT_OPTIONS.some((u) => u.label === curUnit);
+  const cpuShown = costPerUnitOf(it);
   const m = modal({
     title: existing ? 'تعديل صنف' : 'صنف جديد',
     body: `
       <label class="field"><span>اسم الصنف</span><input class="input" id="iName" value="${esc(it.name || '')}" placeholder="عسل برسيم — كيلو" /></label>
       <div class="grid2">
         <label class="field"><span>نوع العسل</span><input class="input" id="iType" value="${esc(it.type || '')}" placeholder="برسيم" /></label>
-        <label class="field"><span>الوحدة</span><input class="input" id="iUnit" value="${esc(it.unitLabel || 'كيلو')}" placeholder="كيلو / نص كيلو" /></label>
+        <label class="field"><span>الوحدة</span><select class="input" id="iUnit">${unitOptionsHtml(curUnit)}</select></label>
+      </div>
+      <label class="field" id="iUnitOtherBox" ${unitKnown ? 'hidden' : ''}><span>اسم الوحدة</span><input class="input" id="iUnitOther" value="${unitKnown ? '' : esc(curUnit)}" placeholder="مثلاً: علبة صغيرة" /></label>
+      <div class="grid2">
+        <label class="field"><span>سعر الجملة (للوحدة)</span><input class="input" id="iWhole" inputmode="decimal" value="${it.wholesalePrice != null ? it.wholesalePrice : ''}" placeholder="0" /></label>
+        <label class="field"><span>سعر القطاعي (للوحدة)</span><input class="input" id="iRetail" inputmode="decimal" value="${it.retailPrice != null ? it.retailPrice : ''}" placeholder="0" /></label>
       </div>
       <div class="grid2">
-        <label class="field"><span>الوزن بالكيلو</span><input class="input" id="iWeight" inputmode="decimal" value="${it.weightKg != null ? it.weightKg : 1}" /></label>
-        <label class="field"><span>تكلفة الكيلو (ج)</span><input class="input" id="iCostKg" inputmode="decimal" value="${it.costPerKg != null ? it.costPerKg : ''}" placeholder="فاضية = تقديري" /></label>
+        <label class="field"><span>تكلفة الوحدة (ج)</span><input class="input" id="iCostUnit" inputmode="decimal" value="${cpuShown != null ? cpuShown : ''}" placeholder="فاضية = تقديري" /></label>
+        <label class="field"><span>حد التنبيه (رصيد قليل)</span><input class="input" id="iMin" inputmode="decimal" value="${it.minStock != null ? it.minStock : 5}" placeholder="5" /></label>
       </div>
-      <label class="field"><span>حد التنبيه (رصيد قليل)</span><input class="input" id="iMin" inputmode="decimal" value="${it.minStock != null ? it.minStock : 5}" placeholder="5" /></label>
       <label class="field"><span>الباركود (اختياري)</span>
         <div class="row" style="gap:8px">
           <input class="input" id="iBarcode" value="${esc(it.barcode || '')}" placeholder="سيبه فاضي = كود داخلي" style="flex:1" />
           <button class="btn btn-ghost" id="iBcShow" type="button" style="flex:0 0 auto">${icon('barcode', 'ic-sm')}</button>
         </div>
       </label>
-      <div class="grid2">
-        <label class="field"><span>سعر الجملة</span><input class="input" id="iWhole" inputmode="decimal" value="${it.wholesalePrice != null ? it.wholesalePrice : ''}" placeholder="0" /></label>
-        <label class="field"><span>سعر القطاعي</span><input class="input" id="iRetail" inputmode="decimal" value="${it.retailPrice != null ? it.retailPrice : ''}" placeholder="0" /></label>
-      </div>
       ${existing ? `<label class="field"><span>الحالة</span>
         <select class="input" id="iActive"><option value="1" ${it.active !== false ? 'selected' : ''}>شغال</option><option value="0" ${it.active === false ? 'selected' : ''}>موقوف</option></select></label>
         <button class="btn btn-danger btn-block" id="delItem">حذف الصنف</button>` : ''}`,
@@ -126,13 +129,15 @@ function itemModal(existing, after) {
           const name = m.el.querySelector('#iName').value.trim();
           if (!name) { toast('اكتب اسم الصنف', 'err'); return false; }
           const barcodeInput = m.el.querySelector('#iBarcode').value.trim();
+          const unitPick = resolveUnit(m.el.querySelector('#iUnit').value, (m.el.querySelector('#iUnitOther') || {}).value);
+          const costInp = m.el.querySelector('#iCostUnit').value.trim();
           const data = {
             name,
             barcode: barcodeInput || (existing && existing.barcode) || makeInternalBarcode(existing ? existing.id : 'tmp-' + Date.now()),
             type: m.el.querySelector('#iType').value.trim(),
-            unitLabel: m.el.querySelector('#iUnit').value.trim() || 'كيلو',
-            weightKg: num(m.el.querySelector('#iWeight').value) || 1,
-            costPerKg: (m.el.querySelector('#iCostKg').value === '' ? null : num(m.el.querySelector('#iCostKg').value)),
+            ...unitPick,
+            costPerUnit: costInp === '' ? null : num(costInp),
+            costPerKg: (unitPick.weightKg && costInp !== '') ? Math.round((num(costInp) / unitPick.weightKg) * 10000) / 10000 : (existing ? (existing.costPerKg != null ? existing.costPerKg : null) : null),
             minStock: num(m.el.querySelector('#iMin').value),
             wholesalePrice: num(m.el.querySelector('#iWhole').value),
             retailPrice: num(m.el.querySelector('#iRetail').value),
@@ -146,6 +151,9 @@ function itemModal(existing, after) {
       },
     ],
   });
+  const unitSel = m.el.querySelector('#iUnit');
+  const otherBox = m.el.querySelector('#iUnitOtherBox');
+  if (unitSel && otherBox) unitSel.onchange = () => { otherBox.hidden = unitSel.value !== '__other'; if (unitSel.value === '__other') m.el.querySelector('#iUnitOther').focus(); };
   const bcBtn = m.el.querySelector('#iBcShow');
   if (bcBtn) bcBtn.onclick = () => {
     const preview = {

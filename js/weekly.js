@@ -1,8 +1,8 @@
 // التقرير الأسبوعي: حسابات، نص واتساب، وطباعة PDF
-import { S, invoicesIn, salesTotal, expensesIn, expensesTotal, lowStockItems, stockOf, totalDebt, customerDebt, cogsFor } from './state.js?v=1797896465';
-import { add } from './db.js?v=1797896465';
-import { esc, EGP, num, fmtDate, dayKey, toast, modal } from './util.js?v=1797896465';
-import { icon } from './icons.js?v=1797896465';
+import { S, invoicesIn, salesTotal, expensesIn, expensesTotal, lowStockItems, stockOf, totalDebt, customerDebt, cogsFor } from './state.js?v=1797896920';
+import { add } from './db.js?v=1797896920';
+import { esc, EGP, num, qtyTxt, fmtDate, dayKey, toast, modal } from './util.js?v=1797896920';
+import { icon } from './icons.js?v=1797896920';
 
 /* الأسبوع يبدأ السبت وينتهي الجمعة (عرف السوق في مصر) */
 export function weekRange(d = new Date()) {
@@ -101,7 +101,7 @@ export function weeklyText(rep) {
   t += `المصاريف: ${EGP(rep.expenses)}\n`;
   t += `الربح${rep.estimated ? ' التقديري' : ''}: ${EGP(rep.profit)}\n`;
   if (rep.topItems && rep.topItems.length) {
-    t += `\nأفضل الأصناف:\n` + rep.topItems.map((x, i) => `${i + 1}. ${x.name} — ${x.qty} × = ${EGP(x.total)}`).join('\n') + '\n';
+    t += `\nأفضل الأصناف:\n` + rep.topItems.map((x, i) => `${i + 1}. ${x.name} — ${qtyTxt(x.qty)} × = ${EGP(x.total)}`).join('\n') + '\n';
   }
   t += `\nالمستحق لك: ${EGP(rep.debtTotal)}`;
   if (rep.debtorCount) t += ` (${rep.debtorCount} عميل)`;
@@ -145,7 +145,7 @@ export function printWeekly(rep) {
       </table>
       <h2 style="font-size:14px;margin:12px 0 6px">أفضل الأصناف</h2>
       <table><thead><tr><th>الصنف</th><th>الكمية</th><th>الإجمالي</th></tr></thead>
-        <tbody>${rows(rep.topItems || [], (x) => `<tr><td>${esc(x.name)}</td><td>${x.qty}</td><td>${EGP(x.total)}</td></tr>`)}</tbody></table>
+        <tbody>${rows(rep.topItems || [], (x) => `<tr><td>${esc(x.name)}</td><td>${qtyTxt(x.qty)}</td><td>${EGP(x.total)}</td></tr>`)}</tbody></table>
       <h2 style="font-size:14px;margin:12px 0 6px">المستحقات</h2>
       <table><thead><tr><th>العميل</th><th>المبلغ</th><th></th></tr></thead>
         <tbody>${rows(rep.debtors || [], (d) => `<tr><td>${esc(d.name)}</td><td>${EGP(d.amount)}</td><td></td></tr>`)}</tbody></table>
@@ -173,7 +173,7 @@ export function showWeekly(rep) {
         ${line('الربح ' + (r.estimated ? '(تقديري)' : ''), EGP(r.profit), r.profit >= 0 ? 'ok' : 'bad')}
       </div>
       <div class="sec-title" style="margin:6px 2px"><h2 style="font-size:16px">أفضل الأصناف</h2></div>
-      ${(r.topItems && r.topItems.length) ? `<div class="list">${r.topItems.map((x, i) => `<div class="list-row"><span class="ico-box">${i + 1}</span><span class="grow"><span class="t">${esc(x.name)}</span><span class="s">${x.qty} كمية</span></span><span class="end">${EGP(x.total)}</span></div>`).join('')}</div>` : '<div class="empty">مفيش مبيعات الأسبوع ده</div>'}
+      ${(r.topItems && r.topItems.length) ? `<div class="list">${r.topItems.map((x, i) => `<div class="list-row"><span class="ico-box">${i + 1}</span><span class="grow"><span class="t">${esc(x.name)}</span><span class="s">${qtyTxt(x.qty)} كمية</span></span><span class="end">${EGP(x.total)}</span></div>`).join('')}</div>` : '<div class="empty">مفيش مبيعات الأسبوع ده</div>'}
       <div class="sec-title" style="margin:10px 2px"><h2 style="font-size:16px">المستحق لك</h2><span class="hint">${EGP(r.debtTotal)}</span></div>
       ${(r.debtors && r.debtors.length) ? `<div class="list">${r.debtors.map((d) => `<div class="list-row"><span class="grow"><span class="t">${esc(d.name)}</span></span><span class="end">${EGP(d.amount)}</span></div>`).join('')}</div>` : '<div class="empty">مفيش ديون</div>'}
       <div class="sec-title" style="margin:10px 2px"><h2 style="font-size:16px">أصناف ناقصة</h2><span class="hint">${(r.lowItems || []).length}</span></div>

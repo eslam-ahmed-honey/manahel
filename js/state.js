@@ -1,6 +1,6 @@
 // حالة التطبيق والحسابات المشتقة
-import { watch, add, update, isCloud, dbState } from './db.js?v=1797896465';
-import { num, dayKey, toDate, todayKey, uid } from './util.js?v=1797896465';
+import { watch, add, update, isCloud, dbState } from './db.js?v=1797896920';
+import { num, dayKey, toDate, todayKey, uid } from './util.js?v=1797896920';
 
 export const S = {
   items: [], warehouses: [], movements: [], invoices: [], customers: [],
@@ -82,14 +82,19 @@ export function stockOf(itemId, warehouseId) {
     const q = num(m.qty);
     if (m.dir === 'in') n += q; else n -= q;
   }
-  return Math.round(n * 100) / 100;
+  return Math.round(n * 1000) / 1000;
 }
 
+/* إجمالي الوزن بالكيلو — للأصناف اللي ليها وزن بس (كيلو/نص كيلو/جرام) */
 export function totalStockKg() {
   let kg = 0;
-  for (const it of S.items) kg += stockOf(it.id) * num(it.weightKg || 1);
-  return Math.round(kg * 100) / 100;
+  for (const it of S.items) {
+    const w = num(it.weightKg);
+    if (w > 0) kg += stockOf(it.id) * w;
+  }
+  return Math.round(kg * 1000) / 1000;
 }
+export const isWeightItem = (it) => num(it && it.weightKg) > 0;
 
 export const activeItems = () => S.items.filter((i) => i.active !== false);
 export const itemById = (id) => S.items.find((i) => i.id === id);
@@ -178,6 +183,16 @@ export const costPerKgOf = (item) => {
   if (v === null || v === undefined || v === '' || isNaN(Number(v)) || Number(v) <= 0) return null;
   return Number(v);
 };
+/* تكلفة الوحدة: المسجلة على الصنف، أو محسوبة من تكلفة الكيلو للأصناف القديمة */
+export const costPerUnitOf = (item) => {
+  if (!item) return null;
+  const v = item.costPerUnit;
+  if (!(v === null || v === undefined || v === '' || isNaN(Number(v)) || Number(v) <= 0)) return Number(v);
+  const cpk = costPerKgOf(item);
+  const w = num(item.weightKg);
+  if (cpk === null || !(w > 0)) return null;
+  return Math.round(cpk * w * 10000) / 10000;
+};
 export const minStockOf = (item) => {
   const v = item && item.minStock;
   return (v === null || v === undefined || v === '' || isNaN(Number(v))) ? 5 : Number(v);
@@ -187,13 +202,12 @@ export function cogsFor(invs) {
   for (const inv of invs) {
     for (const l of inv.lines || []) {
       const it = itemById(l.itemId);
-      const cpk = costPerKgOf(it);
-      const weight = num(l.weightKg) || num(it && it.weightKg) || 1;
-      if (cpk === null) {
+      const cpu = costPerUnitOf(it);
+      if (cpu === null) {
         missingQty += num(l.qty);
         missingNames.add((it && it.name) || l.name);
       } else {
-        cogs += num(l.qty) * weight * cpk;
+        cogs += num(l.qty) * cpu;
       }
     }
   }

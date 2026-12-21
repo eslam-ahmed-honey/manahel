@@ -1,8 +1,8 @@
 // المصاريف (عادية + دورية)
-import { S, expensesTotal, cycleLabel, recurringDue, advanceDue, postDueRecurring } from '../state.js?v=1797896465';
-import { add, update, remove } from '../db.js?v=1797896465';
-import { esc, EGP, num, toast, modal, fmtDate, dayKey, confirmBox } from '../util.js?v=1797896465';
-import { icon } from '../icons.js?v=1797896465';
+import { S, expensesTotal, cycleLabel, recurringDue, advanceDue, postDueRecurring } from '../state.js?v=1797896920';
+import { add, update, remove } from '../db.js?v=1797896920';
+import { esc, EGP, num, toast, modal, fmtDate, dayKey, confirmBox } from '../util.js?v=1797896920';
+import { icon } from '../icons.js?v=1797896920';
 
 let tab = 'normal';
 const CATS = ['إيجار', 'كهربا', 'عمالة', 'نقل ومواصلات', 'علف وتغذية', 'علاج وخلايا', 'اشتراكات', 'صيانة', 'أخرى'];

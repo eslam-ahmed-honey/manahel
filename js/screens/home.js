@@ -1,9 +1,9 @@
 // الرئيسية
-import { S, salesTotal, totalDebt, stockOf, activeItems, totalStockKg, recurringDue, cycleLabel, lowStockItems, minStockOf, debtorsList, paymentsIn, paymentsTotal } from '../state.js?v=1797896465';
-import { esc, EGP, fmtDate, fmtTime, todayKey, monthStart, dayKey } from '../util.js?v=1797896465';
-import { showInvoice } from '../ui.js?v=1797896465';
-import { icon } from '../icons.js?v=1797896465';
-import { weekKeyOf, currentWeeklyReport, showWeekly } from '../weekly.js?v=1797896465';
+import { S, salesTotal, totalDebt, stockOf, activeItems, totalStockKg, recurringDue, cycleLabel, lowStockItems, minStockOf, debtorsList, paymentsIn, paymentsTotal } from '../state.js?v=1797896920';
+import { esc, EGP, qtyTxt, fmtDate, fmtTime, todayKey, monthStart, dayKey } from '../util.js?v=1797896920';
+import { showInvoice } from '../ui.js?v=1797896920';
+import { icon } from '../icons.js?v=1797896920';
+import { weekKeyOf, currentWeeklyReport, showWeekly } from '../weekly.js?v=1797896920';
 
 export function render(el) {
   const today = new Date();
@@ -99,13 +99,13 @@ export function render(el) {
         <div class="es-s">أضف أول بضاعة من شاشة المخزن عشان الأرصدة والتنبيهات تشتغل</div>
         <button class="btn btn-primary btn-xl" id="goIn">${icon('arrowIn', 'ic-sm')} افتح المخزن</button>
       </div>` : `
-    <div class="sec-title"><h2>المخزون</h2><span class="hint">${totalStockKg()} كيلو إجمالي</span></div>
+    <div class="sec-title"><h2>المخزون</h2><span class="hint">${qtyTxt(totalStockKg())} كيلو وزن إجمالي</span></div>
     ${low.length ? `
       <div class="list">
         ${low.slice(0, 6).map((it) => `
           <div class="list-row" onclick="location.hash='#/stock'">
             <span class="ico-box">${icon('box')}</span>
-            <span class="grow"><span class="t">${esc(it.name)}</span><span class="s">الرصيد ${stockOf(it.id)} ${esc(it.unitLabel || '')} — الحد ${minStockOf(it)}</span></span>
+            <span class="grow"><span class="t">${esc(it.name)}</span><span class="s">الرصيد ${qtyTxt(stockOf(it.id))} ${esc(it.unitLabel || '')} — الحد ${qtyTxt(minStockOf(it))}</span></span>
             <span class="badge danger">قليل</span>
           </div>`).join('')}
       </div>` : `<div class="card"><span style="color:#7A6E5F">كل الأصناف رصيدها كويس 👍</span></div>`}

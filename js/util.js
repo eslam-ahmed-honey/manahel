@@ -3,7 +3,58 @@ export const EGP = (n) => {
   const v = Math.round((Number(n) || 0) * 100) / 100;
   return v.toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ج';
 };
-export const num = (n) => Number(n) || 0;
+const AR_DIG = '٠١٢٣٤٥٦٧٨٩';
+const FA_DIG = '۰۱۲۳۴۵۶۷۸۹';
+/* رقم آمن: بيقبل الكسور والأرقام العربي */
+export const num = (n) => {
+  if (typeof n === 'string') {
+    let s = n.trim();
+    if (s) {
+      s = s.replace(/[٠-٩]/g, (d) => String(AR_DIG.indexOf(d)))
+           .replace(/[۰-۹]/g, (d) => String(FA_DIG.indexOf(d)))
+           .replace(/٫/g, '.');
+      if (!s.includes('.') && (s.match(/,/g) || []).length === 1) {
+        const frac = s.split(',')[1] || '';
+        s = frac.length === 3 ? s.replace(/,/g, '') : s.replace(',', '.');
+      } else if (s.includes(',') && s.includes('.')) {
+        s = s.replace(/,/g, '');
+      }
+    }
+    n = s;
+  }
+  const v = Number(n);
+  return isNaN(v) ? 0 : v;
+};
+
+/* عرض الكمية: من غير أصفار زيادة، وبحد أقصى 3 كسور */
+export const qtyTxt = (n) => {
+  const v = Math.round((Number(n) || 0) * 1000) / 1000;
+  return String(v);
+};
+
+/* وحدات الصنف */
+export const UNIT_OPTIONS = [
+  { label: 'كيلو', kg: 1 },
+  { label: 'نص كيلو', kg: 0.5 },
+  { label: 'جرام', kg: 0.001 },
+  { label: 'عبوة', kg: null },
+  { label: 'لتر', kg: null },
+];
+export const unitKgFor = (label) => {
+  const u = UNIT_OPTIONS.find((x) => x.label === String(label == null ? '' : label).trim());
+  return u ? u.kg : null;
+};
+export const unitOptionsHtml = (current) => {
+  const cur = String(current == null || current === '' ? 'كيلو' : current).trim();
+  const known = UNIT_OPTIONS.some((u) => u.label === cur);
+  return UNIT_OPTIONS.map((u) => `<option value="${u.label}"${u.label === cur ? ' selected' : ''}>${u.label}</option>`).join('')
+    + `<option value="__other"${known ? '' : ' selected'}>أخرى…</option>`;
+};
+export const resolveUnit = (selValue, otherValue) => {
+  let label = selValue === '__other' ? String(otherValue || '').trim() : String(selValue || '').trim();
+  if (!label) label = 'كيلو';
+  return { unitLabel: label, weightKg: unitKgFor(label) };
+};
 export const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const uid = (p = 'x') => p + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 

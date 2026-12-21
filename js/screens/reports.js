@@ -1,8 +1,8 @@
 // التقارير
-import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg } from '../state.js?v=1797896465';
-import { esc, EGP, num, fmtDate, dayKey, monthStart, toDate } from '../util.js?v=1797896465';
-import { icon } from '../icons.js?v=1797896465';
-import { showWeekly, currentWeeklyReport, buildWeeklyReport, weekKeyOf } from '../weekly.js?v=1797896465';
+import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg } from '../state.js?v=1797896920';
+import { esc, EGP, num, qtyTxt, fmtDate, dayKey, monthStart, toDate } from '../util.js?v=1797896920';
+import { icon } from '../icons.js?v=1797896920';
+import { showWeekly, currentWeeklyReport, buildWeeklyReport, weekKeyOf } from '../weekly.js?v=1797896920';
 
 let period = 'month';
 
@@ -35,7 +35,8 @@ export function render(el) {
   const byItem = {};
   for (const inv of invs) for (const l of inv.lines || []) {
     const k = l.name || l.itemId;
-    byItem[k] = byItem[k] || { qty: 0, total: 0 };
+    const it = S.items.find((i) => i.id === l.itemId);
+    byItem[k] = byItem[k] || { qty: 0, total: 0, unit: (it && it.unitLabel) || '' };
     byItem[k].qty += num(l.qty);
     byItem[k].total += num(l.total);
   }
@@ -108,7 +109,7 @@ export function render(el) {
     <div class="sec-title"><h2>أفضل الأصناف</h2></div>
     ${top.length ? `<div class="list">${top.map(([name, v]) => `
       <div class="list-row">
-        <span class="grow"><span class="t">${esc(name)}</span><span class="s">${v.qty} وحدة</span></span>
+        <span class="grow"><span class="t">${esc(name)}</span><span class="s">${qtyTxt(v.qty)} ${esc(v.unit || 'وحدة')}</span></span>
         <span class="end">${EGP(v.total)}</span>
       </div>`).join('')}</div>` : '<div class="empty">مفيش بيانات</div>'}
 
@@ -119,11 +120,11 @@ export function render(el) {
         <span class="end" style="color:#C0392B">${EGP(d)}</span>
       </div>`).join('')}</div>` : '<div class="empty">مفيش ديون 👍</div>'}
 
-    <div class="sec-title"><h2>المخزون الحالي</h2><span class="hint">${totalStockKg()} كيلو</span></div>
+    <div class="sec-title"><h2>المخزون الحالي</h2><span class="hint">${qtyTxt(totalStockKg())} كيلو وزن</span></div>
     <div class="list">
       ${stockRows.map(({ it, q }) => `<div class="list-row">
         <span class="grow"><span class="t">${esc(it.name)}</span><span class="s">${it.unitLabel || ''}</span></span>
-        <span class="end">${q}</span>
+        <span class="end">${qtyTxt(q)} ${esc(it.unitLabel || '')}</span>
       </div>`).join('')}
     </div>
     <div style="height:20px"></div>

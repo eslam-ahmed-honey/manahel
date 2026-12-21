@@ -1,9 +1,9 @@
 // عناصر مشتركة: القائمة، الفاتورة، الطباعة، واتساب
-import { S, itemById, customerById, stockOf } from './state.js?v=1797896465';
-import { esc, EGP, fmtDate, fmtTime, num, modal, toast, confirmBox, vibrate } from './util.js?v=1797896465';
-import { remove, update, add } from './db.js?v=1797896465';
-import { icon } from './icons.js?v=1797896465';
-import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1797896465';
+import { S, itemById, customerById, stockOf } from './state.js?v=1797896920';
+import { esc, EGP, fmtDate, fmtTime, num, qtyTxt, modal, toast, confirmBox, vibrate } from './util.js?v=1797896920';
+import { remove, update, add } from './db.js?v=1797896920';
+import { icon } from './icons.js?v=1797896920';
+import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1797896920';
 
 export function showMoreMenu() {
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -36,7 +36,7 @@ export function showMoreMenu() {
 /* ---------- نص الفاتورة ---------- */
 export function invoiceText(inv) {
   const name = (S.settings && S.settings.businessName) || 'مناحل عزة الاسلام';
-  const lines = (inv.lines || []).map((l) => '• ' + l.name + ' × ' + l.qty + ' = ' + EGP(l.total)).join('\n');
+  const lines = (inv.lines || []).map((l) => '• ' + l.name + ' × ' + qtyTxt(l.qty) + ' = ' + EGP(l.total)).join('\n');
   const ch = inv.channel === 'wholesale' ? 'جملة' : 'قطاعي';
   const pay = inv.payment === 'credit' ? 'آجل' : 'كاش';
   const phone = (S.settings && S.settings.phone) || '01066247193';
@@ -61,7 +61,7 @@ export function printInvoice(inv) {
   const name = st.businessName || 'مناحل عزة الاسلام';
   const phone = st.phone || '01066247193';
   const rows = (inv.lines || []).map((l, i) =>
-    `<tr><td style="width:30px">${i + 1}</td><td>${esc(l.name)}</td><td style="width:56px">${l.qty}</td><td style="width:78px">${EGP(l.price)}</td><td style="width:86px">${EGP(l.total)}</td></tr>`
+    `<tr><td style="width:30px">${i + 1}</td><td>${esc(l.name)}</td><td style="width:56px">${qtyTxt(l.qty)}</td><td style="width:78px">${EGP(l.price)}</td><td style="width:86px">${EGP(l.total)}</td></tr>`
   ).join('');
   const ch = inv.channel === 'wholesale' ? 'جملة' : 'قطاعي';
   const pay = inv.payment === 'credit' ? 'آجل' : 'كاش';
@@ -109,7 +109,7 @@ export function showInvoice(inv) {
   const lines = (inv.lines || []).map((l) =>
     `<div class="cart-line inv-line">
       <span class="nm">${esc(l.name)}${unitOf(l) && !String(l.name || '').includes(unitOf(l)) ? `<span class="unit-sm">${esc(unitOf(l))}</span>` : ''}</span>
-      <span class="q">${l.qty} × ${EGP(l.price)}</span>
+      <span class="q">${qtyTxt(l.qty)} × ${EGP(l.price)}</span>
       <span class="end">${EGP(l.total)}</span>
     </div>`
   ).join('');

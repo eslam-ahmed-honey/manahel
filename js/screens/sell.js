@@ -1,11 +1,11 @@
 // شاشة البيع
-import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, nextInvoiceNumber, customerById } from '../state.js?v=1797896465';
-import { add, update } from '../db.js?v=1797896465';
-import { esc, EGP, num, toast, modal, vibrate, uid, dayKey, confirmBox } from '../util.js?v=1797896465';
-import { showInvoice, printInvoice, whatsappInvoice } from '../ui.js?v=1797896465';
-import { icon } from '../icons.js?v=1797896465';
-import { openScanner } from '../scanner.js?v=1797896465';
-import { itemBarcode, normalizeCode } from '../barcode.js?v=1797896465';
+import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, nextInvoiceNumber, customerById, costPerUnitOf } from '../state.js?v=1797896920';
+import { add, update } from '../db.js?v=1797896920';
+import { esc, EGP, num, qtyTxt, toast, modal, vibrate, uid, dayKey, confirmBox } from '../util.js?v=1797896920';
+import { showInvoice, printInvoice, whatsappInvoice } from '../ui.js?v=1797896920';
+import { icon } from '../icons.js?v=1797896920';
+import { openScanner } from '../scanner.js?v=1797896920';
+import { itemBarcode, normalizeCode } from '../barcode.js?v=1797896920';
 
 let cart = new Map();
 let channel = 'retail';
@@ -52,6 +52,40 @@ function blockIfShort(refresh) {
 }
 const cartTotal = () => [...cart.entries()].reduce((a, [id, q]) => a + priceOf(S.items.find((i) => i.id === id) || {}) * q, 0);
 
+/* سؤال الكمية للجرام: 100 جرام بدل 100 ضغطة */
+function askGramQty(it, el) {
+  const unit = unitOf(it);
+  const avail = availOf(it.id);
+  const cur = cart.get(it.id) || 0;
+  const left = Math.max(0, avail - cur);
+  const chips = [25, 50, 100, 250, 500];
+  const m = modal({
+    title: 'كام ' + unit + '؟',
+    body: `<p style="margin:0 0 10px;color:#5A4A33;font-size:14px;line-height:1.6">${esc(itemTitle(it))} — سعر ال${esc(unit)} ${EGP(priceOf(it))}<br>المتاح ${qtyTxt(left)} ${esc(unit)}</p>
+      <input class="input" id="qqIn" inputmode="decimal" placeholder="0" />
+      <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">
+        ${chips.map((c) => `<button class="btn btn-ghost" type="button" data-c="${c}" style="flex:1 1 28%;min-width:0;font-size:14px">${c}</button>`).join('')}
+      </div>`,
+    actions: [
+      { label: 'إلغاء', cls: 'btn-ghost' },
+      {
+        label: 'ضيف للسلة', cls: 'btn-primary', onClick: () => {
+          const v = Math.round(num(m.el.querySelector('#qqIn').value) * 1000) / 1000;
+          if (!(v > 0)) { toast('اكتب الكمية', 'err'); return false; }
+          if (cur + v > avail) { toast('المتاح ' + qtyTxt(avail) + ' ' + unit + ' بس', 'err'); return false; }
+          cart.set(it.id, Math.round((cur + v) * 1000) / 1000);
+          vibrate(12);
+          render(el);
+        }
+      },
+    ],
+  });
+  m.el.querySelectorAll('[data-c]').forEach((b) => {
+    b.onclick = () => { const i = m.el.querySelector('#qqIn'); i.value = b.dataset.c; i.focus(); };
+  });
+  setTimeout(() => { const i = m.el.querySelector('#qqIn'); if (i) i.focus(); }, 80);
+}
+
 export function render(el) {
   if (!warehouseId) warehouseId = mainWarehouse().id;
   const items = activeItems().filter((i) => !search || i.name.includes(search) || (i.type || '').includes(search));
@@ -81,10 +115,10 @@ export function render(el) {
         const q = cart.get(it.id) || 0;
         const left = Math.max(0, st - q);
         const title = it.type ? ('عسل ' + it.type) : it.name;
-        const stText = (q && left > 0) ? ('في السلة: ' + q) : ('الرصيد ' + left);
+        const stText = (q && left > 0) ? ('في السلة: ' + qtyTxt(q)) : ('الرصيد ' + qtyTxt(left));
         const zero = left <= 0;
         return `<div class="item-card" data-id="${it.id}">
-          ${q ? `<span class="qbadge">${q}</span>` : ''}
+          ${q ? `<span class="qbadge">${qtyTxt(q)}</span>` : ''}
           <div class="nm">${esc(title)}</div>
           <div class="unit">${esc(it.unitLabel || '')}</div>
           <div class="pr">${EGP(priceOf(it))}</div>
@@ -127,10 +161,13 @@ export function render(el) {
   el.querySelectorAll('.item-card').forEach((c) => {
     c.onclick = () => {
       const id = c.dataset.id;
+      const it = S.items.find((i) => i.id === id);
       const cur = cart.get(id) || 0;
       const avail = availOf(id);
       if (avail <= 0) { toast('الرصيد 0 — سجّل دخول بضاعة الأول', 'err'); return; }
-      if (cur + 1 > avail) { toast('المتاح من ' + itemTitle(S.items.find((i) => i.id === id)) + ' ' + avail + ' ' + unitOf(S.items.find((i) => i.id === id)) + ' بس', 'err'); return; }
+      // الجرام بيتكتب بالعدد — بنسأل على الكمية بدل ما نزود جرام جرام
+      if (String(it && it.unitLabel || '').trim() === 'جرام') { askGramQty(it, el); return; }
+      if (cur + 1 > avail) { toast('المتاح من ' + itemTitle(it) + ' ' + qtyTxt(avail) + ' ' + unitOf(it) + ' بس', 'err'); return; }
       cart.set(id, cur + 1);
       vibrate(10);
       render(el);
@@ -151,7 +188,7 @@ async function saveSale({ payment, customerId, customerName, customerPhone, note
   const invId = uid('inv');
   const invLines = [...cart.entries()].map(([id, q]) => {
     const it = S.items.find((i) => i.id === id);
-    return { itemId: id, name: it.name, qty: q, price: priceOf(it), total: priceOf(it) * q, unitCost: num(it.costPrice), weightKg: num(it.weightKg) };
+    return { itemId: id, name: it.name, qty: q, price: priceOf(it), total: priceOf(it) * q, unitCost: costPerUnitOf(it), weightKg: num(it.weightKg) };
   });
   const total = invLines.reduce((a, l) => a + l.total, 0);
   const paidAmount = payment === 'cash' ? total : Math.min(num(paidAmountInput), total);
@@ -265,7 +302,7 @@ function openCheckout(after) {
     const avail = availOf(id);
     if (next <= 0) { cart.delete(id); return; }
     if (next > avail) {
-      toast('المتاح من ' + itemTitle(it) + ' ' + avail + ' ' + unitOf(it) + ' بس', 'err');
+      toast('المتاح من ' + itemTitle(it) + ' ' + qtyTxt(avail) + ' ' + unitOf(it) + ' بس', 'err');
       cart.set(id, avail);
       return;
     }
@@ -285,7 +322,7 @@ function openCheckout(after) {
         <span class="nm">${esc(itemTitle(it))}<span class="unit-sm">${esc(unitOf(it))}</span></span>
         <span class="stepper">
           <button data-act="minus" aria-label="أنقص">−</button>
-          <input class="qty-in" data-qty inputmode="numeric" value="${q}" aria-label="الكمية" />
+          <input class="qty-in" data-qty inputmode="decimal" value="${qtyTxt(q)}" aria-label="الكمية" />
           <button data-act="plus" aria-label="زود">+</button>
         </span>
         <span class="end" style="min-width:66px;text-align:left">${EGP(priceOf(it) * q)}</span>
@@ -314,7 +351,7 @@ function openCheckout(after) {
       const inp = row.querySelector('[data-qty]');
       if (inp) {
         inp.onchange = () => {
-          const v = Math.round(num(inp.value) * 100) / 100;
+          const v = Math.round(num(inp.value) * 1000) / 1000;
           if (!(v > 0)) { setQty(id, 0); refresh(); return; }
           setQty(id, v);
           refresh();

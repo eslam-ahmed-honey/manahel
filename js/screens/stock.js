@@ -1,8 +1,8 @@
 // المخزن
-import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, itemById } from '../state.js?v=1797896465';
-import { add } from '../db.js?v=1797896465';
-import { esc, EGP, num, toast, modal, fmtDate, fmtTime, uid, dayKey } from '../util.js?v=1797896465';
-import { icon } from '../icons.js?v=1797896465';
+import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, itemById, minStockOf } from '../state.js?v=1797896920';
+import { add } from '../db.js?v=1797896920';
+import { esc, EGP, num, qtyTxt, toast, modal, fmtDate, fmtTime, uid, dayKey, unitOptionsHtml, resolveUnit } from '../util.js?v=1797896920';
+import { icon } from '../icons.js?v=1797896920';
 
 const IN_REASONS = { production: 'إنتاج', purchase: 'شراء', sale_return: 'مرتجع بيع', adjust_in: 'تسوية زيادة', sale_cancel: 'إلغاء بيعة' };
 const OUT_REASONS = { damage: 'تالف', gift: 'هدية', personal: 'استهلاك شخصي', adjust_out: 'تسوية نقص', sample: 'عينة' };
@@ -15,7 +15,7 @@ export function render(el) {
   if (!whId || !whs.some((w) => w.id === whId)) whId = mainWarehouse().id;
   const items = activeItems();
   const rows = items.map((it) => ({ it, q: stockOf(it.id, whId) }));
-  const totalKg = rows.reduce((a, r) => a + r.q * num(r.it.weightKg || 1), 0);
+  const totalKg = rows.reduce((a, r) => a + (num(r.it.weightKg) > 0 ? r.q * num(r.it.weightKg) : 0), 0);
   const moves = S.movements.filter((m) => m.warehouseId === whId && !m.canceled)
     .sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 12);
 
@@ -30,7 +30,7 @@ export function render(el) {
     </div>
     <button class="btn btn-ghost btn-block" id="mvLink" style="margin-bottom:12px">${icon('transfer', 'ic-sm')} آخر الحركات</button>
 
-    <div class="sec-title"><h2>الرصيد</h2><span class="hint">${Math.round(totalKg * 100) / 100} كيلو</span></div>
+    <div class="sec-title"><h2>الرصيد</h2><span class="hint">${qtyTxt(totalKg)} كيلو وزن إجمالي</span></div>
     <div class="list">
       ${rows.map(({ it, q }) => `
         <div class="list-row">
@@ -38,7 +38,7 @@ export function render(el) {
             <span class="t">${esc(it.name)}</span>
             <span class="s">جملة ${EGP(it.wholesalePrice)} • قطاعي ${EGP(it.retailPrice)}</span>
           </span>
-          <span class="end" style="color:${q <= 0 ? '#C0392B' : q <= 3 ? '#B4700F' : '#1F7A4D'}">${q} ${esc(it.unitLabel || '')}</span>
+          <span class="end" style="color:${q <= 0 ? '#C0392B' : q <= minStockOf(it) ? '#B4700F' : '#1F7A4D'}">${qtyTxt(q)} ${esc(it.unitLabel || '')}</span>
         </div>`).join('')}
     </div>
 
@@ -61,7 +61,7 @@ export function movementModal(dir, after) {
     body: `
       <label class="field"><span>الصنف</span>
         <select class="input" id="mItem">
-          ${items.map((i) => `<option value="${i.id}">${esc(i.name)} — الرصيد ${stockOf(i.id, whId)} ${esc(i.unitLabel || '')}</option>`).join('')}
+          ${items.map((i) => `<option value="${i.id}">${esc(i.name)} — الرصيد ${qtyTxt(stockOf(i.id, whId))} ${esc(i.unitLabel || '')}</option>`).join('')}
           ${isIn ? '<option value="__new">+ صنف جديد</option>' : ''}
         </select>
       </label>
@@ -70,22 +70,23 @@ export function movementModal(dir, after) {
         <label class="field"><span>اسم الصنف</span><input class="input" id="niName" placeholder="عسل سدر — كيلو" /></label>
         <div class="grid2">
           <label class="field"><span>نوع العسل</span><input class="input" id="niType" placeholder="سدر" /></label>
-          <label class="field"><span>الوحدة</span><input class="input" id="niUnit" value="كيلو" /></label>
+          <label class="field"><span>الوحدة</span><select class="input" id="niUnit">${unitOptionsHtml('جرام')}</select></label>
+        </div>
+        <label class="field" id="niUnitOtherBox" hidden><span>اسم الوحدة</span><input class="input" id="niUnitOther" placeholder="مثلاً: علبة صغيرة" /></label>
+        <div class="grid2">
+          <label class="field"><span>سعر الجملة (للوحدة)</span><input class="input" id="niWhole" inputmode="decimal" placeholder="0" /></label>
+          <label class="field"><span>سعر القطاعي (للوحدة)</span><input class="input" id="niRetail" inputmode="decimal" placeholder="0" /></label>
         </div>
         <div class="grid2">
-          <label class="field"><span>الوزن بالكيلو</span><input class="input" id="niWeight" inputmode="decimal" value="1" /></label>
+          <label class="field"><span>تكلفة الوحدة (ج)</span><input class="input" id="niCost" inputmode="decimal" placeholder="اختياري" /></label>
           <label class="field"><span>حد التنبيه</span><input class="input" id="niMin" inputmode="decimal" value="5" /></label>
-        </div>
-        <div class="grid2">
-          <label class="field"><span>سعر الجملة</span><input class="input" id="niWhole" inputmode="decimal" placeholder="0" /></label>
-          <label class="field"><span>سعر القطاعي</span><input class="input" id="niRetail" inputmode="decimal" placeholder="0" /></label>
         </div>
       </div>` : ''}
       <label class="field"><span>السبب</span>
         <select class="input" id="mReason">${Object.entries(reasons).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
       </label>
       <div class="grid2">
-        <label class="field"><span>الكمية</span><input class="input" id="mQty" inputmode="decimal" placeholder="0" /></label>
+        <label class="field"><span>الكمية <span id="mQtyUnit" style="color:var(--muted);font-weight:400"></span></span><input class="input" id="mQty" inputmode="decimal" placeholder="0" /></label>
         <label class="field"><span>التاريخ</span><input class="input" id="mDate" type="date" value="${dayKey(new Date())}" /></label>
       </div>
       <label class="field"><span>ملاحظة</span><input class="input" id="mNote" placeholder="اختياري" /></label>`,
@@ -109,11 +110,11 @@ export function movementModal(dir, after) {
             const newItem = {
               name,
               type: m.el.querySelector('#niType').value.trim(),
-              unitLabel: m.el.querySelector('#niUnit').value.trim() || 'كيلو',
-              weightKg: num(m.el.querySelector('#niWeight').value) || 1,
+              ...resolveUnit(m.el.querySelector('#niUnit').value, (m.el.querySelector('#niUnitOther') || {}).value),
               minStock: num(m.el.querySelector('#niMin').value),
               wholesalePrice: num(m.el.querySelector('#niWhole').value),
               retailPrice: num(m.el.querySelector('#niRetail').value),
+              costPerUnit: m.el.querySelector('#niCost').value.trim() === '' ? null : num(m.el.querySelector('#niCost').value),
               costPerKg: null,
               active: true,
               createdAt: new Date().toISOString(),
@@ -140,9 +141,26 @@ export function movementModal(dir, after) {
     ],
   });
 
-  if (isIn) {
-    const sel = m.el.querySelector('#mItem');
-    const box = m.el.querySelector('#newItemBox');
-    sel.onchange = () => { box.hidden = sel.value !== '__new'; };
-  }
+  const sel = m.el.querySelector('#mItem');
+  const qtyUnit = m.el.querySelector('#mQtyUnit');
+  const niUnitSel = m.el.querySelector('#niUnit');
+  const niOtherBox = m.el.querySelector('#niUnitOtherBox');
+  const syncQtyUnit = () => {
+    let label = '';
+    if (sel.value === '__new') {
+      label = niUnitSel && niUnitSel.value === '__other' ? ((m.el.querySelector('#niUnitOther') || {}).value || '') : (niUnitSel ? niUnitSel.value : '');
+    } else {
+      const it = itemById(sel.value);
+      label = (it && it.unitLabel) || '';
+    }
+    if (qtyUnit) qtyUnit.textContent = label ? '(' + label + ')' : '';
+  };
+  sel.onchange = () => {
+    if (isIn) m.el.querySelector('#newItemBox').hidden = sel.value !== '__new';
+    syncQtyUnit();
+  };
+  if (niUnitSel) niUnitSel.onchange = () => { if (niOtherBox) niOtherBox.hidden = niUnitSel.value !== '__other'; syncQtyUnit(); };
+  const niOther = m.el.querySelector('#niUnitOther');
+  if (niOther) niOther.oninput = syncQtyUnit;
+  syncQtyUnit();
 }
