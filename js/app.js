@@ -141,7 +141,12 @@ async function boot() {
   const menuBtn = $('menuBtn');
   if (menuBtn) menuBtn.onclick = () => openMenu();
   if (navigator.serviceWorker) {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
+    if (location.search.includes('nosw')) {
+      navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => r.unregister())).catch(() => {});
+      caches && caches.keys().then((ks) => ks.forEach((k) => caches.delete(k))).catch(() => {});
+    } else {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
   }
 }
 
