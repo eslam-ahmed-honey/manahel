@@ -1,8 +1,8 @@
 // التقرير الأسبوعي: حسابات، نص واتساب، وطباعة PDF
-import { S, invoicesIn, salesTotal, expensesIn, expensesTotal, lowStockItems, stockOf, totalDebt, customerDebt, cogsFor } from './state.js?v=1797896920';
-import { add } from './db.js?v=1797896920';
-import { esc, EGP, num, qtyTxt, fmtDate, dayKey, toast, modal } from './util.js?v=1797896920';
-import { icon } from './icons.js?v=1797896920';
+import { S, invoicesIn, salesTotal, expensesIn, expensesTotal, lowStockItems, stockOf, totalDebt, customerDebt, cogsFor } from './state.js?v=1797897030';
+import { add } from './db.js?v=1797897030';
+import { esc, EGP, num, qtyTxt, fmtDate, dayKey, toast, modal } from './util.js?v=1797897030';
+import { icon } from './icons.js?v=1797897030';
 
 /* الأسبوع يبدأ السبت وينتهي الجمعة (عرف السوق في مصر) */
 export function weekRange(d = new Date()) {
@@ -51,7 +51,7 @@ export function buildWeeklyReport(d = new Date()) {
     estimated: !!estimated,
     missingNames: missingNames || [],
     profit: Math.round((sales - cogs - expenses) * 100) / 100,
-    lowItems: lowStockItems().map((it) => ({ name: it.name, stock: stockOf(it.id), min: it.minStock == null ? 5 : num(it.minStock) })),
+    lowItems: lowStockItems().map((it) => ({ name: it.name, stock: stockOf(it.id), min: it.minStock == null ? 5 : num(it.minStock), unit: it.unitLabel || '' })),
     debtTotal: totalDebt(),
     debtorCount: debtors.length,
     debtors: debtors.slice(0, 3),
@@ -108,7 +108,7 @@ export function weeklyText(rep) {
   t += '\n';
   if (rep.debtors && rep.debtors.length) t += rep.debtors.map((d) => `• ${d.name}: ${EGP(d.amount)}`).join('\n') + '\n';
   if (rep.lowItems && rep.lowItems.length) {
-    t += `\nأصناف ناقصة:\n` + rep.lowItems.map((x) => `• ${x.name} — الرصيد ${x.stock}`).join('\n') + '\n';
+    t += `\nأصناف ناقصة:\n` + rep.lowItems.map((x) => `• ${x.name} — الرصيد ${qtyTxt(x.stock)} ${x.unit || ''}`.trimEnd()).join('\n') + '\n';
   }
   t += `\nواتساب: ${phone}`;
   return t;
@@ -151,7 +151,7 @@ export function printWeekly(rep) {
         <tbody>${rows(rep.debtors || [], (d) => `<tr><td>${esc(d.name)}</td><td>${EGP(d.amount)}</td><td></td></tr>`)}</tbody></table>
       <h2 style="font-size:14px;margin:12px 0 6px">أصناف ناقصة</h2>
       <table><thead><tr><th>الصنف</th><th>الرصيد</th><th>الحد</th></tr></thead>
-        <tbody>${rows(rep.lowItems || [], (x) => `<tr><td>${esc(x.name)}</td><td>${x.stock}</td><td>${x.min}</td></tr>`)}</tbody></table>
+        <tbody>${rows(rep.lowItems || [], (x) => `<tr><td>${esc(x.name)}</td><td>${qtyTxt(x.stock)} ${esc(x.unit || '')}</td><td>${qtyTxt(x.min)}</td></tr>`)}</tbody></table>
       ${rep.estimated && rep.missingNames && rep.missingNames.length ? `<div class="ip-note">الربح تقديري — تكلفة الكيلو مش مسجلة لـ: ${esc(rep.missingNames.join('، '))}</div>` : ''}
       <div class="ip-foot">${esc(name)} — ${esc(phone)}</div>
     </div>`;
@@ -177,7 +177,7 @@ export function showWeekly(rep) {
       <div class="sec-title" style="margin:10px 2px"><h2 style="font-size:16px">المستحق لك</h2><span class="hint">${EGP(r.debtTotal)}</span></div>
       ${(r.debtors && r.debtors.length) ? `<div class="list">${r.debtors.map((d) => `<div class="list-row"><span class="grow"><span class="t">${esc(d.name)}</span></span><span class="end">${EGP(d.amount)}</span></div>`).join('')}</div>` : '<div class="empty">مفيش ديون</div>'}
       <div class="sec-title" style="margin:10px 2px"><h2 style="font-size:16px">أصناف ناقصة</h2><span class="hint">${(r.lowItems || []).length}</span></div>
-      ${(r.lowItems && r.lowItems.length) ? `<div class="list">${r.lowItems.slice(0, 6).map((x) => `<div class="list-row"><span class="grow"><span class="t">${esc(x.name)}</span><span class="s">الحد ${x.min}</span></span><span class="end" style="color:#C0392B">${x.stock}</span></div>`).join('')}</div>` : '<div class="empty">كل الأصناف رصيدها كويس</div>'}
+      ${(r.lowItems && r.lowItems.length) ? `<div class="list">${r.lowItems.slice(0, 6).map((x) => `<div class="list-row"><span class="grow"><span class="t">${esc(x.name)}</span><span class="s">الحد ${qtyTxt(x.min)} ${esc(x.unit || '')}</span></span><span class="end" style="color:#C0392B">${qtyTxt(x.stock)} ${esc(x.unit || '')}</span></div>`).join('')}</div>` : '<div class="empty">كل الأصناف رصيدها كويس</div>'}
       <div class="row" style="margin-top:12px;gap:8px">
         <button class="btn btn-ok btn-sm" id="wkWa" style="flex:1">${icon('chat', 'ic-sm')} ابعته واتساب</button>
         <button class="btn btn-primary btn-sm" id="wkPdf" style="flex:1">${icon('print', 'ic-sm')} حفظ PDF</button>

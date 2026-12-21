@@ -1,8 +1,8 @@
 // المخزن
-import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, itemById, minStockOf } from '../state.js?v=1797896920';
-import { add } from '../db.js?v=1797896920';
-import { esc, EGP, num, qtyTxt, toast, modal, fmtDate, fmtTime, uid, dayKey, unitOptionsHtml, resolveUnit } from '../util.js?v=1797896920';
-import { icon } from '../icons.js?v=1797896920';
+import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, itemById, minStockOf } from '../state.js?v=1797897030';
+import { add } from '../db.js?v=1797897030';
+import { esc, EGP, num, qtyTxt, toast, modal, fmtDate, fmtTime, uid, dayKey, unitOptionsHtml, resolveUnit } from '../util.js?v=1797897030';
+import { icon } from '../icons.js?v=1797897030';
 
 const IN_REASONS = { production: 'إنتاج', purchase: 'شراء', sale_return: 'مرتجع بيع', adjust_in: 'تسوية زيادة', sale_cancel: 'إلغاء بيعة' };
 const OUT_REASONS = { damage: 'تالف', gift: 'هدية', personal: 'استهلاك شخصي', adjust_out: 'تسوية نقص', sample: 'عينة' };
@@ -30,7 +30,7 @@ export function render(el) {
     </div>
     <button class="btn btn-ghost btn-block" id="mvLink" style="margin-bottom:12px">${icon('transfer', 'ic-sm')} آخر الحركات</button>
 
-    <div class="sec-title"><h2>الرصيد</h2><span class="hint">${qtyTxt(totalKg)} كيلو وزن إجمالي</span></div>
+    <div class="sec-title"><h2>الرصيد</h2><span class="hint">${qtyTxt(Math.round(totalKg * 100) / 100)} كيلو وزن إجمالي</span></div>
     <div class="list">
       ${rows.map(({ it, q }) => `
         <div class="list-row">

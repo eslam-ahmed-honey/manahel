@@ -1,11 +1,11 @@
 // شاشة البيع
-import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, nextInvoiceNumber, customerById, costPerUnitOf } from '../state.js?v=1797896920';
-import { add, update } from '../db.js?v=1797896920';
-import { esc, EGP, num, qtyTxt, toast, modal, vibrate, uid, dayKey, confirmBox } from '../util.js?v=1797896920';
-import { showInvoice, printInvoice, whatsappInvoice } from '../ui.js?v=1797896920';
-import { icon } from '../icons.js?v=1797896920';
-import { openScanner } from '../scanner.js?v=1797896920';
-import { itemBarcode, normalizeCode } from '../barcode.js?v=1797896920';
+import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, nextInvoiceNumber, customerById, costPerUnitOf } from '../state.js?v=1797897030';
+import { add, update } from '../db.js?v=1797897030';
+import { esc, EGP, num, qtyTxt, toast, modal, vibrate, uid, dayKey, confirmBox } from '../util.js?v=1797897030';
+import { showInvoice, printInvoice, whatsappInvoice } from '../ui.js?v=1797897030';
+import { icon } from '../icons.js?v=1797897030';
+import { openScanner } from '../scanner.js?v=1797897030';
+import { itemBarcode, normalizeCode } from '../barcode.js?v=1797897030';
 
 let cart = new Map();
 let channel = 'retail';
@@ -15,7 +15,12 @@ let search = '';
 const priceOf = (it) => num(channel === 'wholesale' ? it.wholesalePrice : it.retailPrice);
 const cartCount = () => [...cart.values()].reduce((a, b) => a + b, 0);
 const availOf = (id) => stockOf(id, warehouseId);
-const itemTitle = (it) => (it ? (it.type ? 'عسل ' + it.type : it.name) : 'الصنف');
+const itemTitle = (it) => {
+  if (!it) return 'الصنف';
+  const n = String(it.name || '');
+  const cut = n.split('—')[0].trim();
+  return cut || n;
+};
 const unitOf = (it) => (it && it.unitLabel ? it.unitLabel : '');
 
 /* أول صنف في السلة كميته أكبر من المتاح */
@@ -114,7 +119,7 @@ export function render(el) {
         const st = availOf(it.id);
         const q = cart.get(it.id) || 0;
         const left = Math.max(0, st - q);
-        const title = it.type ? ('عسل ' + it.type) : it.name;
+        const title = itemTitle(it);
         const stText = (q && left > 0) ? ('في السلة: ' + qtyTxt(q)) : ('الرصيد ' + qtyTxt(left));
         const zero = left <= 0;
         return `<div class="item-card" data-id="${it.id}">

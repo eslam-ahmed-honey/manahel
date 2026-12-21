@@ -1,9 +1,9 @@
 // الرئيسية
-import { S, salesTotal, totalDebt, stockOf, activeItems, totalStockKg, recurringDue, cycleLabel, lowStockItems, minStockOf, debtorsList, paymentsIn, paymentsTotal } from '../state.js?v=1797896920';
-import { esc, EGP, qtyTxt, fmtDate, fmtTime, todayKey, monthStart, dayKey } from '../util.js?v=1797896920';
-import { showInvoice } from '../ui.js?v=1797896920';
-import { icon } from '../icons.js?v=1797896920';
-import { weekKeyOf, currentWeeklyReport, showWeekly } from '../weekly.js?v=1797896920';
+import { S, salesTotal, totalDebt, stockOf, activeItems, totalStockKg, recurringDue, cycleLabel, lowStockItems, minStockOf, debtorsList, paymentsIn, paymentsTotal } from '../state.js?v=1797897030';
+import { esc, EGP, qtyTxt, fmtDate, fmtTime, todayKey, monthStart, dayKey } from '../util.js?v=1797897030';
+import { showInvoice } from '../ui.js?v=1797897030';
+import { icon } from '../icons.js?v=1797897030';
+import { weekKeyOf, currentWeeklyReport, showWeekly } from '../weekly.js?v=1797897030';
 
 export function render(el) {
   const today = new Date();
@@ -99,7 +99,7 @@ export function render(el) {
         <div class="es-s">أضف أول بضاعة من شاشة المخزن عشان الأرصدة والتنبيهات تشتغل</div>
         <button class="btn btn-primary btn-xl" id="goIn">${icon('arrowIn', 'ic-sm')} افتح المخزن</button>
       </div>` : `
-    <div class="sec-title"><h2>المخزون</h2><span class="hint">${qtyTxt(totalStockKg())} كيلو وزن إجمالي</span></div>
+    <div class="sec-title"><h2>المخزون</h2><span class="hint">${qtyTxt(Math.round(totalStockKg() * 100) / 100)} كيلو وزن إجمالي</span></div>
     ${low.length ? `
       <div class="list">
         ${low.slice(0, 6).map((it) => `

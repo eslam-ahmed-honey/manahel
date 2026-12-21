@@ -1,8 +1,8 @@
 // التقارير
-import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg } from '../state.js?v=1797896920';
-import { esc, EGP, num, qtyTxt, fmtDate, dayKey, monthStart, toDate } from '../util.js?v=1797896920';
-import { icon } from '../icons.js?v=1797896920';
-import { showWeekly, currentWeeklyReport, buildWeeklyReport, weekKeyOf } from '../weekly.js?v=1797896920';
+import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg } from '../state.js?v=1797897030';
+import { esc, EGP, num, qtyTxt, fmtDate, dayKey, monthStart, toDate } from '../util.js?v=1797897030';
+import { icon } from '../icons.js?v=1797897030';
+import { showWeekly, currentWeeklyReport, buildWeeklyReport, weekKeyOf } from '../weekly.js?v=1797897030';
 
 let period = 'month';
 
@@ -120,7 +120,7 @@ export function render(el) {
         <span class="end" style="color:#C0392B">${EGP(d)}</span>
       </div>`).join('')}</div>` : '<div class="empty">مفيش ديون 👍</div>'}
 
-    <div class="sec-title"><h2>المخزون الحالي</h2><span class="hint">${qtyTxt(totalStockKg())} كيلو وزن</span></div>
+    <div class="sec-title"><h2>المخزون الحالي</h2><span class="hint">${qtyTxt(Math.round(totalStockKg() * 100) / 100)} كيلو وزن</span></div>
     <div class="list">
       ${stockRows.map(({ it, q }) => `<div class="list-row">
         <span class="grow"><span class="t">${esc(it.name)}</span><span class="s">${it.unitLabel || ''}</span></span>
