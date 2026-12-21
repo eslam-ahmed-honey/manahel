@@ -1,5 +1,5 @@
 // Service worker — تخزين مؤقت للبرنامج نفسه (يشتغل بدون نت)
-const CACHE = 'manahel-v1';
+const CACHE = 'manahel-v2';
 const SHELL = [
   './',
   './index.html',
@@ -37,23 +37,17 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  const isShell = url.origin === location.origin;
-  const isFirebase = /gstatic\.com|googleapis\.com/.test(url.hostname);
+  const sameOrigin = url.origin === location.origin;
+  const isLib = /gstatic\.com|googleapis\.com/.test(url.hostname);
+  if (!sameOrigin && !isLib) return; // Firestore وغيرة على الشبكة
 
-  if (isShell || isFirebase) {
-    e.respondWith(
-      caches.match(req).then((hit) => {
-        if (hit) return hit;
-        return fetch(req).then((res) => {
-          if (res && res.status === 200 && (isShell || isFirebase)) {
-            const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
-          }
-          return res;
-        }).catch(() => hit || Response.error());
-      })
-    );
-    return;
-  }
-  // باقي الطلبات (Firestore) على الشبكة عادي
+  e.respondWith(
+    fetch(req).then((res) => {
+      if (res && res.status === 200) {
+        const copy = res.clone();
+        caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
+      }
+      return res;
+    }).catch(() => caches.match(req).then((hit) => hit || Response.error()))
+  );
 });
