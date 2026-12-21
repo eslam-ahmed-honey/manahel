@@ -1,8 +1,8 @@
 // المخزن
-import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, itemById } from '../state.js?v=1797887406';
-import { add } from '../db.js?v=1797887406';
-import { esc, EGP, num, toast, modal, fmtDate, fmtTime, uid, dayKey } from '../util.js?v=1797887406';
-import { icon } from '../icons.js?v=1797887406';
+import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, itemById } from '../state.js?v=1797887657';
+import { add } from '../db.js?v=1797887657';
+import { esc, EGP, num, toast, modal, fmtDate, fmtTime, uid, dayKey } from '../util.js?v=1797887657';
+import { icon } from '../icons.js?v=1797887657';
 
 const IN_REASONS = { production: 'إنتاج', purchase: 'شراء', sale_return: 'مرتجع بيع', adjust_in: 'تسوية زيادة' };
 const OUT_REASONS = { damage: 'تالف', gift: 'هدية', personal: 'استهلاك شخصي', adjust_out: 'تسوية نقص', sample: 'عينة' };
@@ -10,7 +10,7 @@ export const reasonLabel = (r) => IN_REASONS[r] || OUT_REASONS[r] || r || '';
 
 let whId = null;
 
-export function render(el) {
+export function render(el, param) {
   const whs = activeWarehouses();
   if (!whId || !whs.some((w) => w.id === whId)) whId = mainWarehouse().id;
   const items = activeItems();
@@ -61,6 +61,10 @@ export function render(el) {
   el.querySelector('#btnIn').onclick = () => movementModal('in', () => render(el));
   el.querySelector('#btnOut').onclick = () => movementModal('out', () => render(el));
   el.querySelector('#btnMove').onclick = () => transferModal(() => render(el));
+  if (param === 'in') {
+    history.replaceState(null, '', '#/stock');
+    movementModal('in', () => render(el));
+  }
 }
 
 export function movementModal(dir, after) {

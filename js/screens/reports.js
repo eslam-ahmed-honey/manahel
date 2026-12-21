@@ -1,6 +1,6 @@
 // التقارير
-import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg } from '../state.js?v=1797887406';
-import { esc, EGP, num, fmtDate, dayKey, monthStart, toDate } from '../util.js?v=1797887406';
+import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg } from '../state.js?v=1797887657';
+import { esc, EGP, num, fmtDate, dayKey, monthStart, toDate } from '../util.js?v=1797887657';
 
 let period = 'month';
 
@@ -8,7 +8,7 @@ function range() {
   const now = new Date();
   const to = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
   if (period === 'today') return [new Date(now.getFullYear(), now.getMonth(), now.getDate()), to, 'اليوم'];
-  if (period === 'week') { const f = new Date(to); f.setDate(f.getDate() - 6); f.setHours(0, 0, 0, 0); return [f, to, 'آخر ٧ أيام']; }
+  if (period === 'week') { const f = new Date(to); f.setDate(f.getDate() - 6); f.setHours(0, 0, 0, 0); return [f, to, 'آخر 7 أيام']; }
   if (period === 'month') return [monthStart(now), to, 'الشهر ده'];
   if (period === 'season') {
     const s = toDate((S.settings && S.settings.seasonStart) || '2026-11-01') || monthStart(now);
@@ -51,7 +51,7 @@ export function render(el) {
   el.innerHTML = `
     <div class="seg" style="margin-bottom:12px">
       <button data-p="today" class="${period === 'today' ? 'on' : ''}">اليوم</button>
-      <button data-p="week" class="${period === 'week' ? 'on' : ''}">٧ أيام</button>
+      <button data-p="week" class="${period === 'week' ? 'on' : ''}">7 أيام</button>
       <button data-p="month" class="${period === 'month' ? 'on' : ''}">الشهر</button>
       <button data-p="season" class="${period === 'season' ? 'on' : ''}">الموسم</button>
     </div>

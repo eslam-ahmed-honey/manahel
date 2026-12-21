@@ -155,7 +155,7 @@ textarea.input{min-height:80px;resize:vertical}
 .item-card .unit{font-size:12px;color:var(--muted);margin-top:-1px}
 .item-card .pr{color:var(--honey);font-weight:900;font-size:19px;margin-top:6px;font-variant-numeric:tabular-nums}
 .item-card .st{font-size:12px;color:var(--muted);margin-top:2px}
-.item-card.out{opacity:.5}
+.item-card .st.zero{display:inline-block;margin-top:4px;padding:1px 7px;border-radius:7px;background:var(--line);color:var(--muted);font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}
 .item-card .qbadge{position:absolute;top:9px;left:9px;min-width:24px;height:24px;border-radius:8px;background:var(--honey);
   color:#fff;font-size:13px;font-weight:800;display:grid;place-items:center;padding:0 6px}
 
@@ -255,3 +255,12 @@ textarea.input{min-height:80px;resize:vertical}
 @media (prefers-reduced-motion: reduce){
   *{animation-duration:.01ms !important;transition-duration:.01ms !important}
 }
+
+/* أرقام لاتينية ثابتة العرض ومش متقطعة */
+.stat .v,.item-card .pr,.total-bar .sum b,.list-row .end,.stepper .q,.hint,.qbadge,.seg button{font-variant-numeric:tabular-nums;white-space:nowrap}
+/* حالة المخزن الفاضي */
+.empty-stock{text-align:center;padding:22px 18px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.empty-stock .es-ic{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;background:var(--honey-soft,#FBF0D8);color:var(--honey)}
+.empty-stock .es-t{font-size:19px;font-weight:900}
+.empty-stock .es-s{font-size:13px;color:var(--muted);line-height:1.5;max-width:280px}
+.empty-stock .btn{margin-top:8px;width:100%;max-width:320px}

@@ -1,9 +1,9 @@
 // شاشة البيع
-import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, nextInvoiceNumber, customerById } from '../state.js?v=1797887406';
-import { add, update } from '../db.js?v=1797887406';
-import { esc, EGP, num, toast, modal, vibrate, uid, dayKey } from '../util.js?v=1797887406';
-import { showInvoice, printInvoice, whatsappInvoice } from '../ui.js?v=1797887406';
-import { icon } from '../icons.js?v=1797887406';
+import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, nextInvoiceNumber, customerById } from '../state.js?v=1797887657';
+import { add, update } from '../db.js?v=1797887657';
+import { esc, EGP, num, toast, modal, vibrate, uid, dayKey } from '../util.js?v=1797887657';
+import { showInvoice, printInvoice, whatsappInvoice } from '../ui.js?v=1797887657';
+import { icon } from '../icons.js?v=1797887657';
 
 let cart = new Map();
 let channel = 'retail';
@@ -39,12 +39,12 @@ export function render(el) {
         const st = stockOf(it.id, warehouseId);
         const q = cart.get(it.id) || 0;
         const title = it.type ? ('عسل ' + it.type) : it.name;
-        return `<div class="item-card ${st <= 0 ? 'out' : ''}" data-id="${it.id}">
+        return `<div class="item-card" data-id="${it.id}">
           ${q ? `<span class="qbadge">${q}</span>` : ''}
           <div class="nm">${esc(title)}</div>
           <div class="unit">${esc(it.unitLabel || '')}</div>
           <div class="pr">${EGP(priceOf(it))}</div>
-          <div class="st">${q ? 'في السلة: ' + q : 'رصيد: ' + st}</div>
+          <div class="st ${!q && st <= 0 ? 'zero' : ''}">${q ? 'في السلة: ' + q : 'الرصيد ' + st}</div>
         </div>`;
       }).join('')}
     </div>

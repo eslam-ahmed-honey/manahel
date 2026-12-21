@@ -1,8 +1,8 @@
 // الرئيسية
-import { S, invoicesIn, salesTotal, totalDebt, stockOf, activeItems, totalStockKg, recurringDue, cycleLabel, lowStockItems, minStockOf, oldestUnpaidDays, customerDebt } from '../state.js?v=1797887406';
-import { esc, EGP, fmtDate, fmtTime, num, todayKey, monthStart, dayKey } from '../util.js?v=1797887406';
-import { showInvoice } from '../ui.js?v=1797887406';
-import { icon } from '../icons.js?v=1797887406';
+import { S, invoicesIn, salesTotal, totalDebt, stockOf, activeItems, totalStockKg, recurringDue, cycleLabel, lowStockItems, minStockOf, oldestUnpaidDays, customerDebt } from '../state.js?v=1797887657';
+import { esc, EGP, fmtDate, fmtTime, num, todayKey, monthStart, dayKey } from '../util.js?v=1797887657';
+import { showInvoice } from '../ui.js?v=1797887657';
+import { icon } from '../icons.js?v=1797887657';
 
 export function render(el) {
   const today = new Date();
@@ -11,7 +11,8 @@ export function render(el) {
   const monthInvs = S.invoices.filter((i) => !i.canceled && new Date(i.date) >= monthStart(today));
   const debt = totalDebt();
   const dueRecs = S.recurring.filter((r) => recurringDue(r));
-  const low = lowStockItems();
+  const hasStock = activeItems().some((it) => stockOf(it.id) > 0);
+  const low = hasStock ? lowStockItems() : [];
   const oldDebtors = S.customers
     .map((c) => ({ c, days: oldestUnpaidDays(c.id), amount: customerDebt(c.id) }))
     .filter((x) => x.days > 30 && x.amount > 0.5)
@@ -65,6 +66,13 @@ export function render(el) {
           </div>`).join('')}
       </div>` : ''}
 
+    ${!hasStock ? `
+      <div class="card empty-stock">
+        <div class="es-ic">${icon('box', 'ic-lg')}</div>
+        <div class="es-t">المخزن فاضي</div>
+        <div class="es-s">سجّل أول دخول بضاعة عشان الأرصدة والتنبيهات تشتغل</div>
+        <button class="btn btn-primary btn-xl" id="goIn">${icon('arrowIn', 'ic-sm')} سجّل دخول بضاعة</button>
+      </div>` : `
     <div class="sec-title"><h2>المخزون</h2><span class="hint">${totalStockKg()} كيلو إجمالي</span></div>
     ${low.length ? `
       <div class="list">
@@ -75,6 +83,7 @@ export function render(el) {
             <span class="badge danger">قليل</span>
           </div>`).join('')}
       </div>` : `<div class="card"><span style="color:#7A6E5F">كل الأصناف رصيدها كويس 👍</span></div>`}
+    `}
 
     <div class="sec-title"><h2>آخر الفواتير</h2><span class="hint">اضغط على أي فاتورة</span></div>
     ${recent.length ? `<div class="list">${recent.map((inv) => `
@@ -88,6 +97,8 @@ export function render(el) {
   `;
 
   el.querySelector('#newSale').onclick = () => { location.hash = '#/sell'; };
+  const goIn = el.querySelector('#goIn');
+  if (goIn) goIn.onclick = () => { location.hash = '#/stock/in'; };
   el.querySelectorAll('[data-route]').forEach((row) => {
     row.onclick = () => { location.hash = row.dataset.route; };
   });
