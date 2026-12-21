@@ -1,8 +1,8 @@
 // عناصر مشتركة: القائمة، الفاتورة، الطباعة، واتساب
-import { S, itemById, customerById, stockOf } from './state.js?v=1797893057';
-import { esc, EGP, fmtDate, fmtTime, num, modal, toast, confirmBox, vibrate } from './util.js?v=1797893057';
-import { remove, update, add } from './db.js?v=1797893057';
-import { icon } from './icons.js?v=1797893057';
+import { S, itemById, customerById, stockOf } from './state.js?v=1797893191';
+import { esc, EGP, fmtDate, fmtTime, num, modal, toast, confirmBox, vibrate } from './util.js?v=1797893191';
+import { remove, update, add } from './db.js?v=1797893191';
+import { icon } from './icons.js?v=1797893191';
 
 export function showMoreMenu() {
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -107,7 +107,7 @@ export function showInvoice(inv) {
   };
   const lines = (inv.lines || []).map((l) =>
     `<div class="cart-line inv-line">
-      <span class="nm">${esc(l.name)}${unitOf(l) ? `<span class="unit-sm">${esc(unitOf(l))}</span>` : ''}</span>
+      <span class="nm">${esc(l.name)}${unitOf(l) && !String(l.name || '').includes(unitOf(l)) ? `<span class="unit-sm">${esc(unitOf(l))}</span>` : ''}</span>
       <span class="q">${l.qty} × ${EGP(l.price)}</span>
       <span class="end">${EGP(l.total)}</span>
     </div>`
