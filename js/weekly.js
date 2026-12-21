@@ -1,8 +1,8 @@
 // التقرير الأسبوعي: حسابات، نص واتساب، وطباعة PDF
-import { S, invoicesIn, salesTotal, expensesIn, expensesTotal, lowStockItems, stockOf, totalDebt, customerDebt, cogsFor } from './state.js?v=1797888338';
-import { add } from './db.js?v=1797888338';
-import { esc, EGP, num, fmtDate, dayKey, toast, modal } from './util.js?v=1797888338';
-import { icon } from './icons.js?v=1797888338';
+import { S, invoicesIn, salesTotal, expensesIn, expensesTotal, lowStockItems, stockOf, totalDebt, customerDebt, cogsFor } from './state.js?v=1797888502';
+import { add } from './db.js?v=1797888502';
+import { esc, EGP, num, fmtDate, dayKey, toast, modal } from './util.js?v=1797888502';
+import { icon } from './icons.js?v=1797888502';
 
 /* الأسبوع يبدأ السبت وينتهي الجمعة (عرف السوق في مصر) */
 export function weekRange(d = new Date()) {
@@ -99,7 +99,7 @@ export function weeklyText(rep) {
   let t = `تقرير الأسبوع — ${name}\n${rangeLabel(rep)}\n\n`;
   t += `المبيعات: ${EGP(rep.sales)} (${rep.invoiceCount} فاتورة)\n`;
   t += `المصاريف: ${EGP(rep.expenses)}\n`;
-  t += `الربح ${rep.estimated ? 'التقديري' : ''}: ${EGP(rep.profit)}\n`;
+  t += `الربح${rep.estimated ? ' التقديري' : ''}: ${EGP(rep.profit)}\n`;
   if (rep.topItems && rep.topItems.length) {
     t += `\nأفضل الأصناف:\n` + rep.topItems.map((x, i) => `${i + 1}. ${x.name} — ${x.qty} × = ${EGP(x.total)}`).join('\n') + '\n';
   }
