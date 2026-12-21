@@ -1,7 +1,7 @@
 // الرئيسية
-import { S, invoicesIn, salesTotal, totalDebt, stockOf, activeItems, activeWarehouses, totalStockKg, recurringDue, cycleLabel } from '../state.js?v=1797885450';
-import { esc, EGP, fmtDate, fmtTime, num, todayKey, monthStart, dayKey } from '../util.js?v=1797885450';
-import { showInvoice } from '../ui.js?v=1797885450';
+import { S, invoicesIn, salesTotal, totalDebt, stockOf, activeItems, totalStockKg, recurringDue, cycleLabel, lowStockItems, minStockOf, oldestUnpaidDays, customerDebt } from '../state.js?v=1797886753';
+import { esc, EGP, fmtDate, fmtTime, num, todayKey, monthStart, dayKey } from '../util.js?v=1797886753';
+import { showInvoice } from '../ui.js?v=1797886753';
 
 export function render(el) {
   const today = new Date();
@@ -10,7 +10,32 @@ export function render(el) {
   const monthInvs = S.invoices.filter((i) => !i.canceled && new Date(i.date) >= monthStart(today));
   const debt = totalDebt();
   const dueRecs = S.recurring.filter((r) => recurringDue(r));
-  const lowStock = activeItems().filter((it) => stockOf(it.id) <= 3);
+  const low = lowStockItems();
+  const oldDebtors = S.customers
+    .map((c) => ({ c, days: oldestUnpaidDays(c.id), amount: customerDebt(c.id) }))
+    .filter((x) => x.days > 30 && x.amount > 0.5)
+    .sort((a, b) => b.days - a.days);
+
+  const alerts = [];
+  low.slice(0, 3).forEach((it) => alerts.push({
+    icon: '📦', cls: 'amber',
+    title: 'رصيد قليل: ' + it.name,
+    sub: 'الرصيد ' + stockOf(it.id) + ' — الحد ' + minStockOf(it),
+    route: '#/stock',
+  }));
+  if (low.length > 3) alerts.push({ icon: '📦', cls: 'amber', title: 'و' + (low.length - 3) + ' صنف كمان رصيده قليل', sub: '', route: '#/stock' });
+  oldDebtors.slice(0, 3).forEach(({ c, days, amount }) => alerts.push({
+    icon: '👤', cls: 'danger',
+    title: c.name + ' عليه ' + EGP(amount),
+    sub: 'أقدم فاتورة آجل من ' + days + ' يوم',
+    route: '#/customers',
+  }));
+  dueRecs.forEach((r) => alerts.push({
+    icon: '🔁', cls: 'blue',
+    title: 'مصروف مستحق: ' + r.name,
+    sub: EGP(r.amount) + ' — ' + cycleLabel(r.cycle),
+    route: '#/expenses',
+  }));
 
   const recent = S.invoices.filter((i) => !i.canceled)
     .sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 6);
@@ -27,21 +52,24 @@ export function render(el) {
       <div class="stat ${debt > 0 ? 'danger' : 'ok'}"><div class="k">إجمالي الديون (آجل)</div><div class="v">${EGP(debt)}</div></div>
     </div>
 
-    ${dueRecs.length ? `
-      <div class="card" style="margin-top:12px;background:#FFF6E3;border-color:#F0D9AE">
-        <div class="row" style="justify-content:space-between">
-          <div><b>مصاريف دورية مستحقة</b><div class="s" style="color:#7A6E5F">${dueRecs.map((r) => esc(r.name) + ' — ' + EGP(r.amount)).join(' • ')}</div></div>
-          <button class="btn btn-sm btn-primary" onclick="location.hash='#/expenses'">شوف</button>
-        </div>
+    ${alerts.length ? `
+      <div class="sec-title"><h2>تنبيهات</h2><span class="hint">${alerts.length}</span></div>
+      <div class="list">
+        ${alerts.map((a) => `
+          <div class="list-row" data-route="${a.route}" style="cursor:pointer">
+            <span style="font-size:19px">${a.icon}</span>
+            <span class="grow"><span class="t">${esc(a.title)}</span>${a.sub ? `<span class="s">${esc(a.sub)}</span>` : ''}</span>
+            <span class="badge ${a.cls}">تنبيه</span>
+          </div>`).join('')}
       </div>` : ''}
 
     <div class="sec-title"><h2>المخزون</h2><span class="hint">${totalStockKg()} كيلو إجمالي</span></div>
-    ${lowStock.length ? `
+    ${low.length ? `
       <div class="list">
-        ${lowStock.slice(0, 6).map((it) => `
+        ${low.slice(0, 6).map((it) => `
           <div class="list-row" onclick="location.hash='#/stock'">
             <span style="font-size:20px">📦</span>
-            <span class="grow"><span class="t">${esc(it.name)}</span><span class="s">الرصيد ${stockOf(it.id)} ${esc(it.unitLabel || '')}</span></span>
+            <span class="grow"><span class="t">${esc(it.name)}</span><span class="s">الرصيد ${stockOf(it.id)} ${esc(it.unitLabel || '')} — الحد ${minStockOf(it)}</span></span>
             <span class="badge danger">قليل</span>
           </div>`).join('')}
       </div>` : `<div class="card"><span style="color:#7A6E5F">كل الأصناف رصيدها كويس 👍</span></div>`}
@@ -58,6 +86,9 @@ export function render(el) {
   `;
 
   el.querySelector('#newSale').onclick = () => { location.hash = '#/sell'; };
+  el.querySelectorAll('[data-route]').forEach((row) => {
+    row.onclick = () => { location.hash = row.dataset.route; };
+  });
   el.querySelectorAll('[data-inv]').forEach((row) => {
     row.onclick = () => {
       const inv = S.invoices.find((i) => i.id === row.dataset.inv);

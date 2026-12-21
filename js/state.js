@@ -1,6 +1,6 @@
 // حالة التطبيق والحسابات المشتقة
-import { watch, add, update, isCloud, dbState } from './db.js?v=1797885450';
-import { num, dayKey, toDate, todayKey, uid } from './util.js?v=1797885450';
+import { watch, add, update, isCloud, dbState } from './db.js?v=1797886753';
+import { num, dayKey, toDate, todayKey, uid } from './util.js?v=1797886753';
 
 export const S = {
   items: [], warehouses: [], movements: [], invoices: [], customers: [],
@@ -35,14 +35,14 @@ export function startState(cb) {
 /* ---------- بيانات البداية ---------- */
 // أسعار إسلام الحقيقية (قطاعي). الجملة: برسيم 150 للكيلو، والباقي لسه محتاج تأكيد
 const SEED = [
-  { t: 'برسيم', w: 1, whole: 150, retail: 200, cost: 95 },
-  { t: 'برسيم', w: 0.5, whole: 80, retail: 100, cost: 48 },
-  { t: 'موالح', w: 1, whole: 300, retail: 300, cost: 0 },
-  { t: 'موالح', w: 0.5, whole: 150, retail: 150, cost: 0 },
-  { t: 'حبة البركة', w: 1, whole: 250, retail: 250, cost: 0 },
-  { t: 'حبة البركة', w: 0.5, whole: 125, retail: 125, cost: 0 },
-  { t: 'بالمكسرات', w: 1, whole: 250, retail: 250, cost: 0 },
-  { t: 'بالمكسرات', w: 0.5, whole: 125, retail: 125, cost: 0 },
+  { t: 'برسيم', w: 1, whole: 150, retail: 200, costKg: 91 },
+  { t: 'برسيم', w: 0.5, whole: 80, retail: 100, costKg: 91 },
+  { t: 'موالح', w: 1, whole: 300, retail: 300, costKg: null },
+  { t: 'موالح', w: 0.5, whole: 150, retail: 150, costKg: null },
+  { t: 'حبة البركة', w: 1, whole: 250, retail: 250, costKg: null },
+  { t: 'حبة البركة', w: 0.5, whole: 125, retail: 125, costKg: null },
+  { t: 'بالمكسرات', w: 1, whole: 250, retail: 250, costKg: null },
+  { t: 'بالمكسرات', w: 0.5, whole: 125, retail: 125, costKg: null },
 ];
 export async function ensureSeed() {
   if (!S.settings || S.settings.seeded) return;
@@ -52,7 +52,8 @@ export async function ensureSeed() {
       await add('items', {
         name: 'عسل ' + it.t + ' — ' + (isKilo ? 'كيلو' : 'نص كيلو'),
         type: it.t, weightKg: it.w, unitLabel: isKilo ? 'كيلو' : 'نص كيلو',
-        wholesalePrice: it.whole, retailPrice: it.retail, costPrice: it.cost, active: true,
+        wholesalePrice: it.whole, retailPrice: it.retail,
+        costPerKg: it.costKg, minStock: 5, active: true,
       });
     }
   }
@@ -62,7 +63,7 @@ export async function ensureSeed() {
   await update('settings', 'main', {
     seeded: true,
     businessName: 'مناحل عزة الاسلام',
-    phone: '',
+    phone: '01066247193',
     invoicePrefix: 'INV-',
     seasonStart: '2026-11-01',
     createdAt: new Date().toISOString(),
@@ -126,7 +127,36 @@ export function invoicesIn(from, to) {
 }
 
 export const salesTotal = (invs) => invs.reduce((a, i) => a + num(i.total), 0);
-export const cogsTotal = (invs) => invs.reduce((a, i) => a + (i.lines || []).reduce((x, l) => x + num(l.qty) * num(l.unitCost), 0), 0);
+
+/* التكلفة: تكلفة الكيلو لكل صنف — لو مش مسجلة، الربح تقديري */
+export const costPerKgOf = (item) => {
+  if (!item) return null;
+  const v = item.costPerKg;
+  if (v === null || v === undefined || v === '' || isNaN(Number(v)) || Number(v) <= 0) return null;
+  return Number(v);
+};
+export const minStockOf = (item) => {
+  const v = item && item.minStock;
+  return (v === null || v === undefined || v === '' || isNaN(Number(v))) ? 5 : Number(v);
+};
+export function cogsFor(invs) {
+  let cogs = 0, missingQty = 0, missingNames = new Set();
+  for (const inv of invs) {
+    for (const l of inv.lines || []) {
+      const it = itemById(l.itemId);
+      const cpk = costPerKgOf(it);
+      const weight = num(l.weightKg) || num(it && it.weightKg) || 1;
+      if (cpk === null) {
+        missingQty += num(l.qty);
+        missingNames.add((it && it.name) || l.name);
+      } else {
+        cogs += num(l.qty) * weight * cpk;
+      }
+    }
+  }
+  return { cogs: Math.round(cogs * 100) / 100, estimated: missingNames.size > 0, missingNames: [...missingNames] };
+}
+export const lowStockItems = () => activeItems().filter((it) => stockOf(it.id) <= minStockOf(it));
 
 export function expensesIn(from, to) {
   return S.expenses.filter((e) => {
@@ -192,6 +222,22 @@ export async function postDueRecurring() {
       rec.nextDue = next;
     }
   }
+}
+
+/* ديون قديمة: أقدم فاتورة آجل غير مسددة أكتر من N يوم */
+export function oldestUnpaidDays(customerId) {
+  let oldest = null;
+  for (const inv of S.invoices) {
+    if (inv.canceled || inv.customerId !== customerId) continue;
+    if (inv.payment !== 'credit') continue;
+    const rest = num(inv.total) - num(inv.paidAmount);
+    if (rest <= 0.5) continue;
+    const d = toDate(inv.date);
+    if (!d) continue;
+    if (!oldest || d < oldest) oldest = d;
+  }
+  if (!oldest) return 0;
+  return Math.floor((Date.now() - oldest.getTime()) / 86400000);
 }
 
 export const cycleLabel = (c) => (c === 'weekly' ? 'كل أسبوع' : c === 'yearly' ? 'كل سنة' : 'كل شهر');

@@ -1,15 +1,15 @@
 // نقطة البداية
-import { firebaseConfig } from './firebase-config.js?v=1797885450';
-import { initDb, onAuth, signIn, signOutNow, dbState, isCloud } from './db.js?v=1797885450';
-import { S, startState } from './state.js?v=1797885450';
-import { esc, toast } from './util.js?v=1797885450';
-import * as home from './screens/home.js?v=1797885450';
-import * as sell from './screens/sell.js?v=1797885450';
-import * as stock from './screens/stock.js?v=1797885450';
-import * as customers from './screens/customers.js?v=1797885450';
-import * as expenses from './screens/expenses.js?v=1797885450';
-import * as reports from './screens/reports.js?v=1797885450';
-import * as settings from './screens/settings.js?v=1797885450';
+import { firebaseConfig } from './firebase-config.js?v=1797886753';
+import { initDb, onAuth, signIn, signOutNow, dbState, isCloud } from './db.js?v=1797886753';
+import { S, startState } from './state.js?v=1797886753';
+import { esc, toast } from './util.js?v=1797886753';
+import * as home from './screens/home.js?v=1797886753';
+import * as sell from './screens/sell.js?v=1797886753';
+import * as stock from './screens/stock.js?v=1797886753';
+import * as customers from './screens/customers.js?v=1797886753';
+import * as expenses from './screens/expenses.js?v=1797886753';
+import * as reports from './screens/reports.js?v=1797886753';
+import * as settings from './screens/settings.js?v=1797886753';
 
 const SCREENS = { home, sell, stock, customers, expenses, reports, settings };
 const NAV_MAP = { home: 'home', sell: 'sell', stock: 'stock', customers: 'customers', expenses: 'more', reports: 'more', settings: 'more' };

@@ -1,7 +1,7 @@
 // عناصر مشتركة: القائمة، الفاتورة، الطباعة، واتساب
-import { S, itemById, customerById, stockOf } from './state.js?v=1797885450';
-import { esc, EGP, fmtDate, fmtTime, num, modal, toast, confirmBox, vibrate } from './util.js?v=1797885450';
-import { remove, update } from './db.js?v=1797885450';
+import { S, itemById, customerById, stockOf } from './state.js?v=1797886753';
+import { esc, EGP, fmtDate, fmtTime, num, modal, toast, confirmBox, vibrate } from './util.js?v=1797886753';
+import { remove, update } from './db.js?v=1797886753';
 
 export function showMoreMenu() {
   const m = modal({
@@ -29,7 +29,8 @@ export function invoiceText(inv) {
   const lines = (inv.lines || []).map((l) => '• ' + l.name + ' × ' + l.qty + ' = ' + EGP(l.total)).join('\n');
   const ch = inv.channel === 'wholesale' ? 'جملة' : 'قطاعي';
   const pay = inv.payment === 'credit' ? 'آجل' : 'كاش';
-  let t = `${name}\nفاتورة رقم ${inv.number || ''}\n${fmtDate(inv.date)} — ${fmtTime(inv.date)}\n`;
+  const phone = (S.settings && S.settings.phone) || '01066247193';
+  let t = `${name}\nواتساب: ${phone}\nفاتورة رقم ${inv.number || ''}\n${fmtDate(inv.date)} — ${fmtTime(inv.date)}\n`;
   if (inv.customerName) t += `العميل: ${inv.customerName}\n`;
   t += `النوع: ${ch} / ${pay}\n\n${lines}\n\nالإجمالي: ${EGP(inv.total)}\n`;
   if (num(inv.paidAmount) < num(inv.total)) t += `المدفوع: ${EGP(inv.paidAmount)} — الباقي: ${EGP(num(inv.total) - num(inv.paidAmount))}\n`;
@@ -48,8 +49,9 @@ export function whatsappInvoice(inv) {
 export function printInvoice(inv) {
   const st = S.settings || {};
   const name = st.businessName || 'مناحل عزة الاسلام';
+  const phone = st.phone || '01066247193';
   const rows = (inv.lines || []).map((l, i) =>
-    `<tr><td>${i + 1}</td><td>${esc(l.name)}</td><td>${l.qty}</td><td>${EGP(l.price)}</td><td>${EGP(l.total)}</td></tr>`
+    `<tr><td style="width:30px">${i + 1}</td><td>${esc(l.name)}</td><td style="width:56px">${l.qty}</td><td style="width:78px">${EGP(l.price)}</td><td style="width:86px">${EGP(l.total)}</td></tr>`
   ).join('');
   const ch = inv.channel === 'wholesale' ? 'جملة' : 'قطاعي';
   const pay = inv.payment === 'credit' ? 'آجل' : 'كاش';
@@ -57,25 +59,30 @@ export function printInvoice(inv) {
   document.getElementById('printRoot').innerHTML = `
     <div class="invoice-paper">
       <div class="ip-head">
+        <div class="ip-logo">🐝</div>
         <h1>${esc(name)}</h1>
-        <div>${esc(st.phone || '')} ${st.address ? ' — ' + esc(st.address) : ''}</div>
-        <div style="font-size:11px">عسل طبيعي — جملة وقطاعي</div>
+        <div class="ip-tag">عسل طبيعي — جملة وقطاعي</div>
+        <div class="ip-phone">واتساب: ${esc(phone)}${st.address ? ' — ' + esc(st.address) : ''}</div>
       </div>
-      <div class="ip-meta">
-        <span>فاتورة رقم: <b>${esc(inv.number || '')}</b></span>
-        <span>التاريخ: ${fmtDate(inv.date)} ${fmtTime(inv.date)}</span>
+      <div class="ip-box">
+        <div><span>فاتورة رقم</span><b>${esc(inv.number || '')}</b></div>
+        <div><span>التاريخ</span><b>${fmtDate(inv.date)} — ${fmtTime(inv.date)}</b></div>
       </div>
-      <div class="ip-meta">
-        <span>العميل: <b>${esc(inv.customerName || 'عميل نقدي')}</b></span>
-        <span>${ch} / ${pay}</span>
+      <div class="ip-box">
+        <div><span>العميل</span><b>${esc(inv.customerName || 'عميل نقدي')}</b></div>
+        <div><span>النوع</span><b>${ch} / ${pay}</b></div>
       </div>
       <table>
-        <thead><tr><th style="width:34px">#</th><th>الصنف</th><th style="width:60px">الكمية</th><th style="width:80px">السعر</th><th style="width:90px">الإجمالي</th></tr></thead>
+        <thead><tr><th>#</th><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead>
         <tbody>${rows}</tbody>
       </table>
-      <div class="ip-total"><span>الإجمالي</span><span>${EGP(inv.total)}</span></div>
-      ${rest > 0.5 ? `<div class="ip-meta"><span>المدفوع: ${EGP(inv.paidAmount)}</span><span>الباقي (آجل): ${EGP(rest)}</span></div>` : ''}
-      <div class="ip-foot">شكرًا لتعاملكم معنا — ${esc(name)}<br>الفاتورة صادرة من برنامج المنحل</div>
+      <div class="ip-totals">
+        <div class="row-line"><span>الإجمالي</span><b>${EGP(inv.total)}</b></div>
+        <div class="row-line"><span>المدفوع</span><b>${EGP(inv.paidAmount)}</b></div>
+        ${rest > 0.5 ? `<div class="row-line rest"><span>الباقي (آجل)</span><b>${EGP(rest)}</b></div>` : ''}
+      </div>
+      ${inv.note ? `<div class="ip-note">ملاحظة: ${esc(inv.note)}</div>` : ''}
+      <div class="ip-foot">شكرًا لتعاملكم معنا 🐝<br>${esc(name)} — ${esc(phone)}</div>
     </div>`;
   window.print();
 }

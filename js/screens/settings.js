@@ -1,7 +1,7 @@
 // الإعدادات
-import { S, stockOf } from '../state.js?v=1797885450';
-import { add, update, remove, isCloud, signOutNow } from '../db.js?v=1797885450';
-import { esc, EGP, num, toast, modal, confirmBox, downloadJson, dayKey } from '../util.js?v=1797885450';
+import { S, stockOf } from '../state.js?v=1797886753';
+import { add, update, remove, isCloud, signOutNow } from '../db.js?v=1797886753';
+import { esc, EGP, num, toast, modal, confirmBox, downloadJson, dayKey } from '../util.js?v=1797886753';
 
 export function render(el) {
   const st = S.settings || {};
@@ -21,7 +21,7 @@ export function render(el) {
       ${S.items.map((it) => `<div class="list-row" data-iid="${it.id}" style="cursor:pointer">
         <span class="grow">
           <span class="t">${esc(it.name)}${it.active === false ? ' <span class="badge">موقوف</span>' : ''}</span>
-          <span class="s">جملة ${EGP(it.wholesalePrice)} • قطاعي ${EGP(it.retailPrice)} • رصيد ${stockOf(it.id)}</span>
+          <span class="s">جملة ${EGP(it.wholesalePrice)} • قطاعي ${EGP(it.retailPrice)} • رصيد ${stockOf(it.id)} • تكلفة الكيلو ${it.costPerKg != null ? EGP(it.costPerKg) : 'مش مسجلة'}</span>
         </span>
       </div>`).join('')}
     </div>
@@ -101,8 +101,9 @@ function itemModal(existing, after) {
       </div>
       <div class="grid2">
         <label class="field"><span>الوزن بالكيلو</span><input class="input" id="iWeight" inputmode="decimal" value="${it.weightKg != null ? it.weightKg : 1}" /></label>
-        <label class="field"><span>سعر التكلفة</span><input class="input" id="iCost" inputmode="decimal" value="${it.costPrice != null ? it.costPrice : ''}" placeholder="0" /></label>
+        <label class="field"><span>تكلفة الكيلو (ج)</span><input class="input" id="iCostKg" inputmode="decimal" value="${it.costPerKg != null ? it.costPerKg : ''}" placeholder="فاضية = تقديري" /></label>
       </div>
+      <label class="field"><span>حد التنبيه (رصيد قليل)</span><input class="input" id="iMin" inputmode="decimal" value="${it.minStock != null ? it.minStock : 5}" placeholder="5" /></label>
       <div class="grid2">
         <label class="field"><span>سعر الجملة</span><input class="input" id="iWhole" inputmode="decimal" value="${it.wholesalePrice != null ? it.wholesalePrice : ''}" placeholder="0" /></label>
         <label class="field"><span>سعر القطاعي</span><input class="input" id="iRetail" inputmode="decimal" value="${it.retailPrice != null ? it.retailPrice : ''}" placeholder="0" /></label>
@@ -121,7 +122,8 @@ function itemModal(existing, after) {
             type: m.el.querySelector('#iType').value.trim(),
             unitLabel: m.el.querySelector('#iUnit').value.trim() || 'كيلو',
             weightKg: num(m.el.querySelector('#iWeight').value) || 1,
-            costPrice: num(m.el.querySelector('#iCost').value),
+            costPerKg: (m.el.querySelector('#iCostKg').value === '' ? null : num(m.el.querySelector('#iCostKg').value)),
+            minStock: num(m.el.querySelector('#iMin').value),
             wholesalePrice: num(m.el.querySelector('#iWhole').value),
             retailPrice: num(m.el.querySelector('#iRetail').value),
             active: existing ? m.el.querySelector('#iActive').value === '1' : true,

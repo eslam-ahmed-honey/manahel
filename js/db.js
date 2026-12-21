@@ -1,5 +1,5 @@
 // طبقة البيانات: Firebase (Firestore) أو وضع محلي للمعاينة
-import { uid } from './util.js?v=1797885450';
+import { uid } from './util.js?v=1797886753';
 
 export const dbState = { mode: 'local', ready: false, user: null, error: '' };
 let cfg = null;

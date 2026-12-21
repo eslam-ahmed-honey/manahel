@@ -1,6 +1,6 @@
 // التقارير
-import { S, invoicesIn, salesTotal, cogsTotal, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg } from '../state.js?v=1797885450';
-import { esc, EGP, num, fmtDate, dayKey, monthStart, toDate } from '../util.js?v=1797885450';
+import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg } from '../state.js?v=1797886753';
+import { esc, EGP, num, fmtDate, dayKey, monthStart, toDate } from '../util.js?v=1797886753';
 
 let period = 'month';
 
@@ -21,7 +21,8 @@ export function render(el) {
   const [from, to, label] = range();
   const invs = invoicesIn(from, to).filter((i) => !i.canceled);
   const sales = salesTotal(invs);
-  const cogs = cogsTotal(invs);
+  const costInfo = cogsFor(invs);
+  const cogs = costInfo.cogs;
   const exp = expensesTotal(expensesIn(from, to));
   const gross = sales - cogs;
   const net = gross - exp;
@@ -65,10 +66,11 @@ export function render(el) {
 
     <div class="card" style="margin-top:10px">
       <div class="cart-line"><span class="nm">إجمالي المبيعات</span><span class="end">${EGP(sales)}</span></div>
-      <div class="cart-line"><span class="nm">تكلفة البضاعة المباعة</span><span class="end">${EGP(cogs)}</span></div>
+      <div class="cart-line"><span class="nm">تكلفة البضاعة المباعة${costInfo.estimated ? ' <span class="badge amber" style="font-size:11px">تقديري</span>' : ''}</span><span class="end">${EGP(cogs)}</span></div>
       <div class="cart-line"><span class="nm">مجمل الربح</span><span class="end" style="color:#1F7A4D">${EGP(gross)}</span></div>
       <div class="cart-line"><span class="nm">المصاريف</span><span class="end" style="color:#C0392B">${exp > 0 ? '−' : ''}${EGP(exp)}</span></div>
-      <div class="cart-line" style="border-top:2px solid var(--line)"><span class="nm" style="font-size:17px"><b>صافي الربح</b></span><span class="end" style="font-size:20px;color:${net >= 0 ? '#1F7A4D' : '#C0392B'}">${EGP(net)}</span></div>
+      ${costInfo.estimated ? `<div class="s" style="color:#8A5A08;background:var(--amber-soft);border-radius:12px;padding:8px 10px;margin:6px 0;font-size:13px">الربح تقديري: تكلفة الكيلو مش مسجلة لـ ${esc(costInfo.missingNames.slice(0,3).join('، '))}${costInfo.missingNames.length > 3 ? ' وغيرها' : ''}. سجّل التكلفة من الإعدادات → الأصناف.</div>` : ''}
+      <div class="cart-line" style="border-top:2px solid var(--line)"><span class="nm" style="font-size:17px"><b>صافي الربح${costInfo.estimated ? ' (تقديري)' : ''}</b></span><span class="end" style="font-size:20px;color:${net >= 0 ? '#1F7A4D' : '#C0392B'}">${EGP(net)}</span></div>
     </div>
 
     <div class="sec-title"><h2>المبيعات بالأيام</h2></div>
