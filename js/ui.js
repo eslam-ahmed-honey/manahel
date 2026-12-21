@@ -1,8 +1,9 @@
 // عناصر مشتركة: القائمة، الفاتورة، الطباعة، واتساب
-import { S, itemById, customerById, stockOf } from './state.js?v=1797893191';
-import { esc, EGP, fmtDate, fmtTime, num, modal, toast, confirmBox, vibrate } from './util.js?v=1797893191';
-import { remove, update, add } from './db.js?v=1797893191';
-import { icon } from './icons.js?v=1797893191';
+import { S, itemById, customerById, stockOf } from './state.js?v=1797895504';
+import { esc, EGP, fmtDate, fmtTime, num, modal, toast, confirmBox, vibrate } from './util.js?v=1797895504';
+import { remove, update, add } from './db.js?v=1797895504';
+import { icon } from './icons.js?v=1797895504';
+import { reminderText, whatsappPreview } from './messages.js?v=1797895504';
 
 export function showMoreMenu() {
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -114,6 +115,18 @@ export function showInvoice(inv) {
   ).join('');
   const discount = num(inv.discount);
   const rest = num(inv.total) - num(inv.paidAmount);
+  const actionsList = [
+    { label: 'طباعة', cls: 'btn-ghost', onClick: () => { setTimeout(() => printInvoice(inv), 80); } },
+    { label: 'حفظ PDF', cls: 'btn-ghost', onClick: () => { setTimeout(() => printInvoice(inv), 80); } },
+    { label: 'واتساب', cls: 'btn-ok', onClick: () => { whatsappInvoice(inv); } },
+    (inv.payment === 'credit' && (num(inv.total) - num(inv.paidAmount)) > 0.5)
+      ? { label: 'ابعت تذكير بالمتبقي', cls: 'btn-ghost', onClick: () => { setTimeout(() => whatsappPreview('تذكير بالمتبقي — ' + (inv.customerName || ''), reminderText(inv), inv.customerPhone), 60); } }
+      : null,
+    inv.canceled
+      ? { label: 'الفاتورة ملغية بالفعل', cls: 'btn-ghost', onClick: () => { toast('الفاتورة ملغية بالفعل', 'err'); return false; } }
+      : { label: 'إلغاء الفاتورة', cls: 'btn-danger', onClick: () => { setTimeout(() => cancelInvoice(inv), 60); } },
+  ].filter(Boolean);
+
   const m = modal({
     title: 'فاتورة ' + (inv.number || ''),
     body: `
@@ -132,14 +145,7 @@ export function showInvoice(inv) {
       ${inv.payment === 'credit' ? `<div class="cart-line"><span class="nm">المدفوع</span><span class="end">${EGP(inv.paidAmount)}</span></div>` : ''}
       ${rest > 0.5 ? `<div class="cart-line"><span class="nm">الباقي آجل</span><span class="end" style="color:#C0392B">${EGP(rest)}</span></div>` : ''}
       ${inv.note ? `<div class="s" style="color:#7A6E5F;margin-top:8px">ملاحظة: ${esc(inv.note)}</div>` : ''}`,
-    actions: [
-      { label: 'طباعة', cls: 'btn-ghost', onClick: () => { setTimeout(() => printInvoice(inv), 80); } },
-      { label: 'حفظ PDF', cls: 'btn-ghost', onClick: () => { setTimeout(() => printInvoice(inv), 80); } },
-      { label: 'واتساب', cls: 'btn-ok', onClick: () => { whatsappInvoice(inv); } },
-      inv.canceled
-        ? { label: 'الفاتورة ملغية بالفعل', cls: 'btn-ghost', onClick: () => { toast('الفاتورة ملغية بالفعل', 'err'); return false; } }
-        : { label: 'إلغاء الفاتورة', cls: 'btn-danger', onClick: () => { setTimeout(() => cancelInvoice(inv), 60); } },
-    ],
+    actions: actionsList,
   });
   return m;
 }

@@ -1,9 +1,10 @@
 // العملاء والآجل
-import { S, customerDebt, customerById, daysSinceLastPayment } from '../state.js?v=1797893191';
-import { add } from '../db.js?v=1797893191';
-import { esc, EGP, num, toast, modal, fmtDate, fmtTime, confirmBox } from '../util.js?v=1797893191';
-import { showInvoice } from '../ui.js?v=1797893191';
-import { icon } from '../icons.js?v=1797893191';
+import { S, customerDebt, customerById, daysSinceLastPayment } from '../state.js?v=1797895504';
+import { add } from '../db.js?v=1797895504';
+import { esc, EGP, num, toast, modal, fmtDate, fmtTime, confirmBox } from '../util.js?v=1797895504';
+import { showInvoice } from '../ui.js?v=1797895504';
+import { icon } from '../icons.js?v=1797895504';
+import { paymentText, statementText, whatsappPreview, sendWhatsApp, money, businessName, dateTimeText } from '../messages.js?v=1797895504';
 
 export function render(el) {
   const custs = S.customers.slice().sort((a, b) => customerDebt(b.id) - customerDebt(a.id));
@@ -109,10 +110,11 @@ function customerPage(cid, after) {
       <div class="s" style="color:var(--muted);margin-bottom:10px">
         ${c.type === 'wholesale' ? 'عميل جملة' : 'عميل قطاعي'}${c.phone ? ' • ' + esc(c.phone) : ''}${debt > 0 && daysSinceLastPayment(cid) > 30 ? ' • من غير دفعة من ' + daysSinceLastPayment(cid) + ' يوم' : ''}
       </div>
-      <div class="row" style="margin-bottom:12px">
+      <div class="row" style="margin-bottom:8px">
         <button class="btn btn-ok btn-sm" id="payBtn" style="flex:1">${icon('money', 'ic-sm')} تحصيل دفعة</button>
-        <button class="btn btn-ghost btn-sm" id="waBtn" style="flex:1" ${c.phone ? '' : 'disabled'}>${icon('chat', 'ic-sm')} واتساب</button>
+        <button class="btn btn-ghost btn-sm" id="waBtn" style="flex:1">${icon('chat', 'ic-sm')} واتساب</button>
       </div>
+      <button class="btn btn-ghost btn-sm btn-block" id="stmtBtn" style="margin-bottom:12px">${icon('chat', 'ic-sm')} ابعت كشف الحساب</button>
       <div class="sec-title" style="margin:8px 2px"><h2 style="font-size:16px">كشف الحساب</h2></div>
       ${rows || '<div class="empty">مفيش حركات</div>'}
     `,
@@ -125,9 +127,14 @@ function customerPage(cid, after) {
   };
   const wa = m.el.querySelector('#waBtn');
   if (wa) wa.onclick = () => {
-    const phone = String(c.phone || '').replace(/[^\d]/g, '');
-    const text = encodeURIComponent(`أهلاً ${c.name}،\nالباقي عليك: ${EGP(debt)}\nمناحل عزة الاسلام 🐝`);
-    window.open(`https://wa.me/${phone.length === 11 ? '2' + phone : phone}?text=${text}`, '_blank');
+    const txt = debt > 0.5
+      ? `الأستاذ ${c.name}، تحية طيبة.\nالباقي على حسابك: ${money(debt)}\nشكرًا — ${businessName()}\nالتاريخ: ${dateTimeText(new Date())}`
+      : `الأستاذ ${c.name}، تحية طيبة.\nحسابك معانا خلص، الباقي صفر ✅\nشكرًا — ${businessName()}\nالتاريخ: ${dateTimeText(new Date())}`;
+    whatsappPreview('رسالة للعميل — ' + c.name, txt, c.phone);
+  };
+  const stmt = m.el.querySelector('#stmtBtn');
+  if (stmt) stmt.onclick = () => {
+    whatsappPreview('كشف حساب — ' + c.name, statementText(c, allInvs, pays, debt), c.phone);
   };
   m.el.querySelectorAll('[data-inv]').forEach((row) => {
     row.onclick = () => {
@@ -151,12 +158,21 @@ export function paymentModal(c, after) {
         label: 'تسجيل', cls: 'btn-ok', onClick: async () => {
           const amount = num(m.el.querySelector('#pAmt').value);
           if (amount <= 0) { toast('اكتب مبلغ', 'err'); return false; }
+          const nowIso = new Date().toISOString();
           await add('payments', {
-            customerId: c.id, amount, date: new Date().toISOString(),
+            customerId: c.id, amount, date: nowIso,
             note: m.el.querySelector('#pNote').value.trim(),
           });
           toast('اتسجل التحصيل', 'ok');
           after && after();
+          const left = Math.round((debt - amount) * 100) / 100;
+          setTimeout(() => {
+            whatsappPreview(
+              'رسالة التحصيل — ' + c.name,
+              paymentText({ customerName: c.name, before: debt, paid: amount, after: left, date: nowIso }),
+              c.phone
+            );
+          }, 120);
         }
       },
     ],
