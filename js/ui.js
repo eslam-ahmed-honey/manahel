@@ -1,9 +1,9 @@
 // عناصر مشتركة: القائمة، الفاتورة، الطباعة، واتساب
-import { S, itemById, customerById, stockOf } from './state.js?v=1797895504';
-import { esc, EGP, fmtDate, fmtTime, num, modal, toast, confirmBox, vibrate } from './util.js?v=1797895504';
-import { remove, update, add } from './db.js?v=1797895504';
-import { icon } from './icons.js?v=1797895504';
-import { reminderText, whatsappPreview } from './messages.js?v=1797895504';
+import { S, itemById, customerById, stockOf } from './state.js?v=1797896180';
+import { esc, EGP, fmtDate, fmtTime, num, modal, toast, confirmBox, vibrate } from './util.js?v=1797896180';
+import { remove, update, add } from './db.js?v=1797896180';
+import { icon } from './icons.js?v=1797896180';
+import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1797896180';
 
 export function showMoreMenu() {
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -119,6 +119,7 @@ export function showInvoice(inv) {
     { label: 'طباعة', cls: 'btn-ghost', onClick: () => { setTimeout(() => printInvoice(inv), 80); } },
     { label: 'حفظ PDF', cls: 'btn-ghost', onClick: () => { setTimeout(() => printInvoice(inv), 80); } },
     { label: 'واتساب', cls: 'btn-ok', onClick: () => { whatsappInvoice(inv); } },
+    { label: 'ابعت كشف حساب', cls: 'btn-ghost', onClick: () => { setTimeout(() => whatsappPreview('كشف حساب الفاتورة ' + (inv.number || ''), invoiceStatementText(inv), inv.customerPhone), 60); } },
     (inv.payment === 'credit' && (num(inv.total) - num(inv.paidAmount)) > 0.5)
       ? { label: 'ابعت تذكير بالمتبقي', cls: 'btn-ghost', onClick: () => { setTimeout(() => whatsappPreview('تذكير بالمتبقي — ' + (inv.customerName || ''), reminderText(inv), inv.customerPhone), 60); } }
       : null,

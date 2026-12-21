@@ -1,7 +1,7 @@
 // رسائل واتساب الجاهزة (نص بس — مش API)
-import { S } from './state.js?v=1797895504';
-import { EGP, esc, num, fmtTime, toast, modal } from './util.js?v=1797895504';
-import { icon } from './icons.js?v=1797895504';
+import { S, itemById } from './state.js?v=1797896180';
+import { EGP, esc, num, fmtTime, toast, modal } from './util.js?v=1797896180';
+import { icon } from './icons.js?v=1797896180';
 
 export const businessName = () => (S.settings && S.settings.businessName) || 'مناحل عزة الاسلام';
 export const businessPhone = () => (S.settings && S.settings.phone) || '01066247193';
@@ -48,6 +48,59 @@ export function statementText(customer, invoices, payments, debt) {
   if (num(debt) <= 0.5) lines.push('الرصيد الحالي: صفر — الحساب خلص ✅');
   else lines.push(`الرصيد الحالي: ${money(debt)}`);
   lines.push(`التاريخ: ${dateTimeText(new Date())}`);
+  lines.push(`شكرًا — ${businessName()}`);
+  return lines.join('\n');
+}
+
+/* كشف حساب فاتورة واحدة بالتفصيل */
+export function invoiceStatementText(inv) {
+  const name = inv.customerName || 'عميل';
+  const total = num(inv.total);
+  const lines = [
+    `الأستاذ ${name}، تحية طيبة. كشف حساب الفاتورة ${inv.number || ''}`,
+    `التاريخ: ${dateTimeText(inv.date)}`,
+    '————',
+  ];
+  (inv.lines || []).forEach((l) => {
+    const it = itemById(l.itemId);
+    const unit = (it && it.unitLabel) || '';
+    const nm = String(l.name || '');
+    const unitTxt = unit && !nm.includes(unit) ? ' ' + unit : '';
+    lines.push(`${nm} — ${l.qty}${unitTxt} × ${money(l.price)} = ${money(l.total)}`);
+  });
+  lines.push('————');
+  lines.push(`الإجمالي: ${money(total)}`);
+
+  // المدفوع: دفعة الفاتورة نفسها + الدفعات اللي بعدها (بالترتيب، من غير ما نعدّي الإجمالي)
+  let remaining = total - num(inv.paidAmount);
+  const paidLines = [];
+  if (num(inv.paidAmount) > 0) paidLines.push({ date: inv.date, amount: num(inv.paidAmount) });
+  const later = (S.payments || [])
+    .filter((p) => p.customerId && inv.customerId && p.customerId === inv.customerId)
+    .filter((p) => new Date(p.date) >= new Date(inv.date))
+    .sort((a, b) => new Date(a.date) - new Date(b.date));
+  for (const p of later) {
+    if (remaining <= 0.5) break;
+    const amt = Math.min(num(p.amount), remaining);
+    if (amt <= 0) continue;
+    paidLines.push({ date: p.date, amount: amt });
+    remaining -= amt;
+  }
+  const paidTotal = Math.round((total - remaining) * 100) / 100;
+  lines.push(`المدفوع: ${money(paidTotal)}`);
+  if (paidLines.length > 1) {
+    paidLines.forEach((p) => {
+      const d = new Date(p.date);
+      const dd = String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear();
+      lines.push(`• دفعة ${dd}: ${money(p.amount)}`);
+    });
+  }
+  if (remaining <= 0.5) {
+    lines.push('مدفوعة بالكامل ✅');
+    lines.push('الباقي: صفر جنيه');
+  } else {
+    lines.push(`الباقي: ${money(remaining)}`);
+  }
   lines.push(`شكرًا — ${businessName()}`);
   return lines.join('\n');
 }
