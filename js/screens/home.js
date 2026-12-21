@@ -1,8 +1,8 @@
 // الرئيسية
-import { S, invoicesIn, salesTotal, totalDebt, stockOf, activeItems, totalStockKg, recurringDue, cycleLabel, lowStockItems, minStockOf, oldestUnpaidDays, customerDebt } from '../state.js?v=1797887657';
-import { esc, EGP, fmtDate, fmtTime, num, todayKey, monthStart, dayKey } from '../util.js?v=1797887657';
-import { showInvoice } from '../ui.js?v=1797887657';
-import { icon } from '../icons.js?v=1797887657';
+import { S, invoicesIn, salesTotal, totalDebt, stockOf, activeItems, totalStockKg, recurringDue, cycleLabel, lowStockItems, minStockOf, oldestUnpaidDays, customerDebt } from '../state.js?v=1797887865';
+import { esc, EGP, fmtDate, fmtTime, num, todayKey, monthStart, dayKey } from '../util.js?v=1797887865';
+import { showInvoice } from '../ui.js?v=1797887865';
+import { icon } from '../icons.js?v=1797887865';
 
 export function render(el) {
   const today = new Date();

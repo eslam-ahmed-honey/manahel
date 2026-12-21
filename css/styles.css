@@ -173,6 +173,9 @@ textarea.input{min-height:80px;resize:vertical}
   border-radius:var(--r-lg);padding:12px 14px;box-shadow:var(--shadow);backdrop-filter:blur(8px)}
 .total-bar .sum{display:flex;align-items:center;justify-content:space-between;font-size:15px;color:var(--ink-2);margin-bottom:8px}
 .total-bar .sum b{font-size:25px;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.total-bar .row{flex-wrap:nowrap}
+.total-bar .row .btn{white-space:nowrap;padding-left:10px;padding-right:10px}
+.total-bar .row .btn-ghost{font-size:14px;flex:0 0 auto!important}
 
 /* ===== nav ===== */
 .bottomnav{position:fixed;bottom:0;right:0;left:0;z-index:40;display:grid;grid-template-columns:repeat(5,1fr);
