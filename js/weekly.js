@@ -1,8 +1,8 @@
 // التقرير الأسبوعي: حسابات، نص واتساب، وطباعة PDF
-import { S, invoicesIn, salesTotal, expensesIn, expensesTotal, lowStockItems, stockOf, totalDebt, customerDebt, cogsFor } from './state.js?v=1797888111';
-import { add } from './db.js?v=1797888111';
-import { esc, EGP, num, fmtDate, dayKey, toast, modal } from './util.js?v=1797888111';
-import { icon } from './icons.js?v=1797888111';
+import { S, invoicesIn, salesTotal, expensesIn, expensesTotal, lowStockItems, stockOf, totalDebt, customerDebt, cogsFor } from './state.js?v=1797888338';
+import { add } from './db.js?v=1797888338';
+import { esc, EGP, num, fmtDate, dayKey, toast, modal } from './util.js?v=1797888338';
+import { icon } from './icons.js?v=1797888338';
 
 /* الأسبوع يبدأ السبت وينتهي الجمعة (عرف السوق في مصر) */
 export function weekRange(d = new Date()) {
@@ -59,22 +59,32 @@ export function buildWeeklyReport(d = new Date()) {
   };
 }
 
-/* يتأكد إن تقرير الأسبوع الحالي موجود — ويتولّد مرة واحدة بس كل أسبوع */
+/* يتولّد تلقائي كل أسبوع: بيسجّل تقرير الأسبوع الحالي، وبيثبّت أرقام الأسبوع اللي فات النهائية */
 export async function ensureWeeklyReport() {
-  const rep = buildWeeklyReport();
+  const now = new Date();
+  const rep = buildWeeklyReport(now);
   const exists = (S.weeklyReports || []).some((r) => r.id === rep.weekKey);
-  if (exists) return rep;
   try {
-    await add('weeklyReports', Object.assign({}, rep, { id: rep.weekKey, createdAt: new Date().toISOString() }));
+    if (!exists) {
+      await add('weeklyReports', Object.assign({}, rep, { id: rep.weekKey, createdAt: new Date().toISOString() }));
+    }
+    // الأسبوع اللي فات: نحدّث أرقامه النهائية بعد ما خلص
+    const prevDate = new Date(now.getTime() - 7 * 86400000);
+    const prev = buildWeeklyReport(prevDate);
+    const prevDoc = (S.weeklyReports || []).find((r) => r.id === prev.weekKey);
+    if (prevDoc) {
+      const changed = prevDoc.sales !== prev.sales || prevDoc.expenses !== prev.expenses || prevDoc.profit !== prev.profit;
+      if (changed) await add('weeklyReports', Object.assign({}, prev, { id: prev.weekKey, createdAt: prevDoc.createdAt || new Date().toISOString() }));
+    }
   } catch (e) {
     console.error(e);
   }
   return rep;
 }
 
+/* الأرقام المعروضة دايمًا محدثة لحظيًا — المحفوظ في القاعدة هو أرشيف الأسابيع */
 export function currentWeeklyReport() {
-  const key = weekKeyOf();
-  return (S.weeklyReports || []).find((r) => r.id === key) || buildWeeklyReport();
+  return buildWeeklyReport();
 }
 
 const rangeLabel = (rep) => {
