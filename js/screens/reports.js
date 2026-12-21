@@ -1,6 +1,6 @@
 // التقارير
-import { S, invoicesIn, salesTotal, cogsTotal, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg } from '../state.js?v=1797885060';
-import { esc, EGP, num, fmtDate, dayKey, monthStart, toDate } from '../util.js?v=1797885060';
+import { S, invoicesIn, salesTotal, cogsTotal, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg } from '../state.js?v=1797885450';
+import { esc, EGP, num, fmtDate, dayKey, monthStart, toDate } from '../util.js?v=1797885450';
 
 let period = 'month';
 
@@ -67,7 +67,7 @@ export function render(el) {
       <div class="cart-line"><span class="nm">إجمالي المبيعات</span><span class="end">${EGP(sales)}</span></div>
       <div class="cart-line"><span class="nm">تكلفة البضاعة المباعة</span><span class="end">${EGP(cogs)}</span></div>
       <div class="cart-line"><span class="nm">مجمل الربح</span><span class="end" style="color:#1F7A4D">${EGP(gross)}</span></div>
-      <div class="cart-line"><span class="nm">المصاريف</span><span class="end" style="color:#C0392B">−${EGP(exp)}</span></div>
+      <div class="cart-line"><span class="nm">المصاريف</span><span class="end" style="color:#C0392B">${exp > 0 ? '−' : ''}${EGP(exp)}</span></div>
       <div class="cart-line" style="border-top:2px solid var(--line)"><span class="nm" style="font-size:17px"><b>صافي الربح</b></span><span class="end" style="font-size:20px;color:${net >= 0 ? '#1F7A4D' : '#C0392B'}">${EGP(net)}</span></div>
     </div>
 

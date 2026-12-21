@@ -1,6 +1,6 @@
 // حالة التطبيق والحسابات المشتقة
-import { watch, add, update, isCloud, dbState } from './db.js?v=1797885060';
-import { num, dayKey, toDate, todayKey, uid } from './util.js?v=1797885060';
+import { watch, add, update, isCloud, dbState } from './db.js?v=1797885450';
+import { num, dayKey, toDate, todayKey, uid } from './util.js?v=1797885450';
 
 export const S = {
   items: [], warehouses: [], movements: [], invoices: [], customers: [],
@@ -33,13 +33,27 @@ export function startState(cb) {
 }
 
 /* ---------- بيانات البداية ---------- */
-const TYPES = ['برسيم', 'موالح', 'حبة البركة', 'بالمكسرات'];
+// أسعار إسلام الحقيقية (قطاعي). الجملة: برسيم 150 للكيلو، والباقي لسه محتاج تأكيد
+const SEED = [
+  { t: 'برسيم', w: 1, whole: 150, retail: 200, cost: 95 },
+  { t: 'برسيم', w: 0.5, whole: 80, retail: 100, cost: 48 },
+  { t: 'موالح', w: 1, whole: 300, retail: 300, cost: 0 },
+  { t: 'موالح', w: 0.5, whole: 150, retail: 150, cost: 0 },
+  { t: 'حبة البركة', w: 1, whole: 250, retail: 250, cost: 0 },
+  { t: 'حبة البركة', w: 0.5, whole: 125, retail: 125, cost: 0 },
+  { t: 'بالمكسرات', w: 1, whole: 250, retail: 250, cost: 0 },
+  { t: 'بالمكسرات', w: 0.5, whole: 125, retail: 125, cost: 0 },
+];
 export async function ensureSeed() {
   if (!S.settings || S.settings.seeded) return;
   if (S.items.length === 0) {
-    for (const t of TYPES) {
-      await add('items', { name: 'عسل ' + t + ' — كيلو', type: t, weightKg: 1, unitLabel: 'كيلو', wholesalePrice: 150, retailPrice: 200, costPrice: 95, active: true });
-      await add('items', { name: 'عسل ' + t + ' — نص كيلو', type: t, weightKg: 0.5, unitLabel: 'نص كيلو', wholesalePrice: 80, retailPrice: 110, costPrice: 48, active: true });
+    for (const it of SEED) {
+      const isKilo = it.w === 1;
+      await add('items', {
+        name: 'عسل ' + it.t + ' — ' + (isKilo ? 'كيلو' : 'نص كيلو'),
+        type: it.t, weightKg: it.w, unitLabel: isKilo ? 'كيلو' : 'نص كيلو',
+        wholesalePrice: it.whole, retailPrice: it.retail, costPrice: it.cost, active: true,
+      });
     }
   }
   if (S.warehouses.length === 0) {

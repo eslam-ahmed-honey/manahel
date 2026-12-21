@@ -1,7 +1,7 @@
 // المخزن
-import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, itemById } from '../state.js?v=1797885060';
-import { add } from '../db.js?v=1797885060';
-import { esc, EGP, num, toast, modal, fmtDate, fmtTime, uid, dayKey } from '../util.js?v=1797885060';
+import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, itemById } from '../state.js?v=1797885450';
+import { add } from '../db.js?v=1797885450';
+import { esc, EGP, num, toast, modal, fmtDate, fmtTime, uid, dayKey } from '../util.js?v=1797885450';
 
 const IN_REASONS = { production: 'إنتاج', purchase: 'شراء', sale_return: 'مرتجع بيع', adjust_in: 'تسوية زيادة' };
 const OUT_REASONS = { damage: 'تالف', gift: 'هدية', personal: 'استهلاك شخصي', adjust_out: 'تسوية نقص', sample: 'عينة' };
@@ -23,7 +23,7 @@ export function render(el) {
       ${whs.map((w) => `<button data-wh="${w.id}" class="${w.id === whId ? 'on' : ''}">${esc(w.name)}</button>`).join('')}
     </div>` : ''}
 
-    <div class="grid3" style="margin-bottom:12px">
+    <div class="grid3 stock-actions" style="margin-bottom:12px">
       <button class="btn btn-ok" id="btnIn">⬇️ دخول</button>
       <button class="btn btn-danger" id="btnOut">⬆️ خروج</button>
       <button class="btn btn-ghost" id="btnMove">🔁 تحويل</button>

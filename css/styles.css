@@ -82,6 +82,8 @@ textarea.input{min-height:80px;resize:vertical}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 @media(max-width:420px){.grid3{grid-template-columns:1fr 1fr}}
+.stock-actions{grid-template-columns:repeat(3,1fr) !important}
+.stock-actions .btn{font-size:15px;padding:0 6px;min-height:50px;gap:4px}
 
 /* segmented */
 .seg{display:flex;background:#F2EADC;border:1px solid var(--line);border-radius:16px;padding:4px;gap:4px}
