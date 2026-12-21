@@ -1,8 +1,8 @@
 // آخر الحركات — كل دخول وخروج بضاعة في مكان واحد
-import { S, itemById } from '../state.js?v=1797891785';
-import { esc, num, fmtDateShort, fmtTime, toDate } from '../util.js?v=1797891785';
-import { icon } from '../icons.js?v=1797891785';
-import { reasonLabel } from './stock.js?v=1797891785';
+import { S, itemById } from '../state.js?v=1797891925';
+import { esc, num, fmtDateShort, fmtTime, toDate } from '../util.js?v=1797891925';
+import { icon } from '../icons.js?v=1797891925';
+import { reasonLabel } from './stock.js?v=1797891925';
 
 let filter = 'all';
 let fromDate = '';
@@ -10,6 +10,7 @@ let untilDate = '';
 
 const typeLabel = (m) => {
   if (m.dir === 'in') {
+    if (m.reason === 'sale_cancel') return 'إلغاء بيعة';
     if (m.reason === 'production') return 'إنتاج';
     if (m.reason === 'purchase') return 'شراء بضاعة';
     if (m.reason === 'sale_return') return 'مرتجع بيع';
