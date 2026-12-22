@@ -1,6 +1,6 @@
 // تصدير إكسيل (.xlsx) — ملفات حقيقية، عربي RTL، أرقام كأرقام
-import { S, stockOf, activeItems, costPerUnitOf, mainWarehouse } from './state.js?v=1797955138';
-import { num } from './util.js?v=1797955138';
+import { S, stockOf, activeItems, costPerUnitOf, mainWarehouse } from './state.js?v=1797955216';
+import { num } from './util.js?v=1797955216';
 
 let loading = null;
 
@@ -35,6 +35,19 @@ export async function saveXlsx(filename, sheets) {
   for (const s of sheets) {
     const ws = X.utils.aoa_to_sheet(s.rows);
     if (s.cols) ws['!cols'] = s.cols.map((w) => ({ wch: w }));
+    const applyFmt = (cols, z) => {
+      if (!cols || !ws['!ref']) return;
+      const range = X.utils.decode_range(ws['!ref']);
+      for (const c of cols) {
+        for (let r = range.s.r; r <= range.e.r; r++) {
+          const cell = ws[X.utils.encode_cell({ r, c })];
+          if (cell && (cell.t === 'n' || cell.t === 'd')) cell.z = z;
+        }
+      }
+    };
+    applyFmt(s.dateCols, 'dd/mm/yyyy');
+    applyFmt(s.moneyCols, '#,##0.00');
+    applyFmt(s.qtyCols, '#,##0.###');
     X.utils.book_append_sheet(wb, ws, s.name);
   }
   wb.Workbook = { Views: [{ RTL: true }] };
@@ -71,7 +84,7 @@ export function exportMonthReport(d) {
   rows.push([], ['أعلى ٥ أصناف مبيعًا'], ['#', 'الصنف', 'الكمية', 'القيمة']);
   (d.top || []).forEach((t, i) => rows.push([i + 1, t.name + (t.unit ? ' — ' + t.unit : ''), qty(t.qty), money(t.total)]));
   const monthStamp = (() => { const x = d.from; return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0'); })();
-  return saveXlsx('تقرير-شهر-' + monthStamp + '.xlsx', [{ name: 'تقرير الشهر', rows, cols: [22, 26, 14, 14] }]);
+  return saveXlsx('تقرير-شهر-' + monthStamp + '.xlsx', [{ name: 'تقرير الشهر', rows, cols: [22, 26, 14, 14], moneyCols: [1] }]);
 }
 
 /* ---------- الفواتير ---------- */
@@ -97,7 +110,7 @@ export function exportInvoices() {
   rows.push(['', '', '', '', '', '', '', 'الإجمالي', money(total), '']);
   if (canceled) rows.push(['', '', '', '', '', '', '', 'فواتير ملغية مش محسوبة', canceled, '']);
   return saveXlsx('الفواتير-' + dateStamp() + '.xlsx', [{
-    name: 'الفواتير', rows, cols: [12, 15, 20, 8, 24, 9, 9, 11, 12, 9],
+    name: 'الفواتير', rows, cols: [12, 15, 20, 8, 24, 9, 9, 11, 12, 9], dateCols: [0], qtyCols: [5], moneyCols: [7, 8],
   }]);
 }
 
@@ -120,7 +133,7 @@ export function exportStock() {
   rows.push([]);
   rows.push(['', '', '', '', '', '', 'إجمالي قيمة المخزون', money(total)]);
   return saveXlsx('جرد-المخزن-' + dateStamp() + '.xlsx', [{
-    name: 'جرد المخزن', rows, cols: [26, 10, 10, 12, 12, 11, 15, 30],
+    name: 'جرد المخزن', rows, cols: [26, 10, 10, 12, 12, 11, 15, 30], qtyCols: [2], moneyCols: [3, 4, 5, 6],
   }]);
 }
 
@@ -139,6 +152,6 @@ export function exportOrders() {
   rows.push([]);
   rows.push(['', 'مفتوحة', open, 'متسلمة', done]);
   return saveXlsx('الطلبيات-' + dateStamp() + '.xlsx', [{
-    name: 'الطلبيات', rows, cols: [12, 20, 46, 12, 10],
+    name: 'الطلبيات', rows, cols: [12, 20, 46, 12, 10], dateCols: [0], moneyCols: [3],
   }]);
 }
