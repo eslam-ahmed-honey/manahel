@@ -1,10 +1,10 @@
 // التقارير
-import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg } from '../state.js?v=1797949520';
-import { esc, EGP, num, qtyTxt, fmtDate, dayKey, monthStart, toDate } from '../util.js?v=1797949520';
-import { icon } from '../icons.js?v=1797949520';
-import { printReport } from '../ui.js?v=1797949520';
-import { sendWhatsApp } from '../messages.js?v=1797949520';
-import { showWeekly, currentWeeklyReport, buildWeeklyReport, weekKeyOf } from '../weekly.js?v=1797949520';
+import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg } from '../state.js?v=1797949609';
+import { esc, EGP, num, qtyTxt, fmtDate, dayKey, monthStart, toDate } from '../util.js?v=1797949609';
+import { icon } from '../icons.js?v=1797949609';
+import { printReport } from '../ui.js?v=1797949609';
+import { sendWhatsApp } from '../messages.js?v=1797949609';
+import { showWeekly, currentWeeklyReport, buildWeeklyReport, weekKeyOf } from '../weekly.js?v=1797949609';
 
 let period = 'month';
 let repMonth = monthStart(new Date());
@@ -116,7 +116,7 @@ export function render(el) {
           <button class="btn btn-ghost btn-sm" id="repNext" aria-label="الشهر اللي جاي" style="min-width:44px">›</button>
         </span>
       </div>
-      <div class="s" id="repLine" style="margin:8px 0 10px;color:var(--muted);font-size:12.5px">${EGP(rd.sales)} مبيعات • صافي ${EGP(rd.net)} • ${rd.count} فاتورة</div>
+      <div class="s" id="repLine" style="margin:8px 0 10px;color:var(--muted);font-size:12.5px">${EGP(rd.sales)} مبيعات • صافي ${EGP(rd.net)} • ${rd.count === 1 ? 'فاتورة واحدة' : rd.count === 2 ? 'فاتورتين' : rd.count <= 10 ? rd.count + ' فواتير' : rd.count + ' فاتورة'}</div>
       <div class="row" style="gap:8px">
         <button class="btn btn-primary" id="repPdf" style="flex:2">${icon('print', 'ic-sm')} تقرير PDF</button>
         <button class="btn btn-ok" id="repWa" style="flex:1">${icon('chat', 'ic-sm')} واتساب</button>

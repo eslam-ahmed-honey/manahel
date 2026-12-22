@@ -325,6 +325,7 @@ input,select,textarea{max-width:100%;box-sizing:border-box}
 .report-paper table{width:100%;border-collapse:collapse;margin-top:4px}
 .report-paper th,.report-paper td{border:1px solid #999;padding:6px 8px;text-align:right;font-size:12px}
 .report-paper th{background:#f4efe6}
+.report-paper .rp-note{font-size:11px;color:#8A5A08;background:#FDF6E7;border:1px solid #E8D3A8;border-radius:6px;padding:5px 8px;margin:0 0 8px}
 .report-paper .rp-foot{margin-top:16px;text-align:center;font-size:11px;color:#444;border-top:1px dashed #999;padding-top:8px}
 
 @media (prefers-reduced-motion: reduce){

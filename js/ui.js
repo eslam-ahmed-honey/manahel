@@ -1,9 +1,9 @@
 // عناصر مشتركة: القائمة، الفاتورة، الطباعة، واتساب
-import { S, itemById, customerById, stockOf, invoicePaid, invoiceRemaining, allocationsOf, allocatedTo } from './state.js?v=1797949520';
-import { esc, EGP, fmtDate, fmtTime, num, qtyTxt, modal, toast, confirmBox, vibrate } from './util.js?v=1797949520';
-import { remove, update, add } from './db.js?v=1797949520';
-import { icon } from './icons.js?v=1797949520';
-import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1797949520';
+import { S, itemById, customerById, stockOf, invoicePaid, invoiceRemaining, allocationsOf, allocatedTo } from './state.js?v=1797949609';
+import { esc, EGP, fmtDate, fmtTime, num, qtyTxt, modal, toast, confirmBox, vibrate } from './util.js?v=1797949609';
+import { remove, update, add } from './db.js?v=1797949609';
+import { icon } from './icons.js?v=1797949609';
+import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1797949609';
 
 export function showMoreMenu() {
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -131,12 +131,13 @@ export function reportPaper(d) {
     </div>
     <div class="rp-kpis">
       ${kpi('المبيعات', EGP(d.sales))}
-      ${kpi('تكلفة البضاعة', EGP(d.cogs))}
+      ${kpi('تكلفة البضاعة' + (d.estimated ? ' *' : ''), EGP(d.cogs))}
       ${kpi('المصاريف', EGP(d.exp))}
       ${kpi('صافي الربح', EGP(d.net), 'big')}
       ${kpi('هامش الربح', d.margin === null ? '—' : d.margin + '%')}
       ${kpi('عدد الفواتير', String(d.count))}
     </div>
+    ${d.estimated ? '<div class="rp-note">* تكلفة البضاعة تقديرية — فيه أصناف مش مسجل لها سعر تكلفة، فالربح أعلى من الحقيقي بمقدارها.</div>' : ''}
     <div class="ip-box">
       <div><span>كاش</span><b>${EGP(d.cash)}</b></div>
       <div><span>آجل</span><b>${EGP(d.credit)}</b></div>
