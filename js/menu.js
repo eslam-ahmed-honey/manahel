@@ -1,6 +1,5 @@
 // عناصر «المزيد» — بتستخدمها القايمة الجانبية (ديسكتوب) والمودال (موبايل)
 export const MORE_ITEMS = [
-  { r: 'production', ic: 'arrowIn', t: 'إنتاج / عصرة', s: 'العصرة تدخل المخزن لوحدها' },
   { r: 'consignments', ic: 'transfer', t: 'بضاعة أمانة', s: 'بضاعة عند المحلات' },
   { r: 'purchases', ic: 'arrowIn', t: 'المشتريات', s: 'فواتير الشراء من الموردين' },
   { r: 'suppliers', ic: 'user', t: 'الموردين', s: 'اللي بتشتري منهم' },
@@ -18,5 +17,6 @@ export const MORE_ITEMS = [
   { r: 'hives', ic: 'box', t: 'الخلايا', s: 'تغذية وعلاج' },
   { r: 'count', ic: 'box', t: 'جرد', s: 'عدّ وتسوية' },
   { r: 'backup', ic: 'download', t: 'نسخة احتياطية', s: 'حفظ واسترجاع' },
+  { r: 'production', ic: 'arrowIn', t: 'موسم العصرة', s: 'تسجيل إنتاج المناحل — مايو ويونيو' },
   { r: 'settings', ic: 'settings', t: 'الإعدادات', s: 'أصناف ومخازن' },
 ];

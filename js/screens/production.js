@@ -1,8 +1,8 @@
 // الإنتاج / العصرة — العسل الداخل من المناحل، بيدخل المخزن لوحده
-import { S, activeWarehouses, mainWarehouse, honeyTypes, itemForHoneyType, productionsIn, productionKg, warehouseEconomy, seasonAt, seasonById } from '../state.js?v=1797969145';
-import { add, update } from '../db.js?v=1797969145';
-import { esc, EGP, num, qtyTxt, toast, todayKey, fmtDate, fmtDateShort, modal, confirmBox, uid, monthStart, toDate, seasonLabel } from '../util.js?v=1797969145';
-import { icon } from '../icons.js?v=1797969145';
+import { S, activeWarehouses, mainWarehouse, honeyTypes, itemForHoneyType, productionsIn, productionKg, warehouseEconomy, seasonAt, seasonById } from '../state.js?v=1797969861';
+import { add, update } from '../db.js?v=1797969861';
+import { esc, EGP, num, qtyTxt, toast, todayKey, fmtDate, fmtDateShort, modal, confirmBox, uid, monthStart, toDate, seasonLabel } from '../util.js?v=1797969861';
+import { icon } from '../icons.js?v=1797969861';
 
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const r3 = (n) => Math.round((Number(n) || 0) * 1000) / 1000;
@@ -30,7 +30,7 @@ export function render(el) {
     <div class="hub-hero" style="margin-bottom:12px">
       <div class="hub-hero-t">${icon('box', 'ic-sm')} إنتاج ${esc(season ? seasonLabel(season.name) : 'الشهر')}</div>
       <div class="hub-hero-s" style="font-size:26px;font-weight:900">${qtyTxt(seasonKg)} كيلو</div>
-      <div class="hub-hero-s">كل عصرة بتتحفظ بتدخل المخزن لوحدها</div>
+      <div class="hub-hero-s">موسم العصرة (مايو ويونيو) — كل عصرة بتدخل المخزن لوحدها</div>
     </div>
 
     <div class="card" style="padding:14px;margin-bottom:12px">

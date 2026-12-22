@@ -1,18 +1,32 @@
 // الموردين — اللي بنشتري منهم، ورصيد كل واحد
-import { S, supplierById, supplierDebt, totalSupplierDebt, supplierPurchases, supplierPaymentsOf, purchaseRemaining, activeWarehouses, mainWarehouse } from '../state.js?v=1797969145';
-import { add, update } from '../db.js?v=1797969145';
-import { esc, EGP, num, toast, modal, fmtDate, fmtTime, confirmBox, dayKey } from '../util.js?v=1797969145';
-import { icon } from '../icons.js?v=1797969145';
-import { whatsappPreview, money, businessName, dateTimeText } from '../messages.js?v=1797969145';
-import { showPurchase, startPurchase } from './purchases.js?v=1797969145';
+import { S, supplierById, supplierDebt, totalSupplierDebt, supplierPurchases, supplierPaymentsOf, purchaseRemaining, activeWarehouses, mainWarehouse } from '../state.js?v=1797969861';
+import { add, update } from '../db.js?v=1797969861';
+import { esc, EGP, num, toast, modal, fmtDate, fmtTime, confirmBox, dayKey } from '../util.js?v=1797969861';
+import { icon } from '../icons.js?v=1797969861';
+import { whatsappPreview, money, businessName, dateTimeText } from '../messages.js?v=1797969861';
+import { showPurchase, startPurchase } from './purchases.js?v=1797969861';
+
+export const SUP_TYPES = [
+  { id: 'beekeeper', label: 'نحّال' },
+  { id: 'trader', label: 'تاجر عسل' },
+  { id: 'supplies', label: 'محل مستلزمات' },
+  { id: 'other', label: 'تاني' },
+];
+export const supTypeLabel = (id) => (SUP_TYPES.find((t) => t.id === id) || {}).label || '';
+let supFilter = 'all';
 
 export function render(el) {
-  const sups = (S.suppliers || []).slice().sort((a, b) => supplierDebt(b.id) - supplierDebt(a.id));
+  const all = (S.suppliers || []).slice().sort((a, b) => supplierDebt(b.id) - supplierDebt(a.id));
+  const sups = supFilter === 'all' ? all : all.filter((s) => (s.type || 'other') === supFilter);
   const total = totalSupplierDebt();
   el.innerHTML = `
     <div class="stats" style="margin-bottom:12px">
       <div class="stat danger"><div class="k">عليك للموردين</div><div class="v">${EGP(total)}</div></div>
-      <div class="stat"><div class="k">عدد الموردين</div><div class="v">${sups.length}</div></div>
+      <div class="stat"><div class="k">عدد الموردين</div><div class="v">${all.length}</div></div>
+    </div>
+    <div class="seg" id="supSeg" style="margin-bottom:12px">
+      <button data-f="all" class="${supFilter === 'all' ? 'on' : ''}">الكل</button>
+      ${SUP_TYPES.map((t) => `<button data-f="${t.id}" class="${supFilter === t.id ? 'on' : ''}">${t.label}</button>`).join('')}
     </div>
     <div class="row" style="gap:8px;margin-bottom:12px">
       <button class="btn btn-primary" id="addSup" style="flex:1">+ مورد جديد</button>
@@ -26,7 +40,7 @@ export function render(el) {
           <span class="ico-box">${icon('user')}</span>
           <span class="grow">
             <span class="t">${esc(s.name)}</span>
-            <span class="s">${s.phone ? esc(s.phone) + ' • ' : ''}${cnt === 0 ? 'مفيش مشتريات' : cnt === 1 ? 'فاتورة شراء واحدة' : cnt + ' فواتير شراء'}${d < 0 ? ' • ليه عندك ' + EGP(Math.abs(d)) : ''}</span>
+            <span class="s">${supTypeLabel(s.type) ? supTypeLabel(s.type) + ' • ' : ''}${s.phone ? esc(s.phone) + ' • ' : ''}${cnt === 0 ? 'مفيش مشتريات' : cnt === 1 ? 'فاتورة شراء واحدة' : cnt + ' فواتير شراء'}${d < 0 ? ' • ليه عندك ' + EGP(Math.abs(d)) : ''}</span>
           </span>
           <span class="end" style="color:${d > 0 ? '#C0392B' : d < 0 ? '#1F7A4D' : 'var(--muted)'}">${d > 0 ? EGP(d) : d < 0 ? '−' + EGP(Math.abs(d)) : '0 ج'}</span>
         </div>`;
@@ -35,6 +49,9 @@ export function render(el) {
     ${sups.length === 0 ? '<div class="empty">مفيش موردين لسه — ضيف مورد أو سجل فاتورة شراء</div>' : ''}
     <div style="height:20px"></div>
   `;
+  el.querySelectorAll('#supSeg button').forEach((b) => {
+    b.onclick = () => { supFilter = b.dataset.f; render(el); };
+  });
   el.querySelector('#addSup').onclick = () => supplierModal(() => render(el));
   el.querySelector('#newPur').onclick = () => { location.hash = '#/purchases/new'; };
   el.querySelectorAll('[data-sid]').forEach((row) => {
@@ -49,6 +66,11 @@ export function supplierModal(after, existing) {
     body: `
       <label class="field"><span>الاسم</span><input class="input" id="sName" value="${esc(s.name || '')}" placeholder="اسم المورد" /></label>
       <label class="field"><span>التليفون (اختياري)</span><input class="input" id="sPhone" inputmode="tel" value="${esc(s.phone || '')}" placeholder="01…" /></label>
+      <label class="field"><span>نوع المورد</span>
+        <select class="input" id="sType">
+          ${SUP_TYPES.map((t) => `<option value="${t.id}" ${(s.type || 'trader') === t.id ? 'selected' : ''}>${t.label}</option>`).join('')}
+        </select>
+      </label>
       <label class="field"><span>رصيد افتتاحي (عليه كام)</span><input class="input" id="sOpen" inputmode="decimal" value="${s.openingBalance ? s.openingBalance : ''}" placeholder="0" /></label>
       <label class="field"><span>ملاحظات</span><input class="input" id="sNote" value="${esc(s.note || '')}" placeholder="اختياري" /></label>`,
     actions: [
@@ -61,6 +83,7 @@ export function supplierModal(after, existing) {
             name,
             phone: m.el.querySelector('#sPhone').value.trim(),
             openingBalance: num(m.el.querySelector('#sOpen').value),
+            type: m.el.querySelector('#sType').value,
             note: m.el.querySelector('#sNote').value.trim(),
             active: true,
           };
@@ -123,7 +146,7 @@ export function supplierPage(sid, after) {
         <div class="stat ${debt > 0 ? 'danger' : 'ok'}"><div class="k">${debt < 0 ? 'ليه عندك' : 'الباقي عليه'}</div><div class="v">${EGP(Math.abs(debt))}</div></div>
         <div class="stat"><div class="k">فواتير الشراء</div><div class="v">${purs.length}</div></div>
       </div>
-      ${s.phone ? `<div class="s" style="color:var(--muted);margin:-4px 0 8px">${esc(s.phone)}${s.note ? ' • ' + esc(s.note) : ''}</div>` : (s.note ? `<div class="s" style="color:var(--muted);margin:-4px 0 8px">${esc(s.note)}</div>` : '')}
+      <div class="s" style="color:var(--muted);margin:-4px 0 8px">${[supTypeLabel(s.type), s.phone, s.note].filter(Boolean).map((x) => esc(x)).join(' • ')}</div>
       <div class="row" style="gap:8px;margin-bottom:8px">
         <button class="btn btn-ok btn-sm" id="payBtn" style="flex:1">${icon('money', 'ic-sm')} دفعة للمورد</button>
         <button class="btn btn-ghost btn-sm" id="purBtn" style="flex:1">${icon('arrowIn', 'ic-sm')} فاتورة شراء</button>

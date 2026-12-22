@@ -1,9 +1,9 @@
 // الأرباح: صافي الربح وتفصيل بالأصناف والفواتير والشهور
-import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, costPerUnitOf, itemById, realCostByType } from '../state.js?v=1797969145';
-import { add } from '../db.js?v=1797969145';
-import { esc, EGP, num, qtyTxt, fmtDate, dayKey, monthStart, toDate, modal, toast } from '../util.js?v=1797969145';
-import { icon } from '../icons.js?v=1797969145';
-import { showInvoice } from '../ui.js?v=1797969145';
+import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, costPerUnitOf, itemById, realCostByType } from '../state.js?v=1797969861';
+import { add } from '../db.js?v=1797969861';
+import { esc, EGP, num, qtyTxt, fmtDate, dayKey, monthStart, toDate, modal, toast } from '../util.js?v=1797969861';
+import { icon } from '../icons.js?v=1797969861';
+import { showInvoice } from '../ui.js?v=1797969861';
 
 let period = 'month';
 let monthOffset = 0; // 0 = الشهر ده، 1 = الشهر اللي فات …
@@ -137,8 +137,9 @@ export function render(el) {
       <div class="list-row">
         <span class="grow">
           <span class="t">${esc(r.name)}</span>
-          <span class="s">${qtyTxt(r.qty)} ${esc(r.unit || '')} • مبيعات ${EGP(r.sales)} • تكلفة ${EGP(r.cost)}${r.est ? ' • تقديري' : ''}</span>
-          ${r.salePerKg !== null ? `<span class="s" style="font-size:12px">بيع الكيلو ${EGP(r.salePerKg)}${r.buyPerKg !== null ? ' • سعر شراء الكيلو ' + EGP(r.buyPerKg) : ''}${r.realPerKg !== null ? ' • التكلفة الحقيقية ' + EGP(r.realPerKg) + ' • ربح الكيلو ' + EGP(r.profitPerKg) : ' • التكلفة الحقيقية لسه (سجّل الإنتاج والمصاريف)'}</span>` : ''}
+          <span class="s">${qtyTxt(r.qty)} ${esc(r.unit || '')} • مبيعات ${EGP(r.sales)} • ${r.est ? 'التكلفة غير معروفة' : 'تكلفة الشراء ' + EGP(r.cost)}</span>
+          ${r.salePerKg !== null ? `<span class="s" style="font-size:12px">الكيلو: بيع ${EGP(r.salePerKg)}${r.buyPerKg !== null ? ' • شراء (متوسط) ' + EGP(r.buyPerKg) + ' • ربح ' + EGP(r.salePerKg - r.buyPerKg) : ' • التكلفة غير معروفة (مفيش فاتورة شراء للصنف ده)'}</span>` : ''}
+          ${r.realPerKg !== null ? `<span class="s" style="font-size:11.5px;color:var(--muted)">حساب الموسم (منفصل): تكلفة الكيلو من الإنتاج ${EGP(r.realPerKg)}</span>` : ''}
         </span>
         <span class="end" style="color:${r.profit >= 0 ? '#1F7A4D' : '#C0392B'};font-weight:800" lang="en">${EGP(r.profit)}</span>
       </div>`).join('')}</div>` : '<div class="empty">مفيش مبيعات في الفترة دي</div>'}

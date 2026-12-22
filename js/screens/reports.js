@@ -1,11 +1,11 @@
 // التقارير — شاشات جوه شاشة «التقارير»
-import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg, hiveExpensesIn, hiveExpensesTotal, seasonsOverlapping, seasonReport, agedDebt, returnsIn, returnsTotal, realCostOfSeason, realCostByType, seasonAt, productionKg, productionsIn } from '../state.js?v=1797969145';
-import { esc, EGP, num, qtyTxt, fmtDate, dayKey, monthStart, toDate, toast, seasonLabel } from '../util.js?v=1797969145';
-import { icon } from '../icons.js?v=1797969145';
-import { printReport } from '../ui.js?v=1797969145';
-import { sendWhatsApp } from '../messages.js?v=1797969145';
-import { exportMonthReport, exportInvoices, exportStock, exportOrders } from '../excel.js?v=1797969145';
-import { showWeekly, currentWeeklyReport, buildWeeklyReport, weekKeyOf } from '../weekly.js?v=1797969145';
+import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg, hiveExpensesIn, hiveExpensesTotal, seasonsOverlapping, seasonReport, agedDebt, returnsIn, returnsTotal, realCostOfSeason, realCostByType, seasonAt, productionKg, productionsIn } from '../state.js?v=1797969861';
+import { esc, EGP, num, qtyTxt, fmtDate, dayKey, monthStart, toDate, toast, seasonLabel } from '../util.js?v=1797969861';
+import { icon } from '../icons.js?v=1797969861';
+import { printReport } from '../ui.js?v=1797969861';
+import { sendWhatsApp } from '../messages.js?v=1797969861';
+import { exportMonthReport, exportInvoices, exportStock, exportOrders } from '../excel.js?v=1797969861';
+import { showWeekly, currentWeeklyReport, buildWeeklyReport, weekKeyOf } from '../weekly.js?v=1797969861';
 
 let period = 'month';
 let repMonth = monthStart(new Date());
@@ -148,15 +148,15 @@ function realCostCard() {
     </div>`).join('');
   return `
     <div class="card" style="margin-top:10px">
-      <div class="sec-title" style="margin:0 0 6px"><h2 style="font-size:15px">التكلفة الحقيقية للكيلو</h2><span class="hint">${esc(seasonLabel(rc.name))}</span></div>
+      <div class="sec-title" style="margin:0 0 6px"><h2 style="font-size:15px">حساب الموسم (منفصل)</h2><span class="hint">${esc(seasonLabel(rc.name))}</span></div>
       <div class="cart-line"><span class="nm">مصاريف الموسم</span><span class="end">${EGP(rc.expenses)}</span></div>
       <div class="cart-line"><span class="nm">مشتريات الموسم</span><span class="end">${EGP(rc.purchases)}</span></div>
       <div class="cart-line"><span class="nm">إجمالي المشترك</span><span class="end">${EGP(rc.total)}</span></div>
       <div class="cart-line"><span class="nm">الإنتاج</span><span class="end">${qtyTxt(rc.kg)} كيلو</span></div>
       <div class="cart-line" style="border-top:2px solid var(--line)"><span class="nm"><b>متوسط تكلفة الكيلو</b></span><span class="end" style="font-size:19px;color:${rc.costPerKg === null ? '#C0392B' : 'var(--honey)'}">${rc.costPerKg === null ? 'لسه' : EGP(rc.costPerKg)}</span></div>
       ${rows ? `<div class="sec-title" style="margin:10px 2px 4px"><h2 style="font-size:14px">نصيب كل نوع عسل</h2></div>${rows}` : ''}
-      <div class="s" style="color:var(--muted);font-size:12px;margin-top:6px">المصاريف المشتركة بتتوزع مرة واحدة بس على الإنتاج حسب الكيلو — فمجموع نصيب الأنواع = إجمالي المشترك. ودي تكلفة إنتاج حقيقية، مختلفة عن «سعر شراء الكيلو» اللي جاي من المشتريات (بيظهر في شاشة الأرباح).</div>
-      ${rc.estimated ? '<div class="s" style="color:#8A5A08;background:var(--amber-soft);border-radius:12px;padding:8px 10px;margin-top:6px;font-size:12.5px">تقديري — مفيش إنتاج مسجل في الموسم ده، فمفيش تكلفة للكيلو. سجّل العصرات من «إنتاج / عصرة».</div>' : ''}
+      <div class="s" style="color:var(--muted);font-size:12px;margin-top:6px">ده حساب الموسم بس (مصاريف ومشتريات الموسم ÷ إنتاج الموسم)، ومنفصل تمامًا عن تكلفة الشراء. تكلفة وربح كل صنف في شاشة «الأرباح» بتتحسب من متوسط سعر الشراء في فواتير المشتريات.</div>
+      ${rc.estimated ? '<div class="s" style="color:var(--muted);font-size:12px;margin-top:4px">موسم العصرة بيتسجل في مايو ويونيو — الأرقام دي بتظهر لما تتسجل عصرات الموسم.</div>' : ''}
     </div>`;
 }
 
@@ -219,7 +219,7 @@ function renderMonth(el, head) {
       <div class="cart-line"><span class="nm">المصاريف</span><span class="end" style="color:#C0392B">${exp > 0 ? '−' : ''}${EGP(exp)}</span></div>
       ${d.hiveExp > 0 ? `<div class="cart-line" style="opacity:.9"><span class="nm" style="font-size:14px;color:var(--muted)">منها مصاريف خلايا</span><span class="end" style="font-size:14px;color:var(--muted)">${EGP(d.hiveExp)}</span></div>` : ''}
       ${d.returns > 0 ? `<div class="cart-line"><span class="nm">مرتجعات <span class="badge amber" style="font-size:11px">مش مبيعات</span></span><span class="end" style="color:#C0392B">−${EGP(d.returns)}</span></div>` : ''}
-      ${d.estimated ? `<div class="s" style="color:#8A5A08;background:var(--amber-soft);border-radius:12px;padding:8px 10px;margin:6px 0;font-size:13px">الربح تقديري: تكلفة الكيلو مش مسجلة لـ ${esc(d.missingNames.slice(0, 3).join('، '))}${d.missingNames.length > 3 ? ' وغيرها' : ''}. سجّل التكلفة من الإعدادات → الأصناف.</div>` : ''}
+      ${d.estimated ? `<div class="s" style="color:#8A5A08;background:var(--amber-soft);border-radius:12px;padding:8px 10px;margin:6px 0;font-size:13px">التكلفة غير معروفة لـ ${esc(d.missingNames.slice(0, 3).join('، '))}${d.missingNames.length > 3 ? ' وغيرها' : ''} — مفيش فاتورة شراء مسجلة للصنف، فالربح مش محسوب عليهم. سجّل فاتورة شراء أو سعر التكلفة من الإعدادات → الأصناف.</div>` : ''}
       <div class="cart-line" style="border-top:2px solid var(--line)"><span class="nm" style="font-size:17px"><b>صافي الربح${d.estimated ? ' (تقديري)' : ''}</b></span><span class="end" style="font-size:20px;color:${d.net >= 0 ? '#1F7A4D' : '#C0392B'}">${EGP(d.net)}</span></div>
     </div>
 
