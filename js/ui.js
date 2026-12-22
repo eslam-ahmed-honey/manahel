@@ -1,9 +1,9 @@
 // عناصر مشتركة: القائمة، الفاتورة، الطباعة، واتساب
-import { S, itemById, customerById, stockOf, invoicePaid, invoiceRemaining, allocationsOf } from './state.js?v=1797931791';
-import { esc, EGP, fmtDate, fmtTime, num, qtyTxt, modal, toast, confirmBox, vibrate } from './util.js?v=1797931791';
-import { remove, update, add } from './db.js?v=1797931791';
-import { icon } from './icons.js?v=1797931791';
-import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1797931791';
+import { S, itemById, customerById, stockOf, invoicePaid, invoiceRemaining, allocationsOf, allocatedTo } from './state.js?v=1797931952';
+import { esc, EGP, fmtDate, fmtTime, num, qtyTxt, modal, toast, confirmBox, vibrate } from './util.js?v=1797931952';
+import { remove, update, add } from './db.js?v=1797931952';
+import { icon } from './icons.js?v=1797931952';
+import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1797931952';
 
 export function showMoreMenu() {
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -185,7 +185,12 @@ export function editInvoice(inv) {
     actions: [
       { label: 'إلغاء', cls: 'btn-ghost' },
       {
-        label: 'حفظ التعديل', cls: 'btn-primary', onClick: async () => {
+        label: 'حفظ التعديل', cls: 'btn-primary', onClick: () => { doSave(); return false; }
+      },
+    ],
+  });
+
+  async function doSave() {
           const lines = [];
           const moves = [];
           orig.forEach((l, i) => {
@@ -251,6 +256,7 @@ export function editInvoice(inv) {
               });
             }
             await update('invoices', inv.id, { lines, total: newTotal, paidAmount: paid, editedAt: now });
+            m.close();
             toast('اتعدلت الفاتورة', 'ok');
             if (notes.length) setTimeout(() => toast(notes[0], 'err'), 400);
             return true;
@@ -259,10 +265,7 @@ export function editInvoice(inv) {
             toast('مش قادر أعدّل الفاتورة', 'err');
             return false;
           }
-        }
-      },
-    ],
-  });
+  }
 
   const el = m.el;
   const refresh = () => {
