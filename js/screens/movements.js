@@ -1,9 +1,9 @@
 // آخر الحركات — كل دخول وخروج بضاعة في مكان واحد
-import { S, itemById, stockOf } from '../state.js?v=1797929205';
-import { esc, num, qtyTxt, fmtDateShort, fmtTime, toDate, toast, modal } from '../util.js?v=1797929205';
-import { icon } from '../icons.js?v=1797929205';
-import { update } from '../db.js?v=1797929205';
-import { reasonLabel } from './stock.js?v=1797929205';
+import { S, itemById, stockOf } from '../state.js?v=1797929414';
+import { esc, num, qtyTxt, fmtDateShort, fmtTime, toDate, toast, modal } from '../util.js?v=1797929414';
+import { icon } from '../icons.js?v=1797929414';
+import { update } from '../db.js?v=1797929414';
+import { reasonLabel } from './stock.js?v=1797929414';
 
 let filter = 'all';
 let fromDate = '';

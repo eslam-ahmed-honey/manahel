@@ -1,9 +1,9 @@
 // عناصر مشتركة: القائمة، الفاتورة، الطباعة، واتساب
-import { S, itemById, customerById, stockOf, invoicePaid, invoiceRemaining } from './state.js?v=1797929205';
-import { esc, EGP, fmtDate, fmtTime, num, qtyTxt, modal, toast, confirmBox, vibrate } from './util.js?v=1797929205';
-import { remove, update, add } from './db.js?v=1797929205';
-import { icon } from './icons.js?v=1797929205';
-import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1797929205';
+import { S, itemById, customerById, stockOf, invoicePaid, invoiceRemaining } from './state.js?v=1797929414';
+import { esc, EGP, fmtDate, fmtTime, num, qtyTxt, modal, toast, confirmBox, vibrate } from './util.js?v=1797929414';
+import { remove, update, add } from './db.js?v=1797929414';
+import { icon } from './icons.js?v=1797929414';
+import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1797929414';
 
 export function showMoreMenu() {
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
