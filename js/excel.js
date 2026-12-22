@@ -1,6 +1,6 @@
 // تصدير إكسيل (.xlsx) — ملفات حقيقية، عربي RTL، أرقام كأرقام
-import { S, stockOf, activeItems, costPerUnitOf, mainWarehouse } from './state.js?v=1797958775';
-import { num } from './util.js?v=1797958775';
+import { S, stockOf, activeItems, costPerUnitOf, mainWarehouse } from './state.js?v=1797958975';
+import { num } from './util.js?v=1797958975';
 
 let loading = null;
 
@@ -160,13 +160,20 @@ export function exportOrders() {
 }
 
 /* ---------- المواسم ---------- */
+const dstr = (v) => {
+  const d = v instanceof Date ? v : new Date(v);
+  if (isNaN(d)) return '';
+  const p = (n) => String(n).padStart(2, '0');
+  return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear();
+};
+
 export function exportSeasons(reports) {
   const rows = [
     ['تقرير المواسم'],
     ['الموسم', 'من', 'إلى', 'الإنتاج (كجم)', 'الإيراد', 'المصروف', 'منها مصاريف خلايا', 'صافي الربح', 'عدد الفواتير', 'الهامش %'],
   ];
   for (const r of reports) {
-    rows.push([r.name, d2(r.from), d2(r.to), qty(r.prodKg), money(r.sales), money(r.exp), money(r.hiveExp), money(r.net), r.count, r.margin === null ? '' : r.margin]);
+    rows.push([r.name, dstr(r.from), dstr(r.to), qty(r.prodKg), money(r.sales), money(r.exp), money(r.hiveExp), money(r.net), r.count, r.margin === null ? '' : r.margin]);
   }
   const sum = (k) => money(reports.reduce((a, r) => a + (Number(r[k]) || 0), 0));
   rows.push([]);
@@ -176,6 +183,6 @@ export function exportSeasons(reports) {
     for (const p of r.prod || []) rows.push([r.name, String(p.name || '').split('—')[0].trim(), qty(p.qty), p.unit || '', qty(p.kg)]);
   }
   return saveXlsx('المواسم-' + dateStamp() + '.xlsx', [{
-    name: 'المواسم', rows, cols: [24, 12, 12, 14, 13, 12, 18, 13, 12, 10], dateCols: [1, 2], moneyCols: [4, 5, 6, 7], qtyCols: [3],
+    name: 'المواسم', rows, cols: [24, 12, 12, 14, 13, 12, 18, 13, 12, 10], moneyCols: [4, 5, 6, 7], qtyCols: [3],
   }]);
 }

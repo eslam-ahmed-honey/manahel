@@ -55,6 +55,11 @@ export const resolveUnit = (selValue, otherValue) => {
   if (!label) label = 'كيلو';
   return { unitLabel: label, weightKg: unitKgFor(label) };
 };
+/* اسم الموسم زي ما هو لو بيبدأ بكلمة «موسم»، وإلا نضيفها */
+export const seasonLabel = (n) => {
+  const t = String(n == null ? '' : n).trim();
+  return t.startsWith('موسم') ? t : 'موسم ' + t;
+};
 export const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const uid = (p = 'x') => p + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 

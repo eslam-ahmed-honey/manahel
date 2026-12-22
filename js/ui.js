@@ -1,9 +1,9 @@
 // عناصر مشتركة: القائمة، الفاتورة، الطباعة، واتساب
-import { S, itemById, customerById, stockOf, invoicePaid, invoiceRemaining, allocationsOf, allocatedTo } from './state.js?v=1797958775';
-import { esc, EGP, fmtDate, fmtTime, num, qtyTxt, modal, toast, confirmBox, vibrate } from './util.js?v=1797958775';
-import { remove, update, add } from './db.js?v=1797958775';
-import { icon } from './icons.js?v=1797958775';
-import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1797958775';
+import { S, itemById, customerById, stockOf, invoicePaid, invoiceRemaining, allocationsOf, allocatedTo } from './state.js?v=1797958975';
+import { esc, EGP, fmtDate, fmtTime, num, qtyTxt, modal, toast, confirmBox, vibrate, seasonLabel } from './util.js?v=1797958975';
+import { remove, update, add } from './db.js?v=1797958975';
+import { icon } from './icons.js?v=1797958975';
+import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1797958975';
 
 export function showMoreMenu() {
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -140,7 +140,7 @@ export function reportPaper(d) {
       ${kpi('عدد الفواتير', String(d.count))}
     </div>
     <div class="rp-note" style="margin-top:0">مصاريف الخلايا: ${EGP(d.hiveExp || 0)} من إجمالي المصاريف ${EGP(d.exp)}</div>
-    ${d.season ? `<div class="rp-note" style="margin-top:0">موسم ${esc(d.season.name)} (${fmtDate(d.season.start)} — ${fmtDate(d.season.end)}): إيراد ${EGP(d.season.sales)} — صافي ${EGP(d.season.net)}</div>` : ''}
+    ${d.season ? `<div class="rp-note" style="margin-top:0">${esc(seasonLabel(d.season.name))} (${fmtDate(d.season.start)} — ${fmtDate(d.season.end)}): إيراد ${EGP(d.season.sales)} — صافي ${EGP(d.season.net)}</div>` : ''}
     ${d.estimated ? '<div class="rp-note">* تكلفة البضاعة تقديرية — فيه أصناف مش مسجل لها سعر تكلفة، فالربح أعلى من الحقيقي بمقدارها.</div>' : ''}
     <div class="ip-box">
       <div><span>كاش</span><b>${EGP(d.cash)}</b></div>

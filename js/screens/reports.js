@@ -1,11 +1,11 @@
 // التقارير
-import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg, hiveExpensesIn, hiveExpensesTotal, seasonsOverlapping, seasonReport, agedDebt } from '../state.js?v=1797958775';
-import { esc, EGP, num, qtyTxt, fmtDate, dayKey, monthStart, toDate, toast } from '../util.js?v=1797958775';
-import { icon } from '../icons.js?v=1797958775';
-import { printReport } from '../ui.js?v=1797958775';
-import { sendWhatsApp } from '../messages.js?v=1797958775';
-import { exportMonthReport } from '../excel.js?v=1797958775';
-import { showWeekly, currentWeeklyReport, buildWeeklyReport, weekKeyOf } from '../weekly.js?v=1797958775';
+import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg, hiveExpensesIn, hiveExpensesTotal, seasonsOverlapping, seasonReport, agedDebt } from '../state.js?v=1797958975';
+import { esc, EGP, num, qtyTxt, fmtDate, dayKey, monthStart, toDate, toast, seasonLabel } from '../util.js?v=1797958975';
+import { icon } from '../icons.js?v=1797958975';
+import { printReport } from '../ui.js?v=1797958975';
+import { sendWhatsApp } from '../messages.js?v=1797958975';
+import { exportMonthReport } from '../excel.js?v=1797958975';
+import { showWeekly, currentWeeklyReport, buildWeeklyReport, weekKeyOf } from '../weekly.js?v=1797958975';
 
 let period = 'month';
 let repMonth = monthStart(new Date());
@@ -58,7 +58,7 @@ function reportWaText(d) {
     'صافي الربح: ' + EGP(d.net) + (d.margin === null ? '' : ' (هامش ' + d.margin + '%)'),
     'عدد الفواتير: ' + d.count,
   ];
-  if (d.season) lines.push('موسم ' + d.season.name + ': إيراد ' + EGP(d.season.sales) + ' — صافي ' + EGP(d.season.net) + ' (حساب الموسم كامل)');
+  if (d.season) lines.push(seasonLabel(d.season.name) + ': إيراد ' + EGP(d.season.sales) + ' — صافي ' + EGP(d.season.net) + ' (حساب الموسم كامل)');
   if (d.top.length) lines.push('أعلى الأصناف: ' + d.top.slice(0, 3).map((t) => t.name + ' ' + qtyTxt(t.qty)).join('، '));
   return lines.join('\n');
 }
@@ -134,7 +134,7 @@ export function render(el) {
           <button class="btn btn-ghost btn-sm" id="repNext" aria-label="الشهر اللي جاي" style="min-width:44px">›</button>
         </span>
       </div>
-      <div class="s" id="repLine" style="margin:8px 0 10px;color:var(--muted);font-size:12.5px">${EGP(rd.sales)} مبيعات • صافي ${EGP(rd.net)} • ${rd.count === 1 ? 'فاتورة واحدة' : rd.count === 2 ? 'فاتورتين' : rd.count <= 10 ? rd.count + ' فواتير' : rd.count + ' فاتورة'}${rd.season ? '<br>موسم ' + esc(rd.season.name) + ': صافي ' + EGP(rd.season.net) + ' (الموسم كامل)' : ''}</div>
+      <div class="s" id="repLine" style="margin:8px 0 10px;color:var(--muted);font-size:12.5px">${EGP(rd.sales)} مبيعات • صافي ${EGP(rd.net)} • ${rd.count === 1 ? 'فاتورة واحدة' : rd.count === 2 ? 'فاتورتين' : rd.count <= 10 ? rd.count + ' فواتير' : rd.count + ' فاتورة'}${rd.season ? '<br>' + esc(seasonLabel(rd.season.name)) + ': صافي ' + EGP(rd.season.net) + ' (الموسم كامل)' : ''}</div>
       <div class="row" style="gap:8px">
         <button class="btn btn-primary" id="repPdf" style="flex:1.6">${icon('print', 'ic-sm')} PDF</button>
         <button class="btn btn-ghost" id="repXls" style="flex:1.3">${icon('download', 'ic-sm')} إكسيل</button>
