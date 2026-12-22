@@ -1,9 +1,9 @@
 // الأرباح: صافي الربح وتفصيل بالأصناف والفواتير والشهور
-import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, costPerUnitOf, itemById } from '../state.js?v=1797930412';
-import { add } from '../db.js?v=1797930412';
-import { esc, EGP, num, qtyTxt, fmtDate, dayKey, monthStart, toDate, modal, toast } from '../util.js?v=1797930412';
-import { icon } from '../icons.js?v=1797930412';
-import { showInvoice } from '../ui.js?v=1797930412';
+import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, costPerUnitOf, itemById } from '../state.js?v=1797930546';
+import { add } from '../db.js?v=1797930546';
+import { esc, EGP, num, qtyTxt, fmtDate, dayKey, monthStart, toDate, modal, toast } from '../util.js?v=1797930546';
+import { icon } from '../icons.js?v=1797930546';
+import { showInvoice } from '../ui.js?v=1797930546';
 
 let period = 'month';
 let monthOffset = 0; // 0 = الشهر ده، 1 = الشهر اللي فات …
@@ -13,7 +13,7 @@ const monthLabel = (d) => MONTHS[d.getMonth()] + ' ' + d.getFullYear();
 
 function range() {
   const now = new Date();
-  const end = new Date(now.getFullYear(), now.getMonth() - monthOffset + (monthOffset ? 1 : 0), 0, 23, 59, 59);
+  const end = new Date(now.getFullYear(), now.getMonth() - monthOffset + 1, 0, 23, 59, 59);
   const start = new Date(end.getFullYear(), end.getMonth(), 1);
   if (period === 'month') return [start, end, monthLabel(start)];
   const to = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
