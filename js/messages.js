@@ -1,7 +1,7 @@
 // رسائل واتساب الجاهزة (نص بس — مش API)
-import { S, itemById, invoicePaid, invoiceRemaining, paymentUnallocated } from './state.js?v=1797911638';
-import { EGP, esc, num, qtyTxt, fmtTime, toast, modal } from './util.js?v=1797911638';
-import { icon } from './icons.js?v=1797911638';
+import { S, itemById, invoicePaid, invoiceRemaining, paymentUnallocated } from './state.js?v=1797911899';
+import { EGP, esc, num, qtyTxt, fmtTime, toast, modal } from './util.js?v=1797911899';
+import { icon } from './icons.js?v=1797911899';
 
 export const businessName = () => (S.settings && S.settings.businessName) || 'مناحل عزة الاسلام';
 export const businessPhone = () => (S.settings && S.settings.phone) || '01066247193';
@@ -47,8 +47,10 @@ export function statementText(customer, invoices, payments, debt) {
   const credit = payments.reduce((a, p) => a + paymentUnallocated(p), 0);
   if (credit > 0.5) lines.push(`منها دفعات غير مخصصة لأي فاتورة: ${money(credit)}`);
   lines.push('');
-  if (num(debt) <= 0.5) lines.push('الرصيد الحالي: صفر — الحساب خلص ✅');
-  else lines.push(`الرصيد الحالي: ${money(debt)}`);
+  const d = num(debt);
+  if (d < -0.5) lines.push(`الرصيد الحالي: له ${money(-d)} رصيد دائن`);
+  else if (d <= 0.5) lines.push('الرصيد الحالي: صفر — الحساب خلص ✅');
+  else lines.push(`الرصيد الحالي: ${money(d)}`);
   lines.push(`التاريخ: ${dateTimeText(new Date())}`);
   lines.push(`شكرًا — ${businessName()}`);
   return lines.join('\n');
