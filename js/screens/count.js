@@ -1,8 +1,8 @@
 // جرد سريع: الكمية الفعلية والفرق وتسوية
-import { S, activeItems, stockOf, mainWarehouse } from '../state.js?v=1797949130';
-import { add } from '../db.js?v=1797949130';
-import { esc, num, qtyTxt, toast, modal } from '../util.js?v=1797949130';
-import { icon } from '../icons.js?v=1797949130';
+import { S, activeItems, stockOf, mainWarehouse } from '../state.js?v=1797949241';
+import { add } from '../db.js?v=1797949241';
+import { esc, num, qtyTxt, toast, modal } from '../util.js?v=1797949241';
+import { icon } from '../icons.js?v=1797949241';
 
 let actuals = {};
 
