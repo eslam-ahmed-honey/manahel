@@ -1,8 +1,8 @@
 // المخزن
-import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, itemById, minStockOf } from '../state.js?v=1797931952';
-import { add } from '../db.js?v=1797931952';
-import { esc, EGP, num, qtyTxt, toast, modal, fmtDate, fmtTime, uid, dayKey, unitOptionsHtml, resolveUnit } from '../util.js?v=1797931952';
-import { icon } from '../icons.js?v=1797931952';
+import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, itemById, minStockOf } from '../state.js?v=1797931996';
+import { add } from '../db.js?v=1797931996';
+import { esc, EGP, num, qtyTxt, toast, modal, fmtDate, fmtTime, uid, dayKey, unitOptionsHtml, resolveUnit, vibrate } from '../util.js?v=1797931996';
+import { icon } from '../icons.js?v=1797931996';
 
 const IN_REASONS = { production: 'إنتاج', purchase: 'شراء', sale_return: 'مرتجع بيع', adjust_in: 'تسوية زيادة', count_in: 'تسوية جرد', sale_cancel: 'إلغاء بيعة', sale_edit: 'تعديل فاتورة' };
 const OUT_REASONS = { damage: 'تالف', gift: 'هدية', personal: 'استهلاك شخصي', adjust_out: 'تسوية نقص', count_out: 'تسوية جرد', sample: 'عينة', sale_edit: 'تعديل فاتورة' };
@@ -35,12 +35,16 @@ export function render(el) {
     ${negatives.length ? `<div class="card" style="background:var(--danger-soft);color:#C0392B;font-weight:800;font-size:13px;margin-bottom:10px">فيه رصيد بالسالب — راجعه${negatives.length > 1 ? ' (' + negatives.length + ' أصناف)' : ''}</div>` : ''}
     <div class="list">
       ${rows.map(({ it, q }) => `
-        <div class="list-row" data-add="${it.id}" style="cursor:pointer">
+        <div class="list-row stk-row" data-row="${it.id}">
           <span class="grow">
             <span class="t">${esc(it.name)}</span>
-            <span class="s">جملة ${EGP(it.wholesalePrice)} • قطاعي ${EGP(it.retailPrice)}</span>
+            <span class="s">${esc(it.unitLabel || '')} • جملة ${EGP(it.wholesalePrice)} • قطاعي ${EGP(it.retailPrice)}</span>
           </span>
-          <span class="end" style="color:${q < 0 ? '#B00020' : q === 0 ? '#8A8078' : q <= minStockOf(it) ? '#B4700F' : '#1F7A4D'};${q < 0 ? 'font-weight:900' : ''}">${qtyTxt(q)} ${esc(it.unitLabel || '')}</span>
+          <span class="stepper">
+            <button data-act="minus" aria-label="أنقص">−</button>
+            <input class="qty-in" data-stk inputmode="decimal" value="${qtyTxt(q)}" aria-label="الرصيد" />
+            <button data-act="plus" aria-label="زود">+</button>
+          </span>
         </div>`).join('')}
     </div>
 
@@ -48,13 +52,81 @@ export function render(el) {
 
   el.querySelectorAll('#whSeg button').forEach((b) => { b.onclick = () => { whId = b.dataset.wh; render(el); }; });
   el.querySelector('#btnIn').onclick = () => movementModal('in', () => render(el));
-  el.querySelectorAll('[data-add]').forEach((row) => {
-    row.onclick = () => movementModal('in', () => render(el), row.dataset.add);
-  });
+  bindQuickStock(el, rows);
   const mvBtn = el.querySelector('#mvLink');
   if (mvBtn) mvBtn.onclick = () => { location.hash = '#/movements'; };
   el.querySelector('#btnOut').onclick = () => movementModal('out', () => render(el));
 
+}
+
+/* ---------- تعديل الرصيد على طول: «−» و«+» وخانة تتكتب بالإيد ----------
+   كل تعديل بيتسجل حركة تسوية (زيادة/نقص) من غير أي نافذة تأكيد ولا اختيار سبب. */
+const queues = new Map();
+
+function colorFor(it, q) {
+  return q < 0 ? '#B00020' : q === 0 ? '#8A8078' : q <= minStockOf(it) ? '#B4700F' : '#1F7A4D';
+}
+
+function setStock(it, target, el) {
+  const id = it.id;
+  const prev = queues.get(id) || Promise.resolve();
+  const next = prev.then(async () => {
+    const cur = stockOf(id, whId);
+    const t = Math.round((Number(target) || 0) * 1000) / 1000;
+    const diff = Math.round((t - cur) * 1000) / 1000;
+    if (Math.abs(diff) < 0.0001) return;
+    await add('movements', {
+      itemId: id,
+      warehouseId: whId,
+      dir: diff > 0 ? 'in' : 'out',
+      reason: diff > 0 ? 'adjust_in' : 'adjust_out',
+      qty: Math.abs(diff),
+      date: new Date().toISOString(),
+      note: 'تسوية سريعة',
+    });
+  }).catch((e) => { console.error(e); toast('مش قادر أسجل التعديل', 'err'); });
+  queues.set(id, next);
+  return next;
+}
+
+function bindQuickStock(el, rows) {
+  const byId = new Map(rows.map((r) => [r.it.id, r.it]));
+  el.querySelectorAll('.stk-row').forEach((row) => {
+    const id = row.dataset.row;
+    const it = byId.get(id);
+    const inp = row.querySelector('[data-stk]');
+    const paint = () => {
+      const q = stockOf(id, whId);
+      inp.value = qtyTxt(q);
+      inp.style.color = colorFor(it, q);
+      inp.style.fontWeight = q < 0 ? '900' : '800';
+    };
+    paint();
+    let timer = null;
+    const commit = (val) => {
+      const t = Math.max(0, Math.round((Number(val) || 0) * 1000) / 1000);
+      setStock(it, t, el).then(() => { paint(); vibrate(8); });
+    };
+    row.querySelector('[data-act="plus"]').onclick = () => {
+      const cur = stockOf(id, whId);
+      const step = String(it.unitLabel || '').trim() === 'جرام' ? 10 : 1;
+      inp.value = qtyTxt(Math.round((cur + step) * 1000) / 1000);
+      commit(cur + step);
+    };
+    row.querySelector('[data-act="minus"]').onclick = () => {
+      const cur = stockOf(id, whId);
+      const step = String(it.unitLabel || '').trim() === 'جرام' ? 10 : 1;
+      const t = Math.max(0, Math.round((cur - step) * 1000) / 1000);
+      inp.value = qtyTxt(t);
+      commit(t);
+    };
+    inp.oninput = () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => commit(inp.value), 700);
+    };
+    inp.onblur = () => { if (timer) { clearTimeout(timer); timer = null; commit(inp.value); } };
+    inp.onkeydown = (e) => { if (e.key === 'Enter') { inp.blur(); } };
+  });
 }
 
 export function movementModal(dir, after, presetItemId) {

@@ -1,16 +1,17 @@
 // شاشة البيع
-import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, nextInvoiceNumber, customerById, costPerUnitOf } from '../state.js?v=1797931952';
-import { add, update } from '../db.js?v=1797931952';
-import { esc, EGP, num, qtyTxt, toast, modal, vibrate, uid, dayKey, confirmBox } from '../util.js?v=1797931952';
-import { showInvoice, printInvoice, whatsappInvoice } from '../ui.js?v=1797931952';
-import { icon } from '../icons.js?v=1797931952';
-import { openScanner } from '../scanner.js?v=1797931952';
-import { itemBarcode, normalizeCode } from '../barcode.js?v=1797931952';
+import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, nextInvoiceNumber, customerById, costPerUnitOf } from '../state.js?v=1797931996';
+import { add, update } from '../db.js?v=1797931996';
+import { esc, EGP, num, qtyTxt, toast, modal, vibrate, uid, dayKey, confirmBox } from '../util.js?v=1797931996';
+import { showInvoice, printInvoice, whatsappInvoice } from '../ui.js?v=1797931996';
+import { icon } from '../icons.js?v=1797931996';
+import { openScanner } from '../scanner.js?v=1797931996';
+import { itemBarcode, normalizeCode } from '../barcode.js?v=1797931996';
 
 let cart = new Map();
 let channel = 'retail';
 let warehouseId = null;
 let search = '';
+let allowShort = false;
 
 const priceOf = (it) => num(channel === 'wholesale' ? it.wholesalePrice : it.retailPrice);
 const cartCount = () => [...cart.values()].reduce((a, b) => a + b, 0);
@@ -94,6 +95,7 @@ export function render(el) {
   if (!warehouseId) warehouseId = mainWarehouse().id;
   const items = activeItems().filter((i) => !search || i.name.includes(search) || (i.type || '').includes(search));
   const whs = activeWarehouses();
+  const short = shortageInCart();
 
   el.innerHTML = `
     <div class="seg" id="chSeg" style="margin-bottom:12px">
@@ -127,10 +129,19 @@ export function render(el) {
           <div class="unit">${esc(it.unitLabel || '')}</div>
           <div class="pr">${EGP(priceOf(it))}</div>
           <div class="st ${zero ? 'zero' : ''}">${stText}</div>
+          <span class="stepper card-step">
+            <button data-act="minus" aria-label="أنقص">−</button>
+            <input class="qty-in" data-q inputmode="decimal" value="${qtyTxt(q)}" aria-label="الكمية" />
+            <button data-act="plus" aria-label="زود">+</button>
+          </span>
         </div>`;
       }).join('')}
     </div>
     ${items.length === 0 ? '<div class="empty">مفيش أصناف — ضيف أصناف من الإعدادات</div>' : ''}
+
+    ${short ? (allowShort
+      ? `<div class="short-note ok">البيعة هتسجل والرصيد هيبقى بالسالب — تمام</div>`
+      : `<div class="short-note"><span>الرصيد مش كفاية: ${esc(itemTitle(short.item))} — المتاح ${qtyTxt(short.avail)} والمطلوب ${qtyTxt(short.qty)}</span><button class="btn btn-ghost btn-sm" id="allowShortBtn">كمّل</button></div>`) : ''}
 
     <div class="total-bar" id="totalBar">
       <button class="sum" id="sumBtn" type="button">
@@ -163,20 +174,25 @@ export function render(el) {
   s.oninput = () => { search = s.value; const pos = s.selectionStart; render(el); const n = el.querySelector('#search'); n.focus(); n.setSelectionRange(pos, pos); };
 
   el.querySelectorAll('.item-card').forEach((c) => {
-    c.onclick = () => {
-      const id = c.dataset.id;
-      const it = S.items.find((i) => i.id === id);
-      const cur = cart.get(id) || 0;
-      const avail = availOf(id);
-      if (avail <= 0) { toast('الرصيد 0 — سجّل دخول بضاعة الأول', 'err'); return; }
-      // الجرام بيتكتب بالعدد — بنسأل على الكمية بدل ما نزود جرام جرام
-      if (String(it && it.unitLabel || '').trim() === 'جرام') { askGramQty(it, el); return; }
-      if (cur + 1 > avail) { toast('المتاح من ' + itemTitle(it) + ' ' + qtyTxt(avail) + ' ' + unitOf(it) + ' بس', 'err'); return; }
-      cart.set(id, cur + 1);
-      vibrate(10);
+    const id = c.dataset.id;
+    const it = S.items.find((i) => i.id === id);
+    const step = String(unitOf(it)).trim() === 'جرام' ? 10 : 1;
+    const inp = c.querySelector('[data-q]');
+    const setQ = (v) => {
+      const n = Math.round((Number(v) || 0) * 1000) / 1000;
+      if (n <= 0) cart.delete(id); else cart.set(id, n);
+      vibrate(8);
       render(el);
     };
+    c.querySelector('[data-act="plus"]').onclick = (e) => { e.stopPropagation(); setQ((cart.get(id) || 0) + step); };
+    c.querySelector('[data-act="minus"]').onclick = (e) => { e.stopPropagation(); setQ((cart.get(id) || 0) - step); };
+    inp.onclick = (e) => e.stopPropagation();
+    inp.onchange = () => setQ(num(inp.value));
+    inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } };
+    c.onclick = () => setQ((cart.get(id) || 0) + step);
   });
+  const allowBtn = el.querySelector('#allowShortBtn');
+  if (allowBtn) allowBtn.onclick = () => { allowShort = true; render(el); };
   const sumBtn = el.querySelector('#sumBtn');
   if (sumBtn) sumBtn.onclick = () => openCheckout(() => render(el));
   const co = el.querySelector('#checkoutBtn');
@@ -211,6 +227,7 @@ async function saveSale({ payment, customerId, customerName, customerPhone, note
     note: note || '',
     createdAt: new Date().toISOString(),
   };
+  inv.oversold = invLines.some((l) => l.qty > stockOf(l.itemId, warehouseId) + 0.0001);
   await add('invoices', inv);
   for (const l of invLines) {
     await add('movements', {
@@ -220,6 +237,7 @@ async function saveSale({ payment, customerId, customerName, customerPhone, note
     });
   }
   cart = new Map();
+  allowShort = false;
   toast('تم الحفظ', 'ok');
   vibrate(28);
   after && after();
@@ -229,7 +247,7 @@ async function saveSale({ payment, customerId, customerName, customerPhone, note
 
 async function quickSave(after) {
   if (!cartCount()) return;
-  if (blockIfShort(after)) return;
+  if (shortageInCart() && !allowShort) { toast('الرصيد مش كفاية — دوس «كمّل» الأول', 'err'); return; }
   const btn = document.getElementById('checkoutBtn');
   if (btn) { btn.disabled = true; btn.textContent = 'بيحفظ…'; }
   try {
@@ -305,11 +323,6 @@ function openCheckout(after) {
     const it = S.items.find((i) => i.id === id);
     const avail = availOf(id);
     if (next <= 0) { cart.delete(id); return; }
-    if (next > avail) {
-      toast('المتاح من ' + itemTitle(it) + ' ' + qtyTxt(avail) + ' ' + unitOf(it) + ' بس', 'err');
-      cart.set(id, avail);
-      return;
-    }
     cart.set(id, next);
   }
 
@@ -391,7 +404,7 @@ function openCheckout(after) {
 
   async function save() {
     if (cart.size === 0) return;
-    if (blockIfShort(after)) return;
+    if (shortageInCart() && !allowShort) { toast('الرصيد مش كفاية — دوس «كمّل» في شاشة البيع', 'err'); return; }
     saveBtn.disabled = true; saveBtn.textContent = 'بيحفظ…';
     try {
       let cName = '', cPhone = '', cid = null;
@@ -425,4 +438,4 @@ function openCheckout(after) {
   }
 }
 
-export function resetCart() { cart = new Map(); }
+export function resetCart() { cart = new Map(); allowShort = false; }

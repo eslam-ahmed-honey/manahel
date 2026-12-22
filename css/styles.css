@@ -75,6 +75,16 @@ a{color:inherit;text-decoration:none}
 [lang="en"]{font-feature-settings:"locl" 0}
 
 
+/* ===== تعديل سريع ===== */
+.item-card .card-step{justify-content:center;margin-top:8px;gap:4px}
+.item-card .card-step button{width:34px;height:34px}
+.item-card .card-step .qty-in{width:52px;height:34px;font-size:15px}
+.stk-row .stepper{margin-inline-start:8px}
+.stk-row .stepper .qty-in{width:74px;height:42px;font-size:16px}
+.short-note{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;
+  background:#FFF4E0;border:1px solid #EFD6A8;color:#8A5A08;border-radius:14px;padding:10px 12px;font-size:13px;font-weight:700}
+.short-note.ok{background:#EAF6EE;border-color:#BFE3CB;color:#1F7A4D}
+
 /* ===== الأرباح ===== */
 .profit-hero{background:linear-gradient(160deg,var(--honey-soft),var(--card));border-color:color-mix(in srgb,var(--honey) 26%,var(--line));text-align:center;padding:18px 14px 14px}
 .profit-hero .ph-k{font-size:13px;color:var(--muted);font-weight:700}

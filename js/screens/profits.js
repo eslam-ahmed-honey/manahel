@@ -1,9 +1,9 @@
 // الأرباح: صافي الربح وتفصيل بالأصناف والفواتير والشهور
-import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, costPerUnitOf, itemById } from '../state.js?v=1797931952';
-import { add } from '../db.js?v=1797931952';
-import { esc, EGP, num, qtyTxt, fmtDate, dayKey, monthStart, toDate, modal, toast } from '../util.js?v=1797931952';
-import { icon } from '../icons.js?v=1797931952';
-import { showInvoice } from '../ui.js?v=1797931952';
+import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, costPerUnitOf, itemById } from '../state.js?v=1797931996';
+import { add } from '../db.js?v=1797931996';
+import { esc, EGP, num, qtyTxt, fmtDate, dayKey, monthStart, toDate, modal, toast } from '../util.js?v=1797931996';
+import { icon } from '../icons.js?v=1797931996';
+import { showInvoice } from '../ui.js?v=1797931996';
 
 let period = 'month';
 let monthOffset = 0; // 0 = الشهر ده، 1 = الشهر اللي فات …
