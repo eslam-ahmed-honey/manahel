@@ -1,10 +1,10 @@
 // الإشعارات على الموبايل (Web Push) — تسجيل الجهاز وإدارة الأنواع
-import { S } from './state.js?v=1797960545';
-import { add, update, remove, isCloud } from './db.js?v=1797960545';
-import { toast } from './util.js?v=1797960545';
+import { S } from './state.js?v=1797960722';
+import { add, update, remove, isCloud } from './db.js?v=1797960722';
+import { toast } from './util.js?v=1797960722';
 
 /* المُرسل التلقائي لسه متفعّلش على السيرفر — لحد ما يتفعّل، بنقول للمستخدم الحقيقة */
-export const SENDER_READY = false;
+export const SENDER_READY = true;
 export const VAPID_PUBLIC = 'BBLE0X6GRaNZ5l_JIp2IW88yiyaE2xgq3byANC_6AIBt2hdtk7biWojpFB962fyWgO2WbjMXgSc0268s-9KmOuM';
 const LS_SUB = 'manahel-push-sub';
 
