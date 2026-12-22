@@ -1,15 +1,15 @@
 // حالة التطبيق والحسابات المشتقة
-import { watch, add, update, isCloud, dbState } from './db.js?v=1797968307';
-import { num, dayKey, toDate, todayKey, uid } from './util.js?v=1797968307';
+import { watch, add, update, isCloud, dbState } from './db.js?v=1797968732';
+import { num, dayKey, toDate, todayKey, uid } from './util.js?v=1797968732';
 
 export const S = {
   items: [], warehouses: [], movements: [], invoices: [], customers: [],
   payments: [], expenses: [], recurring: [], weeklyReports: [], hiveLogs: [], orders: [], seasons: [], settings: null, ready: false,
-  suppliers: [], purchases: [], supplierPayments: [], cash: [], returns: [],
+  suppliers: [], purchases: [], supplierPayments: [], cash: [], returns: [], productions: [], consignments: [],
 };
 
 const COLLS = ['items', 'warehouses', 'movements', 'invoices', 'customers', 'payments', 'expenses', 'recurring', 'weeklyReports', 'hiveLogs', 'orders', 'seasons', 'settings',
-  'suppliers', 'purchases', 'supplierPayments', 'cash', 'returns'];
+  'suppliers', 'purchases', 'supplierPayments', 'cash', 'returns', 'productions', 'consignments'];
 const loaded = new Set();
 let onChange = () => {};
 
@@ -707,4 +707,129 @@ export function cashInRange(from, to) {
     in: r2n(inn),
     out: r2n(out),
   };
+}
+
+/* ==================================================================
+   الإنتاج (العصرة) والتكلفة الحقيقية
+   ================================================================== */
+export const productionsIn = (from, to) => (S.productions || []).filter((p) => {
+  const d = toDate(p.date);
+  if (!d) return false;
+  if (from && d < from) return false;
+  if (to && d > to) return false;
+  return !p.canceled;
+});
+export const productionKg = (rows) => r2n((rows || []).reduce((a, p) => a + num(p.qtyKg), 0));
+
+/* أنواع العسل من الأصناف */
+export function honeyTypes() {
+  const set = [];
+  for (const it of activeItems()) {
+    const t = String(it.type || '').trim();
+    if (t && !set.includes(t)) set.push(t);
+  }
+  return set;
+}
+/* الصنف اللي بيتضاف عليه الإنتاج: صنف الكيلو من النوع ده، وإلا أي صنف من نفس النوع */
+export function itemForHoneyType(type) {
+  const list = activeItems().filter((it) => String(it.type || '').trim() === String(type || '').trim());
+  if (!list.length) return null;
+  return list.find((it) => num(it.weightKg) === 1) || list[0];
+}
+
+/* إنتاج كل منحل (مخزن) بالكيلو */
+export function productionByWarehouse(rows) {
+  const map = new Map();
+  for (const p of rows || S.productions || []) {
+    if (p.canceled) continue;
+    const k = p.warehouseId || '';
+    map.set(k, r2n((map.get(k) || 0) + num(p.qtyKg)));
+  }
+  return map;
+}
+
+/* مصاريف فترة مقسمة: على المناحل + العامة */
+export function expensesSplit(from, to) {
+  const rows = expensesIn(from, to);
+  const byWh = new Map();
+  let general = 0;
+  for (const e of rows) {
+    const k = e.warehouseId || '';
+    if (!k) { general += num(e.amount); continue; }
+    byWh.set(k, r2n((byWh.get(k) || 0) + num(e.amount)));
+  }
+  return { byWh, general: r2n(general), total: r2n(rows.reduce((a, e) => a + num(e.amount), 0)) };
+}
+
+/* اقتصاد منحل واحد في فترة: إنتاج، قيمة، مصاريف، نصيب من العام، صافي */
+export function warehouseEconomy(warehouseId, from, to) {
+  const prods = productionsIn(from, to).filter((p) => (p.warehouseId || '') === (warehouseId || ''));
+  const kg = productionKg(prods);
+  let value = 0;
+  for (const p of prods) {
+    const it = itemForHoneyType(p.type);
+    const w = num(it && it.weightKg) || 1;
+    const price = num(it && it.retailPrice) / w;
+    value += num(p.qtyKg) * price;
+  }
+  const split = expensesSplit(from, to);
+  const whs = activeWarehouses();
+  const share = whs.length ? r2n(split.general / whs.length) : 0;
+  const own = split.byWh.get(warehouseId || '') || 0;
+  const exp = r2n(own + share);
+  return {
+    kg, value: r2n(value), ownExpenses: r2n(own), generalShare: share,
+    expenses: exp, net: r2n(value - exp),
+    costPerKg: kg > 0 ? r2n(exp / kg) : null,
+  };
+}
+
+/* مصاريف موسم كامل (كل المصاريف + المشتريات) */
+export function seasonExpenses(season) {
+  if (!season) return { total: 0, from: null, to: null };
+  const [from, to] = seasonRange(season);
+  if (!from || !to) return { total: 0, from: null, to: null };
+  const exp = r2n(expensesTotal(expensesIn(from, to)));
+  const pur = r2n((S.purchases || []).filter((p) => !p.canceled && toDate(p.date) >= from && toDate(p.date) <= to).reduce((a, p) => a + num(p.total), 0));
+  return { total: r2n(exp + pur), expenses: exp, purchases: pur, from, to };
+}
+
+/* التكلفة الحقيقية للكيلو في موسم: (مصاريف + مشتريات) ÷ الإنتاج */
+export function realCostOfSeason(season) {
+  const se = seasonExpenses(season);
+  if (!se.from) return null;
+  const kg = productionKg(productionsIn(se.from, se.to));
+  return {
+    seasonId: season.id, name: season.name, from: se.from, to: se.to,
+    kg, expenses: se.expenses, purchases: se.purchases, total: se.total,
+    costPerKg: kg > 0 ? r2n(se.total / kg) : null,
+    estimated: kg <= 0,
+  };
+}
+
+/* التكلفة الحقيقية لكل نوع عسل: مصاريف المواسم اللي النوع ده اتنتج فيها ÷ انتاجه */
+export function realCostByType() {
+  const out = new Map();
+  for (const p of S.productions || []) {
+    if (p.canceled) continue;
+    const type = String(p.type || '').trim() || 'غير محدد';
+    const season = seasonById(p.seasonId) || seasonAt(p.date);
+    const key = type;
+    const cur = out.get(key) || { type, kg: 0, seasons: new Set(), expenses: 0 };
+    cur.kg = r2n(cur.kg + num(p.qtyKg));
+    if (season) cur.seasons.add(season.id);
+    out.set(key, cur);
+  }
+  for (const row of out.values()) {
+    let exp = 0;
+    for (const sid of row.seasons) {
+      const s = seasonById(sid);
+      const se = s ? seasonExpenses(s) : null;
+      if (se && se.total) exp += se.total;
+    }
+    row.expenses = r2n(exp);
+    row.costPerKg = row.kg > 0 && exp > 0 ? r2n(exp / row.kg) : null;
+    row.seasonCount = row.seasons.size;
+  }
+  return [...out.values()].sort((a, b) => b.kg - a.kg);
 }

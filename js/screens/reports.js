@@ -1,11 +1,11 @@
 // التقارير — شاشات جوه شاشة «التقارير»
-import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg, hiveExpensesIn, hiveExpensesTotal, seasonsOverlapping, seasonReport, agedDebt, returnsIn, returnsTotal } from '../state.js?v=1797968307';
-import { esc, EGP, num, qtyTxt, fmtDate, dayKey, monthStart, toDate, toast, seasonLabel } from '../util.js?v=1797968307';
-import { icon } from '../icons.js?v=1797968307';
-import { printReport } from '../ui.js?v=1797968307';
-import { sendWhatsApp } from '../messages.js?v=1797968307';
-import { exportMonthReport, exportInvoices, exportStock, exportOrders } from '../excel.js?v=1797968307';
-import { showWeekly, currentWeeklyReport, buildWeeklyReport, weekKeyOf } from '../weekly.js?v=1797968307';
+import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg, hiveExpensesIn, hiveExpensesTotal, seasonsOverlapping, seasonReport, agedDebt, returnsIn, returnsTotal, realCostOfSeason, realCostByType, seasonAt, productionKg, productionsIn } from '../state.js?v=1797968732';
+import { esc, EGP, num, qtyTxt, fmtDate, dayKey, monthStart, toDate, toast, seasonLabel } from '../util.js?v=1797968732';
+import { icon } from '../icons.js?v=1797968732';
+import { printReport } from '../ui.js?v=1797968732';
+import { sendWhatsApp } from '../messages.js?v=1797968732';
+import { exportMonthReport, exportInvoices, exportStock, exportOrders } from '../excel.js?v=1797968732';
+import { showWeekly, currentWeeklyReport, buildWeeklyReport, weekKeyOf } from '../weekly.js?v=1797968732';
 
 let period = 'month';
 let repMonth = monthStart(new Date());
@@ -136,6 +136,25 @@ function wireBack(el) {
   el.querySelectorAll('.seg button').forEach((x) => { x.onclick = () => { period = x.dataset.p; render(el, location.hash.split('/')[2] || 'month'); }; });
 }
 
+/* التكلفة الحقيقية للكيلو */
+function realCostCard() {
+  const season = seasonAt(new Date());
+  const rc = season ? realCostOfSeason(season) : null;
+  const types = realCostByType().filter((t) => t.kg > 0);
+  if (!rc) return '';
+  const rows = types.slice(0, 4).map((t) => `<div class="cart-line"><span class="nm" style="font-size:14px">${esc(t.type)} <span style="color:var(--muted);font-size:12px">(${qtyTxt(t.kg)} ك)</span></span><span class="end" style="font-size:14px">${t.costPerKg === null ? '—' : EGP(t.costPerKg)}</span></div>`).join('');
+  return `
+    <div class="card" style="margin-top:10px">
+      <div class="sec-title" style="margin:0 0 6px"><h2 style="font-size:15px">التكلفة الحقيقية للكيلو</h2><span class="hint">${esc(seasonLabel(rc.name))}</span></div>
+      <div class="cart-line"><span class="nm">مصاريف الموسم</span><span class="end">${EGP(rc.expenses)}</span></div>
+      <div class="cart-line"><span class="nm">مشتريات الموسم</span><span class="end">${EGP(rc.purchases)}</span></div>
+      <div class="cart-line"><span class="nm">الإنتاج</span><span class="end">${qtyTxt(rc.kg)} كيلو</span></div>
+      <div class="cart-line" style="border-top:2px solid var(--line)"><span class="nm"><b>تكلفة الكيلو الحقيقية</b></span><span class="end" style="font-size:19px;color:${rc.costPerKg === null ? '#C0392B' : 'var(--honey)'}">${rc.costPerKg === null ? 'لسه' : EGP(rc.costPerKg)}</span></div>
+      ${rows ? `<div class="sec-title" style="margin:10px 2px 4px"><h2 style="font-size:14px">لكل نوع عسل</h2></div>${rows}` : ''}
+      ${rc.estimated ? '<div class="s" style="color:#8A5A08;background:var(--amber-soft);border-radius:12px;padding:8px 10px;margin-top:6px;font-size:12.5px">تقديري — مفيش إنتاج مسجل في الموسم ده، فالتكلفة على الكيلو مش محسوبة. سجّل العصرات من «إنتاج / عصرة».</div>' : '<div class="s" style="color:var(--muted);font-size:12px;margin-top:6px">دي تكلفة الإنتاج الحقيقية (مصاريف المناحل والمشتريات ÷ الإنتاج). وتكلفة الصنف اللي في شاشة الأرباح حاجة تانية: سعر الشراء المسجل على الصنف.</div>'}
+    </div>`;
+}
+
 function renderMonth(el, head) {
   const pd = periodData();
   const d = reportData();
@@ -199,6 +218,7 @@ function renderMonth(el, head) {
       <div class="cart-line" style="border-top:2px solid var(--line)"><span class="nm" style="font-size:17px"><b>صافي الربح${d.estimated ? ' (تقديري)' : ''}</b></span><span class="end" style="font-size:20px;color:${d.net >= 0 ? '#1F7A4D' : '#C0392B'}">${EGP(d.net)}</span></div>
     </div>
 
+    ${realCostCard()}
     ${daysHtml(pd)}
     ${topHtml(pd)}
     <div style="height:20px"></div>
