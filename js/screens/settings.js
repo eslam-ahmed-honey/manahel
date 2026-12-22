@@ -1,9 +1,9 @@
 // الإعدادات
-import { S, stockOf, costPerUnitOf } from '../state.js?v=1797911899';
-import { add, update, remove, isCloud, signOutNow } from '../db.js?v=1797911899';
-import { esc, EGP, num, qtyTxt, toast, modal, confirmBox, downloadJson, dayKey, UNIT_OPTIONS, unitOptionsHtml, resolveUnit } from '../util.js?v=1797911899';
-import { icon } from '../icons.js?v=1797911899';
-import { makeInternalBarcode, showBarcode } from '../barcode.js?v=1797911899';
+import { S, stockOf, costPerUnitOf } from '../state.js?v=1797928473';
+import { add, update, remove, isCloud, signOutNow } from '../db.js?v=1797928473';
+import { esc, EGP, num, qtyTxt, toast, modal, confirmBox, downloadJson, dayKey, UNIT_OPTIONS, unitOptionsHtml, resolveUnit } from '../util.js?v=1797928473';
+import { icon } from '../icons.js?v=1797928473';
+import { makeInternalBarcode, showBarcode } from '../barcode.js?v=1797928473';
 
 export function render(el) {
   const st = S.settings || {};
@@ -38,10 +38,7 @@ export function render(el) {
     </div>
 
     <div class="sec-title"><h2>نسخة احتياطية</h2></div>
-    <div class="card">
-      <div class="s" style="color:#7A6E5F;margin-bottom:10px">نزّل نسخة من كل بياناتك على الجهاز (ملف واحد).</div>
-      <button class="btn btn-ghost btn-block" id="exportBtn">${icon('download', 'ic-sm')} تنزيل نسخة</button>
-    </div>
+    <button class="btn btn-ghost btn-block" id="exportBtn" style="margin-bottom:10px">${icon('download', 'ic-sm')} النسخة الاحتياطية والاسترجاع</button>
 
     <div class="sec-title"><h2>الحساب</h2></div>
     <div class="card">
@@ -73,16 +70,7 @@ export function render(el) {
     row.onclick = () => warehouseModal(S.warehouses.find((w) => w.id === row.dataset.wid), () => render(el));
   });
 
-  el.querySelector('#exportBtn').onclick = () => {
-    const data = {
-      exportedAt: new Date().toISOString(),
-      settings: S.settings, items: S.items, warehouses: S.warehouses, movements: S.movements,
-      invoices: S.invoices, customers: S.customers, payments: S.payments,
-      expenses: S.expenses, recurring: S.recurring,
-    };
-    downloadJson('manahel-backup-' + dayKey(new Date()) + '.json', data);
-    toast('اتنزلت', 'ok');
-  };
+  el.querySelector('#exportBtn').onclick = () => { location.hash = '#/backup'; };
 
   el.querySelector('#logoutBtn').onclick = async () => {
     if (!(await confirmBox('خروج', 'هتحتاج تدخل تاني بالإيميل والباسورد.', 'خروج', true))) return;

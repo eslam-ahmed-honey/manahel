@@ -1,9 +1,9 @@
 // عناصر مشتركة: القائمة، الفاتورة، الطباعة، واتساب
-import { S, itemById, customerById, stockOf, invoicePaid, invoiceRemaining } from './state.js?v=1797911899';
-import { esc, EGP, fmtDate, fmtTime, num, qtyTxt, modal, toast, confirmBox, vibrate } from './util.js?v=1797911899';
-import { remove, update, add } from './db.js?v=1797911899';
-import { icon } from './icons.js?v=1797911899';
-import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1797911899';
+import { S, itemById, customerById, stockOf, invoicePaid, invoiceRemaining } from './state.js?v=1797928473';
+import { esc, EGP, fmtDate, fmtTime, num, qtyTxt, modal, toast, confirmBox, vibrate } from './util.js?v=1797928473';
+import { remove, update, add } from './db.js?v=1797928473';
+import { icon } from './icons.js?v=1797928473';
+import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1797928473';
 
 export function showMoreMenu() {
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -20,7 +20,8 @@ export function showMoreMenu() {
         ${item('movements', 'transfer', 'آخر الحركات', 'كل دخول وخروج بضاعة بالتاريخ')}
         ${item('expenses', 'wallet', 'المصاريف', 'مصاريف عادية ودورية')}
         ${item('reports', 'chart', 'التقارير', 'مبيعات، ربح، ديون، مخزون')}
-        ${item('settings', 'settings', 'الإعدادات', 'الأصناف، المخازن، نسخة احتياطية')}
+        ${item('backup', 'download', 'نسخة احتياطية', 'احفظ أو رجّع نسخة من بياناتك')}
+        ${item('settings', 'settings', 'الإعدادات', 'الأصناف والمخازن')}
         <button class="list-row" id="themeRow" style="width:100%;text-align:right;cursor:pointer">
           <span class="ico-box">${icon(dark ? 'sun' : 'moon')}</span>
           <span class="grow"><span class="t">${dark ? 'الوضع النهاري' : 'الوضع الليلي'}</span><span class="s">تغيير شكل البرنامج</span></span>
