@@ -1,7 +1,7 @@
 // مقارنة المواسم
-import { S, seasonsSorted, seasonAt, seasonById, seasonRange, seasonReport, productionKg, productionsIn, invoicesIn, expensesIn, expensesTotal } from '../state.js?v=1797970477';
-import { esc, EGP, num, qtyTxt, fmtDate, toDate, seasonLabel } from '../util.js?v=1797970477';
-import { icon } from '../icons.js?v=1797970477';
+import { S, seasonsSorted, seasonAt, seasonById, seasonRange, seasonReport, productionKg, productionsIn, invoicesIn, expensesIn, expensesTotal } from '../state.js?v=1797972611';
+import { esc, EGP, num, qtyTxt, fmtDate, toDate, seasonLabel } from '../util.js?v=1797972611';
+import { icon } from '../icons.js?v=1797972611';
 
 let otherId = '';
 

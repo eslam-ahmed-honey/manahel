@@ -1,11 +1,11 @@
 // التقارير — شاشات جوه شاشة «التقارير»
-import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg, hiveExpensesIn, hiveExpensesTotal, seasonsOverlapping, seasonReport, agedDebt, returnsIn, returnsTotal, realCostOfSeason, realCostByType, seasonAt, productionKg, productionsIn, stagnantItems, shippingIn, openingStockValue, openingMovements } from '../state.js?v=1797970477';
-import { esc, EGP, num, qtyTxt, fmtDate, dayKey, monthStart, toDate, toast, seasonLabel } from '../util.js?v=1797970477';
-import { icon } from '../icons.js?v=1797970477';
-import { printReport } from '../ui.js?v=1797970477';
-import { sendWhatsApp } from '../messages.js?v=1797970477';
-import { exportMonthReport, exportInvoices, exportStock, exportOrders } from '../excel.js?v=1797970477';
-import { showWeekly, currentWeeklyReport, buildWeeklyReport, weekKeyOf } from '../weekly.js?v=1797970477';
+import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg, hiveExpensesIn, hiveExpensesTotal, seasonsOverlapping, seasonReport, agedDebt, returnsIn, returnsTotal, realCostOfSeason, realCostByType, seasonAt, productionKg, productionsIn, stagnantItems, shippingIn, openingStockValue, openingMovements } from '../state.js?v=1797972611';
+import { esc, EGP, num, qtyTxt, fmtDate, dayKey, monthStart, toDate, toast, seasonLabel } from '../util.js?v=1797972611';
+import { icon } from '../icons.js?v=1797972611';
+import { printReport } from '../ui.js?v=1797972611';
+import { sendWhatsApp } from '../messages.js?v=1797972611';
+import { exportMonthReport, exportInvoices, exportStock, exportOrders } from '../excel.js?v=1797972611';
+import { showWeekly, currentWeeklyReport, buildWeeklyReport, weekKeyOf } from '../weekly.js?v=1797972611';
 
 let period = 'month';
 let repMonth = monthStart(new Date());

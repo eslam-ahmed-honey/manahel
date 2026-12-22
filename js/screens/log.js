@@ -1,7 +1,7 @@
 // سجل التعديلات
-import { S, AUDIT_ACTIONS } from '../state.js?v=1797970477';
-import { esc, fmtDateShort, fmtTime } from '../util.js?v=1797970477';
-import { icon } from '../icons.js?v=1797970477';
+import { S, AUDIT_ACTIONS } from '../state.js?v=1797972611';
+import { esc, fmtDateShort, fmtTime } from '../util.js?v=1797972611';
+import { icon } from '../icons.js?v=1797972611';
 
 export function render(el) {
   const rows = (S.auditLog || []).slice().sort((a, b) => new Date(b.at || 0) - new Date(a.at || 0));

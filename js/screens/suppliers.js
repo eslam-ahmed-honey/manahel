@@ -1,11 +1,11 @@
 // الموردين — اللي بنشتري منهم، ورصيد كل واحد
-import { S, supplierById, supplierDebt, totalSupplierDebt, supplierPurchases, supplierPaymentsOf, purchaseRemaining, activeWarehouses, mainWarehouse } from '../state.js?v=1797970477';
-import { add, update } from '../db.js?v=1797970477';
-import { esc, EGP, num, toast, modal, fmtDate, fmtTime, confirmBox, dayKey } from '../util.js?v=1797970477';
-import { icon } from '../icons.js?v=1797970477';
-import { logEvent } from '../audit.js?v=1797970477';
-import { whatsappPreview, money, businessName, dateTimeText } from '../messages.js?v=1797970477';
-import { showPurchase, startPurchase } from './purchases.js?v=1797970477';
+import { S, supplierById, supplierDebt, totalSupplierDebt, supplierPurchases, supplierPaymentsOf, purchaseRemaining, activeWarehouses, mainWarehouse } from '../state.js?v=1797972611';
+import { add, update } from '../db.js?v=1797972611';
+import { esc, EGP, num, toast, modal, fmtDate, fmtTime, confirmBox, dayKey } from '../util.js?v=1797972611';
+import { icon } from '../icons.js?v=1797972611';
+import { logEvent } from '../audit.js?v=1797972611';
+import { whatsappPreview, money, businessName, dateTimeText } from '../messages.js?v=1797972611';
+import { showPurchase, startPurchase } from './purchases.js?v=1797972611';
 
 export const SUP_TYPES = [
   { id: 'beekeeper', label: 'نحّال' },
