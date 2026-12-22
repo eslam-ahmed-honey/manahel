@@ -1,11 +1,11 @@
 // شاشة البيع
-import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, nextInvoiceNumber, customerById, costPerUnitOf } from '../state.js?v=1797932285';
-import { add, update } from '../db.js?v=1797932285';
-import { esc, EGP, num, qtyTxt, toast, modal, vibrate, uid, dayKey, confirmBox } from '../util.js?v=1797932285';
-import { showInvoice, printInvoice, whatsappInvoice } from '../ui.js?v=1797932285';
-import { icon } from '../icons.js?v=1797932285';
-import { openScanner } from '../scanner.js?v=1797932285';
-import { itemBarcode, normalizeCode } from '../barcode.js?v=1797932285';
+import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, nextInvoiceNumber, customerById, costPerUnitOf } from '../state.js?v=1797933539';
+import { add, update } from '../db.js?v=1797933539';
+import { esc, EGP, num, qtyTxt, toast, modal, vibrate, uid, dayKey, confirmBox } from '../util.js?v=1797933539';
+import { showInvoice, printInvoice, whatsappInvoice } from '../ui.js?v=1797933539';
+import { icon } from '../icons.js?v=1797933539';
+import { openScanner } from '../scanner.js?v=1797933539';
+import { itemBarcode, normalizeCode } from '../barcode.js?v=1797933539';
 
 let cart = new Map();
 let channel = 'retail';
@@ -108,9 +108,9 @@ export function render(el) {
           ${whs.map((w) => `<option value="${w.id}" ${w.id === warehouseId ? 'selected' : ''}>${esc(w.name)}</option>`).join('')}
         </select>
       </label>` : ''}
-    <div class="row" style="gap:8px;margin-bottom:12px">
+    <div class="row sell-search" style="gap:8px;margin-bottom:12px">
       <div style="position:relative;flex:1">
-        <input class="input" id="search" placeholder="دوّر على صنف…" value="${esc(search)}" style="padding-left:44px" />
+        <input class="input" id="search" placeholder="دوّر على صنف…" value="${esc(search)}" style="padding-left:44px" autocomplete="off" />
         <span style="position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);display:grid;place-items:center">${icon('box', 'ic-sm')}</span>
       </div>
       <button class="btn btn-ghost scan-btn" id="scanBtn" aria-label="مسح الباركود">${icon('camera')}</button>
@@ -174,20 +174,28 @@ export function render(el) {
 
   el.querySelectorAll('.item-card').forEach((c) => {
     const id = c.dataset.id;
-    const it = S.items.find((i) => i.id === id);
-    const step = String(unitOf(it)).trim() === 'جرام' ? 10 : 1;
+    const step = 1;
     const inp = c.querySelector('[data-q]');
-    const setQ = (v) => {
+    const setQ = (v, keepFocus) => {
       const n = Math.round((Number(v) || 0) * 1000) / 1000;
       if (n <= 0) cart.delete(id); else cart.set(id, n);
       vibrate(8);
+      const y = window.scrollY;
       render(el);
+      window.scrollTo(0, y);
+      if (keepFocus) {
+        const ni = el.querySelector('.item-card[data-id="' + id + '"] [data-q]');
+        if (ni) { ni.focus(); ni.select(); }
+      }
     };
+    let viaEnter = false;
     c.querySelector('[data-act="plus"]').onclick = (e) => { e.stopPropagation(); setQ((cart.get(id) || 0) + step); };
     c.querySelector('[data-act="minus"]').onclick = (e) => { e.stopPropagation(); setQ((cart.get(id) || 0) - step); };
     inp.onclick = (e) => e.stopPropagation();
-    inp.onchange = () => setQ(num(inp.value));
-    inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } };
+    inp.onfocus = () => inp.select();
+    inp.onpointerup = (e) => { e.stopPropagation(); if (document.activeElement === inp) { e.preventDefault(); inp.select(); } };
+    inp.onchange = () => { const keep = !viaEnter; viaEnter = false; setQ(num(inp.value), keep); };
+    inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); viaEnter = true; inp.blur(); } };
     c.onclick = () => setQ((cart.get(id) || 0) + step);
   });
   const allowBtn = el.querySelector('#allowShortBtn');

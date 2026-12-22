@@ -1,8 +1,8 @@
 // المخزن
-import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, itemById, minStockOf } from '../state.js?v=1797932285';
-import { add } from '../db.js?v=1797932285';
-import { esc, EGP, num, qtyTxt, toast, modal, fmtDate, fmtTime, uid, dayKey, unitOptionsHtml, resolveUnit, vibrate } from '../util.js?v=1797932285';
-import { icon } from '../icons.js?v=1797932285';
+import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, itemById, minStockOf } from '../state.js?v=1797933539';
+import { add } from '../db.js?v=1797933539';
+import { esc, EGP, num, qtyTxt, toast, modal, fmtDate, fmtTime, uid, dayKey, unitOptionsHtml, resolveUnit, vibrate } from '../util.js?v=1797933539';
+import { icon } from '../icons.js?v=1797933539';
 
 const IN_REASONS = { production: 'إنتاج', purchase: 'شراء', sale_return: 'مرتجع بيع', adjust_in: 'تسوية زيادة', count_in: 'تسوية جرد', sale_cancel: 'إلغاء بيعة', sale_edit: 'تعديل فاتورة' };
 const OUT_REASONS = { damage: 'تالف', gift: 'هدية', personal: 'استهلاك شخصي', adjust_out: 'تسوية نقص', count_out: 'تسوية جرد', sample: 'عينة', sale_edit: 'تعديل فاتورة' };
@@ -42,7 +42,7 @@ export function render(el) {
           </span>
           <span class="stepper">
             <button data-act="minus" aria-label="أنقص">−</button>
-            <input class="qty-in" data-stk inputmode="decimal" value="${qtyTxt(q)}" aria-label="الرصيد" />
+            <input class="qty-in" data-stk inputmode="decimal" autocomplete="off" value="${qtyTxt(q)}" aria-label="الرصيد" />
             <button data-act="plus" aria-label="زود">+</button>
           </span>
         </div>`).join('')}
@@ -97,13 +97,13 @@ function bindQuickStock(el, rows) {
     const inp = row.querySelector('[data-stk]');
     const paint = () => {
       const q = stockOf(id, whId);
-      inp.value = qtyTxt(q);
+      if (document.activeElement !== inp) inp.value = qtyTxt(q);
       inp.style.color = colorFor(it, q);
       inp.style.fontWeight = q < 0 ? '900' : '800';
     };
     paint();
-    let timer = null;
     const commit = (val) => {
+      if (val === '' || val == null) { paint(); return; }
       const t = Math.max(0, Math.round((Number(val) || 0) * 1000) / 1000);
       setStock(it, t, el).then(() => { paint(); vibrate(8); });
     };
@@ -120,12 +120,10 @@ function bindQuickStock(el, rows) {
       inp.value = qtyTxt(t);
       commit(t);
     };
-    inp.oninput = () => {
-      if (timer) clearTimeout(timer);
-      timer = setTimeout(() => commit(inp.value), 700);
-    };
-    inp.onblur = () => { if (timer) { clearTimeout(timer); timer = null; commit(inp.value); } };
-    inp.onkeydown = (e) => { if (e.key === 'Enter') { inp.blur(); } };
+    inp.onfocus = () => inp.select();
+    inp.onpointerup = (e) => { if (document.activeElement === inp) { e.preventDefault(); inp.select(); } };
+    inp.onblur = () => commit(inp.value);
+    inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } };
   });
 }
 
