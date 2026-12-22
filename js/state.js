@@ -1,6 +1,6 @@
 // حالة التطبيق والحسابات المشتقة
-import { watch, add, update, isCloud, dbState } from './db.js?v=1797968200';
-import { num, dayKey, toDate, todayKey, uid } from './util.js?v=1797968200';
+import { watch, add, update, isCloud, dbState } from './db.js?v=1797968307';
+import { num, dayKey, toDate, todayKey, uid } from './util.js?v=1797968307';
 
 export const S = {
   items: [], warehouses: [], movements: [], invoices: [], customers: [],
@@ -622,15 +622,15 @@ export function returnedQtyOf(invoiceId, itemId) {
    الخزينة — كل حركة كاش في البرنامج
    ================================================================== */
 export const CASH_KINDS = {
-  sale: 'بيعة كاش',
-  collect: 'تحصيل من عميل',
-  expense: 'مصروف',
-  purchase: 'شراء كاش',
-  supplier: 'دفعة لمورد',
-  return: 'مرتجع كاش',
+  sale: 'مبيعات',
+  collect: 'تحصيل',
+  expense: 'مصاريف',
+  purchase: 'مشتريات',
+  supplier: 'دفعات موردين',
+  return: 'مرتجعات',
   manual: 'إيداع / سحب',
   opening: 'رصيد افتتاحي',
-  cancel: 'إلغاء فاتورة',
+  cancel: 'إلغاء',
 };
 
 /* كل حركة كاش مشتقة من المستندات + الإيداع والسحب اليدوي */
