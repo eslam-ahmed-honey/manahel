@@ -1,9 +1,9 @@
 // الحذف النهائي — تحذير واضح، وبعدين بيعكس كل آثار المستند ويمسحه خلاص
-import { S, invoiceById, customerById, supplierById, itemById, customerDebt, supplierDebt, purchaseRemaining, invoiceRemaining, allocatedTo, cashBalance } from './state.js?v=1797973826';
-import { update, remove } from './db.js?v=1797973826';
-import { num, esc, EGP, toast, modal, qtyTxt, fmtDate } from './util.js?v=1797973826';
-import { icon } from './icons.js?v=1797973826';
-import { logEvent } from './audit.js?v=1797973826';
+import { S, invoiceById, customerById, supplierById, itemById, customerDebt, supplierDebt, purchaseRemaining, invoiceRemaining, allocatedTo, cashBalance } from './state.js?v=1797974310';
+import { update, remove } from './db.js?v=1797974310';
+import { num, esc, EGP, toast, modal, qtyTxt, fmtDate } from './util.js?v=1797974310';
+import { icon } from './icons.js?v=1797974310';
+import { logEvent } from './audit.js?v=1797974310';
 
 const r2 = (n) => Math.round(num(n) * 100) / 100;
 const r3 = (n) => Math.round(num(n) * 1000) / 1000;

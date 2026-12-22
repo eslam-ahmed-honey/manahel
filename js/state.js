@@ -1,6 +1,6 @@
 // حالة التطبيق والحسابات المشتقة
-import { watch, add, update, isCloud, dbState } from './db.js?v=1797973826';
-import { num, dayKey, toDate, todayKey, uid } from './util.js?v=1797973826';
+import { watch, add, update, isCloud, dbState } from './db.js?v=1797974310';
+import { num, dayKey, toDate, todayKey, uid } from './util.js?v=1797974310';
 
 export const S = {
   items: [], warehouses: [], movements: [], invoices: [], customers: [],
@@ -941,6 +941,7 @@ export const AUDIT_ACTIONS = {
   cons_new: 'تسليم أمانة',
   cons_sell: 'بيع من أمانة',
   cons_return: 'رجوع أمانة',
+  cons_payment: 'تحصيل أمانة',
   production_new: 'عصرة',
   production_cancel: 'إلغاء عصرة',
 };

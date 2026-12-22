@@ -1,11 +1,11 @@
 // بضاعة أمانة — بضاعة بتسلمها لمحل، بتخرج من المخزن من غير ما تتحسب بيع
-import { S, activeItems, activeWarehouses, mainWarehouse, itemById, customerById, nextInvoiceNumber, stockOf } from '../state.js?v=1797973826';
-import { add, update } from '../db.js?v=1797973826';
-import { esc, EGP, num, qtyTxt, toast, modal, fmtDate, fmtDateShort, dayKey, todayKey, confirmBox, uid } from '../util.js?v=1797973826';
-import { icon } from '../icons.js?v=1797973826';
-import { logEvent } from '../audit.js?v=1797973826';
-import { whatsappPreview, money, businessName, dateTimeText } from '../messages.js?v=1797973826';
-import { showInvoice } from '../ui.js?v=1797973826';
+import { S, activeItems, activeWarehouses, mainWarehouse, itemById, customerById, nextInvoiceNumber, stockOf, invoiceRemaining, invoicePaid } from '../state.js?v=1797974310';
+import { add, update } from '../db.js?v=1797974310';
+import { esc, EGP, num, qtyTxt, toast, modal, fmtDate, fmtDateShort, dayKey, todayKey, confirmBox, uid } from '../util.js?v=1797974310';
+import { icon } from '../icons.js?v=1797974310';
+import { logEvent } from '../audit.js?v=1797974310';
+import { whatsappPreview, money, businessName, dateTimeText } from '../messages.js?v=1797974310';
+import { showInvoice } from '../ui.js?v=1797974310';
 
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const r3 = (n) => Math.round((Number(n) || 0) * 1000) / 1000;
@@ -26,8 +26,8 @@ export function consSummary(c) {
     soldQty += lineSold(l); retQty += lineReturned(l); leftQty += lineLeft(l);
   }
   const invs = (c.invoiceIds || []).map((id) => (S.invoices || []).find((i) => i.id === id)).filter((i) => i && !i.canceled);
-  const collected = r2(invs.reduce((a, i) => a + (i.payment === 'credit' ? num(i.paidAmount) : num(i.total)), 0));
-  const debt = r2(invs.reduce((a, i) => a + Math.max(0, num(i.total) - num(i.paidAmount)), 0));
+  const collected = r2(invs.reduce((a, i) => a + invoicePaid(i), 0));
+  const debt = r2(invs.reduce((a, i) => a + invoiceRemaining(i), 0));
   return { delivered: r2(delivered), sold: r2(soldVal), returned: r2(retVal), left: r2(leftVal), soldQty: r3(soldQty), retQty: r3(retQty), leftQty: r3(leftQty), collected, debt, invoices: invs };
 }
 
@@ -203,9 +203,10 @@ export function consPage(c, after) {
       </div>
       <div class="s" style="color:var(--muted);margin:-2px 0 8px">${fmtDate(c.date)}${c.phone ? ' • ' + esc(c.phone) : ''}${s.debt > 0 ? ' • مستحق ' + EGP(s.debt) : ''}</div>
       <div class="row" style="gap:8px;margin-bottom:8px">
+        <button class="btn btn-ok btn-sm" id="cPay" style="flex:1"${s.debt > 0.5 ? '' : ' disabled'}>${icon('money', 'ic-sm')} تحصيل ${s.debt > 0.5 ? EGP(s.debt) : ''}</button>
         <button class="btn btn-primary btn-sm" id="cSell" style="flex:1">${icon('sell', 'ic-sm')} حوّل لفاتورة بيع</button>
-        <button class="btn btn-ghost btn-sm" id="cBack" style="flex:1">${icon('arrowIn', 'ic-sm')} رجّع بضاعة</button>
       </div>
+      <button class="btn btn-ghost btn-sm btn-block" id="cBack" style="margin-bottom:8px">${icon('arrowIn', 'ic-sm')} رجّع بضاعة للمخزن</button>
       <button class="btn btn-ghost btn-sm btn-block" id="cWa" style="margin-bottom:10px">${icon('chat', 'ic-sm')} ابعت كشف الأمانة واتساب</button>
       ${rows}
       ${(s.invoices || []).length ? `<div class="sec-title" style="margin:10px 2px 6px"><h2 style="font-size:15px">فواتير من الأمانة</h2></div>${s.invoices.map((i) => `<div class="list-row" data-inv="${i.id}" style="cursor:pointer;margin-bottom:6px"><span class="grow"><span class="t">${esc(i.number)}</span><span class="s">${fmtDateShort(i.date)} • ${i.payment === 'credit' ? 'آجل' : 'كاش'}</span></span><span class="end">${EGP(i.total)}</span></div>`).join('')}` : ''}`,
@@ -214,10 +215,70 @@ export function consPage(c, after) {
 
   const fresh = () => (S.consignments || []).find((x) => x.id === c.id) || c;
   m.el.querySelector('#cSell').onclick = () => { m.close(); sellFromCons(fresh(), () => { after && after(); consPage(fresh(), after); }); };
+  const payBtn = m.el.querySelector('#cPay');
+  if (payBtn) payBtn.onclick = () => { m.close(); collectFromCons(fresh(), () => { after && after(); consPage(fresh(), after); }); };
   m.el.querySelector('#cBack').onclick = () => { m.close(); returnFromCons(fresh(), () => { after && after(); consPage(fresh(), after); }); };
   m.el.querySelector('#cWa').onclick = () => whatsappPreview('كشف أمانة — ' + c.shopName, stmt(), c.phone);
   m.el.querySelectorAll('[data-inv]').forEach((row) => {
     row.onclick = () => { const inv = (S.invoices || []).find((i) => i.id === row.dataset.inv); if (inv) { m.close(); showInvoice(inv); } };
+  });
+  return m;
+}
+
+
+/* تحصيل فلوس من محل أمانة: بينزل من المستحق ويدخل الخزينة */
+function collectFromCons(c, after) {
+  const s = consSummary(c);
+  const unpaid = (s.invoices || []).filter((i) => invoiceRemaining(i) > 0.5).sort((a, b) => new Date(a.date) - new Date(b.date));
+  if (s.debt <= 0.5 || !unpaid.length) { toast('مفيش مبلغ مستحق على الأمانة دي', 'err'); return; }
+  const m = modal({
+    title: 'تحصيل من أمانة ' + c.shopName,
+    body: `
+      <div class="s" style="color:var(--muted);margin-bottom:10px">المستحق عليه: <b style="color:var(--danger)">${EGP(s.debt)}</b></div>
+      <label class="field"><span>المبلغ اللي دفعته</span><input class="input" id="cpAmt" inputmode="decimal" value="${s.debt}" placeholder="0" style="font-size:20px;font-weight:800;text-align:center" /></label>
+      <label class="field"><span>التاريخ</span><input class="input" id="cpDate" type="date" value="${dayKey(new Date())}" /></label>
+      <label class="field"><span>ملاحظة</span><input class="input" id="cpNote" placeholder="اختياري" /></label>
+      <div class="s" style="color:var(--muted);font-size:12px">المبلغ هيتوزع على فواتير الأمانة (الأقدم الأول) ويدخل الخزينة، والمستحق هينزل بنفس المبلغ.</div>`,
+    actions: [
+      { label: 'إلغاء', cls: 'btn-ghost' },
+      {
+        label: 'تسجيل التحصيل', cls: 'btn-ok', onClick: async () => {
+          const amount = r2(num(m.el.querySelector('#cpAmt').value));
+          if (!(amount > 0)) { toast('اكتب مبلغ', 'err'); return false; }
+          if (amount > s.debt + 0.01) { toast('المبلغ أكبر من المستحق', 'err'); return false; }
+          const dateIso = (m.el.querySelector('#cpDate').value || dayKey(new Date())) + 'T12:00:00';
+          const note = (m.el.querySelector('#cpNote').value || '').trim();
+          const customerId = (unpaid.find((i) => i.customerId) || {}).customerId || null;
+          // توزيع المبلغ على الفواتير الأقدم الأول
+          const allocs = [];
+          let left = amount;
+          for (const inv of unpaid) {
+            if (left <= 0.004) break;
+            const take = Math.min(left, invoiceRemaining(inv));
+            if (take > 0.004) { allocs.push({ invoiceId: inv.id, amount: r2(take) }); left = r2(left - take); }
+          }
+          try {
+            await add('payments', {
+              customerId,
+              amount,
+              date: dateIso,
+              note: note || ('تحصيل أمانة — ' + c.shopName),
+              allocations: allocs,
+              consignmentId: c.id,
+              createdAt: new Date().toISOString(),
+            });
+            logEvent('cons_payment', c.shopName, EGP(amount));
+            toast('اتسجل التحصيل', 'ok');
+            setTimeout(() => m.close(), 350);
+            after && after();
+          } catch (e) {
+            console.error(e);
+            toast('مش قادر أسجل التحصيل', 'err');
+            return false;
+          }
+        },
+      },
+    ],
   });
   return m;
 }
