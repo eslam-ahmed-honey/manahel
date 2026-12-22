@@ -1,6 +1,6 @@
 // تصدير إكسيل (.xlsx) — ملفات حقيقية، عربي RTL، أرقام كأرقام
-import { S, stockOf, activeItems, costPerUnitOf, mainWarehouse } from './state.js?v=1797955216';
-import { num } from './util.js?v=1797955216';
+import { S, stockOf, activeItems, costPerUnitOf, mainWarehouse } from './state.js?v=1797955256';
+import { num } from './util.js?v=1797955256';
 
 let loading = null;
 
@@ -48,6 +48,7 @@ export async function saveXlsx(filename, sheets) {
     applyFmt(s.dateCols, 'dd/mm/yyyy');
     applyFmt(s.moneyCols, '#,##0.00');
     applyFmt(s.qtyCols, '#,##0.###');
+    applyFmt(s.numCols, '#,##0.##');
     X.utils.book_append_sheet(wb, ws, s.name);
   }
   wb.Workbook = { Views: [{ RTL: true }] };
@@ -84,7 +85,7 @@ export function exportMonthReport(d) {
   rows.push([], ['أعلى ٥ أصناف مبيعًا'], ['#', 'الصنف', 'الكمية', 'القيمة']);
   (d.top || []).forEach((t, i) => rows.push([i + 1, t.name + (t.unit ? ' — ' + t.unit : ''), qty(t.qty), money(t.total)]));
   const monthStamp = (() => { const x = d.from; return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0'); })();
-  return saveXlsx('تقرير-شهر-' + monthStamp + '.xlsx', [{ name: 'تقرير الشهر', rows, cols: [22, 26, 14, 14], moneyCols: [1] }]);
+  return saveXlsx('تقرير-شهر-' + monthStamp + '.xlsx', [{ name: 'تقرير الشهر', rows, cols: [22, 26, 14, 14], numCols: [1] }]);
 }
 
 /* ---------- الفواتير ---------- */
