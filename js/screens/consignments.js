@@ -1,10 +1,10 @@
 // بضاعة أمانة — بضاعة بتسلمها لمحل، بتخرج من المخزن من غير ما تتحسب بيع
-import { S, activeItems, activeWarehouses, mainWarehouse, itemById, customerById, nextInvoiceNumber, stockOf } from '../state.js?v=1797969031';
-import { add, update } from '../db.js?v=1797969031';
-import { esc, EGP, num, qtyTxt, toast, modal, fmtDate, fmtDateShort, dayKey, todayKey, confirmBox, uid } from '../util.js?v=1797969031';
-import { icon } from '../icons.js?v=1797969031';
-import { whatsappPreview, money, businessName, dateTimeText } from '../messages.js?v=1797969031';
-import { showInvoice } from '../ui.js?v=1797969031';
+import { S, activeItems, activeWarehouses, mainWarehouse, itemById, customerById, nextInvoiceNumber, stockOf } from '../state.js?v=1797969145';
+import { add, update } from '../db.js?v=1797969145';
+import { esc, EGP, num, qtyTxt, toast, modal, fmtDate, fmtDateShort, dayKey, todayKey, confirmBox, uid } from '../util.js?v=1797969145';
+import { icon } from '../icons.js?v=1797969145';
+import { whatsappPreview, money, businessName, dateTimeText } from '../messages.js?v=1797969145';
+import { showInvoice } from '../ui.js?v=1797969145';
 
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const r3 = (n) => Math.round((Number(n) || 0) * 1000) / 1000;
@@ -211,8 +211,9 @@ export function consPage(c, after) {
     actions: [{ label: 'إغلاق', cls: 'btn-ghost' }],
   });
 
-  m.el.querySelector('#cSell').onclick = () => { m.close(); sellFromCons(c, () => { after && after(); consPage(c, after); }); };
-  m.el.querySelector('#cBack').onclick = () => { m.close(); returnFromCons(c, () => { after && after(); consPage(c, after); }); };
+  const fresh = () => (S.consignments || []).find((x) => x.id === c.id) || c;
+  m.el.querySelector('#cSell').onclick = () => { m.close(); sellFromCons(fresh(), () => { after && after(); consPage(fresh(), after); }); };
+  m.el.querySelector('#cBack').onclick = () => { m.close(); returnFromCons(fresh(), () => { after && after(); consPage(fresh(), after); }); };
   m.el.querySelector('#cWa').onclick = () => whatsappPreview('كشف أمانة — ' + c.shopName, stmt(), c.phone);
   m.el.querySelectorAll('[data-inv]').forEach((row) => {
     row.onclick = () => { const inv = (S.invoices || []).find((i) => i.id === row.dataset.inv); if (inv) { m.close(); showInvoice(inv); } };
