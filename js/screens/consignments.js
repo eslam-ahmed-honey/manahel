@@ -1,10 +1,10 @@
 // بضاعة أمانة — بضاعة بتسلمها لمحل، بتخرج من المخزن من غير ما تتحسب بيع
-import { S, activeItems, activeWarehouses, mainWarehouse, itemById, customerById, nextInvoiceNumber, stockOf } from '../state.js?v=1797968910';
-import { add, update } from '../db.js?v=1797968910';
-import { esc, EGP, num, qtyTxt, toast, modal, fmtDate, fmtDateShort, dayKey, todayKey, confirmBox, uid } from '../util.js?v=1797968910';
-import { icon } from '../icons.js?v=1797968910';
-import { whatsappPreview, money, businessName, dateTimeText } from '../messages.js?v=1797968910';
-import { showInvoice } from '../ui.js?v=1797968910';
+import { S, activeItems, activeWarehouses, mainWarehouse, itemById, customerById, nextInvoiceNumber, stockOf } from '../state.js?v=1797968981';
+import { add, update } from '../db.js?v=1797968981';
+import { esc, EGP, num, qtyTxt, toast, modal, fmtDate, fmtDateShort, dayKey, todayKey, confirmBox, uid } from '../util.js?v=1797968981';
+import { icon } from '../icons.js?v=1797968981';
+import { whatsappPreview, money, businessName, dateTimeText } from '../messages.js?v=1797968981';
+import { showInvoice } from '../ui.js?v=1797968981';
 
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const r3 = (n) => Math.round((Number(n) || 0) * 1000) / 1000;
@@ -276,11 +276,13 @@ function sellFromCons(c, after) {
         warehouseId: c.warehouseId || mainWarehouse().id,
         note: 'من أمانة ' + c.shopName, fromConsignment: c.id, createdAt: now,
       });
-      const newLines = (c.lines || []).map((l) => {
+      const cur = (S.consignments || []).find((x) => x.id === c.id) || c;
+      const newLines = (cur.lines || []).map((l) => {
         const hit = out.find((x) => x.l.itemId === l.itemId);
         return hit ? { ...l, soldQty: r3(lineSold(l) + hit.q) } : l;
       });
-      await update('consignments', c.id, { lines: newLines, invoiceIds: [...(c.invoiceIds || []), invId] });
+      const cur2 = (S.consignments || []).find((x) => x.id === c.id) || c;
+      await update('consignments', c.id, { lines: newLines, invoiceIds: [...(cur2.invoiceIds || []), invId] });
       m.close();
       toast('اتعملت الفاتورة', 'ok');
       after && after();
@@ -328,7 +330,8 @@ function returnFromCons(c, after) {
           note: 'رجوع أمانة — ' + c.shopName,
         });
       }
-      const newLines = (c.lines || []).map((l) => {
+      const cur = (S.consignments || []).find((x) => x.id === c.id) || c;
+      const newLines = (cur.lines || []).map((l) => {
         const hit = out.find((x) => x.l.itemId === l.itemId);
         return hit ? { ...l, returnedQty: r3(lineReturned(l) + hit.q) } : l;
       });

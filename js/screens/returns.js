@@ -1,9 +1,9 @@
 // المرتجعات — أرشيف البضاعة اللي رجعت من العملاء
-import { S, returnsTotal, invoiceById } from '../state.js?v=1797968910';
-import { esc, EGP, num, qtyTxt, fmtDate, fmtTime, modal } from '../util.js?v=1797968910';
-import { icon } from '../icons.js?v=1797968910';
-import { cancelReturn } from '../returnlog.js?v=1797968910';
-import { showInvoice } from '../ui.js?v=1797968910';
+import { S, returnsTotal, invoiceById } from '../state.js?v=1797968981';
+import { esc, EGP, num, qtyTxt, fmtDate, fmtTime, modal } from '../util.js?v=1797968981';
+import { icon } from '../icons.js?v=1797968981';
+import { cancelReturn } from '../returnlog.js?v=1797968981';
+import { showInvoice } from '../ui.js?v=1797968981';
 
 export function render(el) {
   const all = (S.returns || []).slice().sort((a, b) => new Date(b.date) - new Date(a.date));
