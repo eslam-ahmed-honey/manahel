@@ -1,9 +1,10 @@
 // عناصر مشتركة: القائمة، الفاتورة، الطباعة، واتساب
-import { S, itemById, customerById, stockOf, invoicePaid, invoiceRemaining, allocationsOf, allocatedTo } from './state.js?v=1797965010';
-import { esc, EGP, fmtDate, fmtTime, num, qtyTxt, modal, toast, confirmBox, vibrate, seasonLabel } from './util.js?v=1797965010';
-import { remove, update, add } from './db.js?v=1797965010';
-import { icon } from './icons.js?v=1797965010';
-import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1797965010';
+import { S, itemById, customerById, stockOf, invoicePaid, invoiceRemaining, allocationsOf, allocatedTo } from './state.js?v=1797965486';
+import { esc, EGP, fmtDate, fmtTime, num, qtyTxt, modal, toast, confirmBox, vibrate, seasonLabel } from './util.js?v=1797965486';
+import { remove, update, add } from './db.js?v=1797965486';
+import { icon } from './icons.js?v=1797965486';
+import { MORE_ITEMS } from './menu.js?v=1797965486';
+import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1797965486';
 
 export function showMoreMenu() {
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -17,19 +18,7 @@ export function showMoreMenu() {
     title: 'المزيد',
     body: `
       <div class="list more-list">
-        ${item('invoices', 'sell', 'الفواتير', 'أرشيف كل الفواتير')}
-        ${item('movements', 'transfer', 'آخر الحركات', 'دخول وخروج البضاعة')}
-        ${item('expenses', 'wallet', 'المصاريف', 'عادية ودورية')}
-        ${item('profits', 'chart', 'الأرباح', 'الربح لكل صنف')}
-        ${item('seasons', 'calendar', 'المواسم', 'إنتاج ومقارنة')}
-        ${item('prices', 'money', 'قايمة الأسعار', 'قطاعي وجملة')}
-        ${item('priceadjust', 'money', 'تعديل الأسعار', 'بنسخة واحدة')}
-        ${item('orders', 'sell', 'الطلبيات', 'لحد التسليم')}
-        ${item('qrcards', 'barcode', 'كروت المنتجات', 'QR للمنحل')}
-        ${item('hives', 'box', 'الخلايا', 'تغذية وعلاج')}
-        ${item('count', 'box', 'جرد', 'عدّ وتسوية')}
-        ${item('backup', 'download', 'نسخة احتياطية', 'حفظ واسترجاع')}
-        ${item('settings', 'settings', 'الإعدادات', 'أصناف ومخازن')}
+        ${MORE_ITEMS.map((x) => item(x.r, x.ic, x.t, x.s)).join('')}
         <button class="list-row more-row" id="themeRow">
           <span class="ico-box">${icon(dark ? 'sun' : 'moon')}</span>
           <span class="grow"><span class="t">${dark ? 'الوضع النهاري' : 'الوضع الليلي'}</span><span class="s">تغيير شكل البرنامج</span></span>

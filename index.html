@@ -10,11 +10,11 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="مناحل عزة الاسلام" />
 <title>مناحل عزة الاسلام — برنامج التجارة</title>
-<link rel="manifest" href="manifest.webmanifest?v=1797965010" />
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=1797965010" />
-<link rel="icon" href="icons/icon-192.png?v=1797965010" />
-<link rel="stylesheet" href="css/fonts.css?v=1797965010" />
-<link rel="stylesheet" href="css/styles.css?v=1797965010" />
+<link rel="manifest" href="manifest.webmanifest?v=1797965486" />
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=1797965486" />
+<link rel="icon" href="icons/icon-192.png?v=1797965486" />
+<link rel="stylesheet" href="css/fonts.css?v=1797965486" />
+<link rel="stylesheet" href="css/styles.css?v=1797965486" />
 <script>
   // الوضع الليلي: يبدأ من اختيار المستخدم أو من إعداد النظام
   (function () {
@@ -53,7 +53,9 @@
     </div>
   </header>
 
-  <main id="screen" class="screen"></main>
+  <div class="app-body">
+    <aside class="sidebar" id="sidebar" aria-label="المزيد"></aside>
+    <div class="app-main">
 
   <nav class="bottomnav" id="bottomNav">
     <a class="nav-item more-slot" data-route="more">
@@ -80,14 +82,17 @@
       <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>
       <span>التقارير</span>
     </a>
-  </nav>
+    </nav>
+      <main id="screen" class="screen"></main>
+    </div>
+  </div>
 
   <div id="modalRoot"></div>
   <div id="toastRoot" class="toast-root"></div>
 </div>
 <div id="printRoot"></div>
 
-<script src="js/jsbarcode.min.js?v=1797965010"></script>
-<script type="module" src="js/app.js?v=1797965010"></script>
+<script src="js/jsbarcode.min.js?v=1797965486"></script>
+<script type="module" src="js/app.js?v=1797965486"></script>
 </body>
 </html>

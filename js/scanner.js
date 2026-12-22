@@ -1,7 +1,7 @@
 // ماسح الباركود بالكاميرا — مع إدخال يدوي بديل
-import { esc, toast, modal, vibrate } from './util.js?v=1797965010';
-import { icon } from './icons.js?v=1797965010';
-import { normalizeCode } from './barcode.js?v=1797965010';
+import { esc, toast, modal, vibrate } from './util.js?v=1797965486';
+import { icon } from './icons.js?v=1797965486';
+import { normalizeCode } from './barcode.js?v=1797965486';
 
 export function openScanner(onCode) {
   const supported = typeof window !== 'undefined' && 'BarcodeDetector' in window;

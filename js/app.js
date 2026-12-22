@@ -1,28 +1,30 @@
 // نقطة البداية
-import { firebaseConfig } from './firebase-config.js?v=1797965010';
-import { initDb, onAuth, signIn, signOutNow, dbState, isCloud } from './db.js?v=1797965010';
-import { S, startState } from './state.js?v=1797965010';
-import { esc, toast } from './util.js?v=1797965010';
-import * as home from './screens/home.js?v=1797965010';
-import * as sell from './screens/sell.js?v=1797965010';
-import * as stock from './screens/stock.js?v=1797965010';
-import * as customers from './screens/customers.js?v=1797965010';
-import * as expenses from './screens/expenses.js?v=1797965010';
-import * as reports from './screens/reports.js?v=1797965010';
-import * as reportsHub from './screens/reportsHub.js?v=1797965010';
-import * as settings from './screens/settings.js?v=1797965010';
-import * as movements from './screens/movements.js?v=1797965010';
-import * as invoices from './screens/invoices.js?v=1797965010';
-import * as backup from './screens/backup.js?v=1797965010';
-import * as prices from './screens/prices.js?v=1797965010';
-import * as count from './screens/count.js?v=1797965010';
-import * as profits from './screens/profits.js?v=1797965010';
-import * as priceadjust from './screens/priceadjust.js?v=1797965010';
-import * as hives from './screens/hives.js?v=1797965010';
-import * as orders from './screens/orders.js?v=1797965010';
-import * as qrcards from './screens/qrcards.js?v=1797965010';
-import * as seasons from './screens/seasons.js?v=1797965010';
-import { ensureWeeklyReport } from './weekly.js?v=1797965010';
+import { firebaseConfig } from './firebase-config.js?v=1797965486';
+import { initDb, onAuth, signIn, signOutNow, dbState, isCloud } from './db.js?v=1797965486';
+import { S, startState } from './state.js?v=1797965486';
+import { esc, toast } from './util.js?v=1797965486';
+import * as home from './screens/home.js?v=1797965486';
+import * as sell from './screens/sell.js?v=1797965486';
+import * as stock from './screens/stock.js?v=1797965486';
+import * as customers from './screens/customers.js?v=1797965486';
+import * as expenses from './screens/expenses.js?v=1797965486';
+import * as reports from './screens/reports.js?v=1797965486';
+import * as reportsHub from './screens/reportsHub.js?v=1797965486';
+import * as settings from './screens/settings.js?v=1797965486';
+import * as movements from './screens/movements.js?v=1797965486';
+import * as invoices from './screens/invoices.js?v=1797965486';
+import * as backup from './screens/backup.js?v=1797965486';
+import * as prices from './screens/prices.js?v=1797965486';
+import * as count from './screens/count.js?v=1797965486';
+import * as profits from './screens/profits.js?v=1797965486';
+import * as priceadjust from './screens/priceadjust.js?v=1797965486';
+import * as hives from './screens/hives.js?v=1797965486';
+import * as orders from './screens/orders.js?v=1797965486';
+import * as qrcards from './screens/qrcards.js?v=1797965486';
+import * as seasons from './screens/seasons.js?v=1797965486';
+import { ensureWeeklyReport } from './weekly.js?v=1797965486';
+import { MORE_ITEMS } from './menu.js?v=1797965486';
+import { icon } from './icons.js?v=1797965486';
 
 const SCREENS = { home, sell, stock, customers, expenses, reports: reportsHub, report: reports, settings, movements, invoices, backup, prices, count, profits, priceadjust, hives, orders, qrcards, seasons };
 const NAV_MAP = { home: 'home', sell: 'sell', stock: 'stock', customers: 'customers', reports: 'reports', report: 'reports', seasons: 'reports', profits: 'reports', expenses: 'reports', settings: '', movements: '', invoices: '', backup: '', prices: '', count: '', priceadjust: '', hives: '', orders: '', qrcards: '' };
@@ -90,6 +92,43 @@ function showAuth() {
 
 let weeklyChecked = false;
 
+function buildSidebar() {
+  const el = document.getElementById('sidebar');
+  if (!el || el.dataset.built === '1') return;
+  const dark = currentTheme() === 'dark';
+  el.innerHTML = `
+    <div class="side-head">${icon('menu', 'ic-sm')} المزيد</div>
+    <div class="side-list">
+      ${MORE_ITEMS.map((x) => `
+        <button class="side-item" data-side="${x.r}">
+          ${icon(x.ic, 'ic-sm')}<span>${x.t}</span>
+        </button>`).join('')}
+      <button class="side-item" id="sideTheme">
+        ${icon(dark ? 'sun' : 'moon', 'ic-sm')}<span>${dark ? 'الوضع النهاري' : 'الوضع الليلي'}</span>
+      </button>
+    </div>`;
+  el.dataset.built = '1';
+  el.querySelectorAll('[data-side]').forEach((b) => {
+    b.onclick = () => { location.hash = '#/' + b.dataset.side; };
+  });
+  const th = el.querySelector('#sideTheme');
+  if (th) th.onclick = () => { toggleTheme(); buildSidebarRefresh(); };
+}
+
+function buildSidebarRefresh() {
+  const el = document.getElementById('sidebar');
+  if (!el) return;
+  const dark = currentTheme() === 'dark';
+  const btn = el.querySelector('#sideTheme');
+  if (btn) btn.innerHTML = `${icon(dark ? 'sun' : 'moon', 'ic-sm')}<span>${dark ? 'الوضع النهاري' : 'الوضع الليلي'}</span>`;
+}
+
+function markSidebar(route) {
+  document.querySelectorAll('.side-item[data-side]').forEach((b) => {
+    b.classList.toggle('on', b.dataset.side === route);
+  });
+}
+
 function renderRoute() {
   const h = (location.hash || '#/home').replace('#/', '');
   const [name, param] = h.split('/');
@@ -102,6 +141,7 @@ function renderRoute() {
   document.querySelectorAll('.nav-item').forEach((a) => {
     a.classList.toggle('on', !!navKey && a.dataset.route === navKey);
   });
+  markSidebar(key);
   try {
     SCREENS[key].render(el, param);
   } catch (e) {
@@ -117,6 +157,7 @@ function renderApp() {
   $('app').hidden = false;
   if (S.settings && S.settings.businessName) $('brandName').textContent = S.settings.businessName;
   $('brandSub').textContent = isCloud() ? 'البيانات متزامنة' : 'وضع المعاينة';
+  buildSidebar();
   renderRoute();
 }
 
@@ -134,13 +175,7 @@ window.addEventListener('online', () => { setNet(); toast('رجع الاتصال
 window.addEventListener('offline', () => { setNet(); toast('بدون إنترنت — الشغل بيتسجل على الجهاز'); });
 
 function layoutNav() {
-  const nav = document.getElementById('bottomNav');
-  const app = document.getElementById('app');
-  const screen = document.getElementById('screen');
-  if (!nav || !app || !screen) return;
-  const desktop = window.innerWidth >= 900;
-  if (desktop && nav.nextElementSibling !== screen) app.insertBefore(nav, screen);
-  else if (!desktop && nav.previousElementSibling !== screen) app.appendChild(nav);
+  // شريط التنقل جوه .app-main: ثابت تحت على الموبايل، صف فوق المحتوى على الديسكتوب (CSS)
 }
 
 async function boot() {
@@ -171,8 +206,6 @@ async function boot() {
       go(r);
     });
   });
-  layoutNav();
-  window.addEventListener('resize', layoutNav);
   const menuBtn = $('menuBtn');
   if (menuBtn) menuBtn.onclick = () => openMenu();
   if (navigator.serviceWorker) {
