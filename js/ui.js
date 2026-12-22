@@ -1,9 +1,9 @@
 // عناصر مشتركة: القائمة، الفاتورة، الطباعة، واتساب
-import { S, itemById, customerById, stockOf, invoicePaid, invoiceRemaining } from './state.js?v=1797928859';
-import { esc, EGP, fmtDate, fmtTime, num, qtyTxt, modal, toast, confirmBox, vibrate } from './util.js?v=1797928859';
-import { remove, update, add } from './db.js?v=1797928859';
-import { icon } from './icons.js?v=1797928859';
-import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1797928859';
+import { S, itemById, customerById, stockOf, invoicePaid, invoiceRemaining } from './state.js?v=1797929205';
+import { esc, EGP, fmtDate, fmtTime, num, qtyTxt, modal, toast, confirmBox, vibrate } from './util.js?v=1797929205';
+import { remove, update, add } from './db.js?v=1797929205';
+import { icon } from './icons.js?v=1797929205';
+import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1797929205';
 
 export function showMoreMenu() {
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -20,6 +20,8 @@ export function showMoreMenu() {
         ${item('movements', 'transfer', 'آخر الحركات', 'كل دخول وخروج بضاعة بالتاريخ')}
         ${item('expenses', 'wallet', 'المصاريف', 'مصاريف عادية ودورية')}
         ${item('reports', 'chart', 'التقارير', 'مبيعات، ربح، ديون، مخزون')}
+        ${item('prices', 'money', 'قايمة الأسعار', 'أسعار قطاعي وجملة جاهزة للإرسال')}
+        ${item('count', 'box', 'جرد', 'عدّ البضاعة وتسوية الفرق')}
         ${item('backup', 'download', 'نسخة احتياطية', 'احفظ أو رجّع نسخة من بياناتك')}
         ${item('settings', 'settings', 'الإعدادات', 'الأصناف والمخازن')}
         <button class="list-row" id="themeRow" style="width:100%;text-align:right;cursor:pointer">
@@ -57,45 +59,54 @@ export function whatsappInvoice(inv) {
 }
 
 /* ---------- الطباعة ---------- */
-export function printInvoice(inv) {
+export function invoicePaper(inv) {
   const st = S.settings || {};
   const name = st.businessName || 'مناحل عزة الاسلام';
   const phone = st.phone || '01066247193';
-  const rows = (inv.lines || []).map((l, i) =>
-    `<tr><td style="width:30px">${i + 1}</td><td>${esc(l.name)}</td><td style="width:56px">${qtyTxt(l.qty)}</td><td style="width:78px">${EGP(l.price)}</td><td style="width:86px">${EGP(l.total)}</td></tr>`
-  ).join('');
   const ch = inv.channel === 'wholesale' ? 'جملة' : 'قطاعي';
   const pay = inv.payment === 'credit' ? 'آجل' : 'كاش';
   const rest = invoiceRemaining(inv);
-  document.getElementById('printRoot').innerHTML = `
-    <div class="invoice-paper">
-      <div class="ip-head">
-        <div class="ip-logo">🐝</div>
-        <h1>${esc(name)}</h1>
-        <div class="ip-tag">عسل طبيعي — جملة وقطاعي</div>
-        <div class="ip-phone">واتساب: ${esc(phone)}${st.address ? ' — ' + esc(st.address) : ''}</div>
-      </div>
-      <div class="ip-box">
-        <div><span>فاتورة رقم</span><b>${esc(inv.number || '')}</b></div>
-        <div><span>التاريخ</span><b>${fmtDate(inv.date)} — ${fmtTime(inv.date)}</b></div>
-      </div>
-      <div class="ip-box">
-        <div><span>العميل</span><b>${esc(inv.customerName || 'عميل نقدي')}</b></div>
-        <div><span>النوع</span><b>${ch} / ${pay}</b></div>
-      </div>
-      <table>
-        <thead><tr><th>#</th><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead>
-        <tbody>${rows}</tbody>
-      </table>
-      <div class="ip-totals">
-        ${num(inv.discount) > 0 ? `<div class="row-line"><span>الخصم</span><b>−${EGP(inv.discount)}</b></div>` : ''}
-        <div class="row-line"><span>الإجمالي</span><b>${EGP(inv.total)}</b></div>
-        <div class="row-line"><span>المدفوع</span><b>${EGP(invoicePaid(inv))}</b></div>
-        ${rest > 0.5 ? `<div class="row-line rest"><span>الباقي (آجل)</span><b>${EGP(rest)}</b></div>` : ''}
-      </div>
-      ${inv.note ? `<div class="ip-note">ملاحظة: ${esc(inv.note)}</div>` : ''}
-      <div class="ip-foot">شكرًا لتعاملكم معنا 🐝<br>${esc(name)} — ${esc(phone)}</div>
-    </div>`;
+  const rows = (inv.lines || []).map((l, i) => {
+    const it = itemById(l.itemId);
+    const unit = (it && it.unitLabel) || '';
+    return `<tr><td style="width:26px">${i + 1}</td><td>${esc(String(l.name || '').split('—')[0].trim())}</td><td style="width:44px">${esc(unit)}</td><td style="width:52px">${qtyTxt(l.qty)}</td><td style="width:70px">${EGP(l.price)}</td><td style="width:80px">${EGP(l.total)}</td></tr>`;
+  }).join('');
+  return `<div class="invoice-paper">
+    <div class="ip-head">
+      <div class="ip-logo">🐝</div>
+      <h1>${esc(name)}</h1>
+      <div class="ip-tag">عسل طبيعي — جملة وقطاعي</div>
+      <div class="ip-phone">واتساب: ${esc(phone)}${st.address ? ' — ' + esc(st.address) : ''}</div>
+    </div>
+    <div class="ip-box">
+      <div><span>فاتورة رقم</span><b>${esc(inv.number || '')}</b></div>
+      <div><span>التاريخ</span><b>${fmtDate(inv.date)} — ${fmtTime(inv.date)}</b></div>
+    </div>
+    <div class="ip-box">
+      <div><span>العميل</span><b>${esc(inv.customerName || 'عميل نقدي')}</b></div>
+      <div><span>النوع</span><b>${ch} / ${pay}</b></div>
+    </div>
+    <table>
+      <thead><tr><th>#</th><th>الصنف</th><th>الوحدة</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div class="ip-totals">
+      ${num(inv.discount) > 0 ? `<div class="row-line"><span>الخصم</span><b>−${EGP(inv.discount)}</b></div>` : ''}
+      <div class="row-line"><span>الإجمالي</span><b>${EGP(inv.total)}</b></div>
+      <div class="row-line"><span>المدفوع</span><b>${EGP(invoicePaid(inv))}</b></div>
+      ${rest > 0.5 ? `<div class="row-line rest"><span>الباقي (آجل)</span><b>${EGP(rest)}</b></div>` : `<div class="row-line"><span>الحالة</span><b>مدفوعة بالكامل ✅</b></div>`}
+    </div>
+    ${inv.note ? `<div class="ip-note">ملاحظة: ${esc(inv.note)}</div>` : ''}
+    ${inv.canceled ? '<div class="ip-note" style="color:#C0392B;font-weight:800">فاتورة ملغية</div>' : ''}
+    <div class="ip-sign">
+      <div class="ip-sign-line">توقيع المستلم</div>
+    </div>
+    <div class="ip-foot">شكرًا لتعاملكم معنا 🐝<br>${esc(name)} — ${esc(phone)}</div>
+  </div>`;
+}
+
+export function printInvoice(inv) {
+  document.getElementById('printRoot').innerHTML = invoicePaper(inv);
   window.print();
 }
 
@@ -103,18 +114,6 @@ export function printInvoice(inv) {
 export function showInvoice(inv) {
   const ch = inv.channel === 'wholesale' ? 'جملة' : 'قطاعي';
   const pay = inv.payment === 'credit' ? 'آجل' : 'كاش';
-  const unitOf = (l) => {
-    const it = itemById(l.itemId);
-    return (it && it.unitLabel) || '';
-  };
-  const lines = (inv.lines || []).map((l) =>
-    `<div class="cart-line inv-line">
-      <span class="nm">${esc(l.name)}${unitOf(l) && !String(l.name || '').includes(unitOf(l)) ? `<span class="unit-sm">${esc(unitOf(l))}</span>` : ''}</span>
-      <span class="q">${qtyTxt(l.qty)} × ${EGP(l.price)}</span>
-      <span class="end">${EGP(l.total)}</span>
-    </div>`
-  ).join('');
-  const discount = num(inv.discount);
   const rest = invoiceRemaining(inv);
   const actionsList = [
     { label: 'طباعة', cls: 'btn-ghost', onClick: () => { setTimeout(() => printInvoice(inv), 80); } },
@@ -131,22 +130,7 @@ export function showInvoice(inv) {
 
   const m = modal({
     title: 'فاتورة ' + (inv.number || ''),
-    body: `
-      ${inv.canceled ? '<div class="card" style="margin-bottom:8px;background:var(--danger-soft);color:#C0392B;font-weight:800;font-size:13px">فاتورة ملغية — الكميات رجعت للمخزن</div>' : ''}
-      <div class="row" style="justify-content:space-between;margin-bottom:8px">
-        <span class="badge ${inv.channel === 'wholesale' ? 'blue' : 'amber'}">${ch}</span>
-        <span class="badge ${inv.payment === 'credit' ? 'danger' : 'ok'}">${pay}</span>
-        <span class="s" style="color:#7A6E5F">${fmtDate(inv.date)} ${fmtTime(inv.date)}</span>
-      </div>
-      <div class="s" style="color:#7A6E5F;margin-bottom:6px">العميل: ${esc(inv.customerName || 'عميل نقدي')}</div>
-      ${lines}
-      ${discount > 0 ? `<div class="cart-line"><span class="nm">الخصم</span><span class="end" style="color:#C0392B">−${EGP(discount)}</span></div>` : ''}
-      <div class="cart-line" style="border-top:2px solid var(--line);margin-top:6px">
-        <span class="nm" style="font-size:17px">الإجمالي</span><span class="end" style="font-size:20px">${EGP(inv.total)}</span>
-      </div>
-      ${inv.payment === 'credit' ? `<div class="cart-line"><span class="nm">المدفوع</span><span class="end">${EGP(invoicePaid(inv))}</span></div>` : ''}
-      ${rest > 0.5 ? `<div class="cart-line"><span class="nm">الباقي آجل</span><span class="end" style="color:#C0392B">${EGP(rest)}</span></div>` : ''}
-      ${inv.note ? `<div class="s" style="color:#7A6E5F;margin-top:8px">ملاحظة: ${esc(inv.note)}</div>` : ''}`,
+    body: `<div class="paper-wrap">${invoicePaper(inv)}</div>`,
     actions: actionsList,
   });
   return m;

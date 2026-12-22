@@ -1,8 +1,8 @@
 // أرشيف الفواتير — كل بيعة فاتورة مستقلة، وترجع لأي فاتورة في أي وقت
-import { S } from '../state.js?v=1797928859';
-import { esc, EGP, num, fmtDateShort, fmtTime, toDate } from '../util.js?v=1797928859';
-import { icon } from '../icons.js?v=1797928859';
-import { showInvoice } from '../ui.js?v=1797928859';
+import { S } from '../state.js?v=1797929205';
+import { esc, EGP, num, fmtDateShort, fmtTime, toDate } from '../util.js?v=1797929205';
+import { icon } from '../icons.js?v=1797929205';
+import { showInvoice } from '../ui.js?v=1797929205';
 
 let q = '';
 let fromDate = '';
