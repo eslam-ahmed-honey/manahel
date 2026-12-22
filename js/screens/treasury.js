@@ -1,9 +1,10 @@
 // الخزينة — كل الكاش الداخل والخارج ورصيدها
-import { S, cashBalance, cashInRange, CASH_KINDS } from '../state.js?v=1797969995';
-import { add } from '../db.js?v=1797969995';
-import { esc, EGP, num, toast, modal, fmtDateShort, dayKey, monthStart, fmtDate } from '../util.js?v=1797969995';
-import { icon } from '../icons.js?v=1797969995';
-import { showInvoice } from '../ui.js?v=1797969995';
+import { S, cashBalance, cashInRange, CASH_KINDS } from '../state.js?v=1797970477';
+import { add } from '../db.js?v=1797970477';
+import { esc, EGP, num, toast, modal, fmtDateShort, dayKey, monthStart, fmtDate } from '../util.js?v=1797970477';
+import { icon } from '../icons.js?v=1797970477';
+import { logEvent } from '../audit.js?v=1797970477';
+import { showInvoice } from '../ui.js?v=1797970477';
 
 let period = 'month';
 
@@ -99,6 +100,7 @@ export function cashModal(dir, after, kind) {
             note: m.el.querySelector('#cNote').value.trim() || (isOpening ? 'رصيد افتتاحي' : dir === 'in' ? 'إيداع' : 'سحب'),
             createdAt: new Date().toISOString(),
           });
+          logEvent('cash_new', isOpening ? 'رصيد افتتاحي' : (dir === 'in' ? 'إيداع' : 'سحب'), amount + ' ج');
           toast('اتحفظ', 'ok');
           after && after();
         },

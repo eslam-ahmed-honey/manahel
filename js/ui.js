@@ -1,11 +1,12 @@
 // عناصر مشتركة: القائمة، الفاتورة، الطباعة، واتساب
-import { S, itemById, customerById, stockOf, invoicePaid, invoiceRemaining, allocationsOf, allocatedTo } from './state.js?v=1797969995';
-import { esc, EGP, fmtDate, fmtTime, num, qtyTxt, modal, toast, confirmBox, vibrate, seasonLabel } from './util.js?v=1797969995';
-import { remove, update, add } from './db.js?v=1797969995';
-import { icon } from './icons.js?v=1797969995';
-import { MORE_ITEMS } from './menu.js?v=1797969995';
-import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1797969995';
-import { openReturnModal } from './returnlog.js?v=1797969995';
+import { S, itemById, customerById, stockOf, invoicePaid, invoiceRemaining, allocationsOf, allocatedTo } from './state.js?v=1797970477';
+import { esc, EGP, fmtDate, fmtTime, num, qtyTxt, modal, toast, confirmBox, vibrate, seasonLabel } from './util.js?v=1797970477';
+import { remove, update, add } from './db.js?v=1797970477';
+import { icon } from './icons.js?v=1797970477';
+import { logEvent } from './audit.js?v=1797970477';
+import { MORE_ITEMS } from './menu.js?v=1797970477';
+import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1797970477';
+import { openReturnModal } from './returnlog.js?v=1797970477';
 
 export function showMoreMenu() {
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -45,7 +46,9 @@ export function invoiceText(inv) {
   const phone = (S.settings && S.settings.phone) || '01066247193';
   let t = `${name}\nواتساب: ${phone}\nفاتورة رقم ${inv.number || ''}\n${fmtDate(inv.date)} — ${fmtTime(inv.date)}\n`;
   if (inv.customerName) t += `العميل: ${inv.customerName}\n`;
-  t += `النوع: ${ch} / ${pay}\n\n${lines}\n\nالإجمالي: ${EGP(inv.total)}\n`;
+  t += `النوع: ${ch} / ${pay}\n\n${lines}\n\n`;
+  if (num(inv.shipping) > 0) t += `الأصناف: ${EGP(num(inv.total) - num(inv.shipping))}\nنقل / شحن: ${EGP(inv.shipping)}\n`;
+  t += `الإجمالي: ${EGP(inv.total)}\n`;
   if (invoiceRemaining(inv) > 0.5) t += `المدفوع: ${EGP(invoicePaid(inv))} — الباقي: ${EGP(invoiceRemaining(inv))}\n`;
   t += `\nشكرًا لتعاملكم معنا 🐝`;
   return t;
@@ -92,6 +95,7 @@ export function invoicePaper(inv) {
     </table>
     <div class="ip-totals">
       ${num(inv.discount) > 0 ? `<div class="row-line"><span>الخصم</span><b>−${EGP(inv.discount)}</b></div>` : ''}
+      ${num(inv.shipping) > 0 ? `<div class="row-line"><span>نقل / شحن</span><b>${EGP(inv.shipping)}</b></div>` : ''}
       <div class="row-line"><span>الإجمالي</span><b>${EGP(inv.total)}</b></div>
       <div class="row-line"><span>المدفوع</span><b>${EGP(invoicePaid(inv))}</b></div>
       ${rest > 0.5 ? `<div class="row-line rest"><span>الباقي (آجل)</span><b>${EGP(rest)}</b></div>` : `<div class="row-line"><span>الحالة</span><b>مدفوعة بالكامل ✅</b></div>`}
@@ -301,6 +305,7 @@ export function editInvoice(inv) {
               });
             }
             await update('invoices', inv.id, { lines, total: newTotal, paidAmount: paid, editedAt: now });
+            logEvent('invoice_edit', inv.number || '', 'الإجمالي بقى ' + Math.round(newTotal) + ' ج');
             m.close();
             toast('اتعدلت الفاتورة', 'ok');
             if (notes.length) setTimeout(() => toast(notes[0], 'err'), 400);
@@ -389,6 +394,7 @@ export async function cancelInvoice(inv) {
       });
     }
     await update('invoices', inv.id, { canceled: true, canceledAt: now });
+    logEvent('invoice_cancel', inv.number || '', inv.customerName || '');
     toast('اتلغت ورجعت للمخزن', 'ok');
     return true;
   } catch (e) {

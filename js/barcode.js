@@ -1,6 +1,6 @@
 // الباركود: توليد كود داخلي، عرض، طباعة، وحفظ صورة
-import { esc, toast, modal } from './util.js?v=1797969995';
-import { icon } from './icons.js?v=1797969995';
+import { esc, toast, modal } from './util.js?v=1797970477';
+import { icon } from './icons.js?v=1797970477';
 
 const lib = () => (typeof window !== 'undefined' && typeof window.JsBarcode === 'function' ? window.JsBarcode : null);
 export const barcodeReady = () => !!lib();

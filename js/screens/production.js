@@ -1,8 +1,9 @@
 // الإنتاج / العصرة — العسل الداخل من المناحل، بيدخل المخزن لوحده
-import { S, activeWarehouses, mainWarehouse, honeyTypes, itemForHoneyType, productionsIn, productionKg, warehouseEconomy, seasonAt, seasonById } from '../state.js?v=1797969995';
-import { add, update } from '../db.js?v=1797969995';
-import { esc, EGP, num, qtyTxt, toast, todayKey, fmtDate, fmtDateShort, modal, confirmBox, uid, monthStart, toDate, seasonLabel } from '../util.js?v=1797969995';
-import { icon } from '../icons.js?v=1797969995';
+import { S, activeWarehouses, mainWarehouse, honeyTypes, itemForHoneyType, productionsIn, productionKg, warehouseEconomy, seasonAt, seasonById } from '../state.js?v=1797970477';
+import { add, update } from '../db.js?v=1797970477';
+import { esc, EGP, num, qtyTxt, toast, todayKey, fmtDate, fmtDateShort, modal, confirmBox, uid, monthStart, toDate, seasonLabel } from '../util.js?v=1797970477';
+import { icon } from '../icons.js?v=1797970477';
+import { logEvent } from '../audit.js?v=1797970477';
 
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const r3 = (n) => Math.round((Number(n) || 0) * 1000) / 1000;
@@ -107,6 +108,7 @@ export function render(el) {
         id: 'mvprod-' + id, itemId: it.id, warehouseId, dir: 'in', reason: 'production',
         qty: units, date: iso, refType: 'production', refId: id, note: 'إنتاج ' + type,
       });
+      logEvent('production_new', type, kg + ' كيلو');
       toast('اتحفظت العصرة ودخلت المخزن', 'ok');
       render(el);
     } catch (e) {

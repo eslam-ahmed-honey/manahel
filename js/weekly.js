@@ -1,8 +1,8 @@
 // التقرير الأسبوعي: حسابات، نص واتساب، وطباعة PDF
-import { S, invoicesIn, salesTotal, expensesIn, expensesTotal, lowStockItems, stockOf, totalDebt, customerDebt, cogsFor } from './state.js?v=1797969995';
-import { add } from './db.js?v=1797969995';
-import { esc, EGP, num, qtyTxt, fmtDate, dayKey, toast, modal } from './util.js?v=1797969995';
-import { icon } from './icons.js?v=1797969995';
+import { S, invoicesIn, salesTotal, expensesIn, expensesTotal, lowStockItems, stockOf, totalDebt, customerDebt, cogsFor, paymentsIn, paymentsTotal, shippingIn, stagnantItems, returnsIn, returnsTotal } from './state.js?v=1797970477';
+import { add } from './db.js?v=1797970477';
+import { esc, EGP, num, qtyTxt, fmtDate, dayKey, toast, modal } from './util.js?v=1797970477';
+import { icon } from './icons.js?v=1797970477';
 
 /* الأسبوع يبدأ السبت وينتهي الجمعة (عرف السوق في مصر) */
 export function weekRange(d = new Date()) {
@@ -35,6 +35,11 @@ export function buildWeeklyReport(d = new Date()) {
   }));
   const topItems = [...items.values()].sort((a, b) => b.total - a.total).slice(0, 3);
 
+  const collected = paymentsTotal(paymentsIn(from, to));
+  const shipping = shippingIn(invs);
+  const returns = returnsTotal(returnsIn(from, to));
+  const stagnant = stagnantItems(30);
+
   const debtors = S.customers
     .map((c) => ({ id: c.id, name: c.name, amount: customerDebt(c.id) }))
     .filter((x) => x.amount > 0.5)
@@ -50,7 +55,12 @@ export function buildWeeklyReport(d = new Date()) {
     cogs,
     estimated: !!estimated,
     missingNames: missingNames || [],
-    profit: Math.round((sales - cogs - expenses) * 100) / 100,
+    collected,
+    shipping,
+    returns,
+    stagnantCount: stagnant.length,
+    stagnantValue: Math.round(stagnant.reduce((a, x) => a + x.value, 0) * 100) / 100,
+    profit: Math.round((sales - cogs - expenses - shipping - returns) * 100) / 100,
     lowItems: lowStockItems().map((it) => ({ name: it.name, stock: stockOf(it.id), min: it.minStock == null ? 5 : num(it.minStock), unit: it.unitLabel || '' })),
     debtTotal: totalDebt(),
     debtorCount: debtors.length,
@@ -98,8 +108,11 @@ export function weeklyText(rep) {
   const phone = (S.settings && S.settings.phone) || '01066247193';
   let t = `تقرير الأسبوع — ${name}\n${rangeLabel(rep)}\n\n`;
   t += `المبيعات: ${EGP(rep.sales)} (${rep.invoiceCount} فاتورة)\n`;
+  t += `المحصّل: ${EGP(rep.collected || 0)}\n`;
   t += `المصاريف: ${EGP(rep.expenses)}\n`;
-  t += `الربح${rep.estimated ? ' التقديري' : ''}: ${EGP(rep.profit)}\n`;
+  if (num(rep.shipping) > 0) t += `نقل / شحن: ${EGP(rep.shipping)}\n`;
+  if (num(rep.returns) > 0) t += `مرتجعات: ${EGP(rep.returns)}\n`;
+  t += `الصافي${rep.estimated ? ' التقديري' : ''}: ${EGP(rep.profit)}\n`;
   if (rep.topItems && rep.topItems.length) {
     t += `\nأفضل الأصناف:\n` + rep.topItems.map((x, i) => `${i + 1}. ${x.name} — ${qtyTxt(x.qty)} × = ${EGP(x.total)}`).join('\n') + '\n';
   }
@@ -107,6 +120,7 @@ export function weeklyText(rep) {
   if (rep.debtorCount) t += ` (${rep.debtorCount} عميل)`;
   t += '\n';
   if (rep.debtors && rep.debtors.length) t += rep.debtors.map((d) => `• ${d.name}: ${EGP(d.amount)}`).join('\n') + '\n';
+  if (rep.stagnantCount) t += `\nأصناف راكدة: ${rep.stagnantCount} (بقيمة ${EGP(rep.stagnantValue)})\n`;
   if (rep.lowItems && rep.lowItems.length) {
     t += `\nأصناف ناقصة:\n` + rep.lowItems.map((x) => `• ${x.name} — الرصيد ${qtyTxt(x.stock)} ${x.unit || ''}`.trimEnd()).join('\n') + '\n';
   }

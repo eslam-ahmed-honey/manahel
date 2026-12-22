@@ -1,8 +1,9 @@
 // المشتريات — فواتير الشراء من الموردين
-import { S, activeItems, activeWarehouses, mainWarehouse, itemById, supplierById, nextPurchaseNumber, purchaseRemaining, stockOf, costPerUnitOf } from '../state.js?v=1797969995';
-import { add, update } from '../db.js?v=1797969995';
-import { esc, EGP, num, qtyTxt, toast, dayKey, fmtDateShort, fmtDate, fmtTime, uid, modal, confirmBox } from '../util.js?v=1797969995';
-import { icon } from '../icons.js?v=1797969995';
+import { S, activeItems, activeWarehouses, mainWarehouse, itemById, supplierById, nextPurchaseNumber, purchaseRemaining, stockOf, costPerUnitOf } from '../state.js?v=1797970477';
+import { add, update } from '../db.js?v=1797970477';
+import { esc, EGP, num, qtyTxt, toast, dayKey, fmtDateShort, fmtDate, fmtTime, uid, modal, confirmBox } from '../util.js?v=1797970477';
+import { icon } from '../icons.js?v=1797970477';
+import { logEvent } from '../audit.js?v=1797970477';
 
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const r3 = (n) => Math.round((Number(n) || 0) * 1000) / 1000;
@@ -193,7 +194,7 @@ function renderForm(el) {
   const supSel = el.querySelector('#pSup');
   supSel.onchange = () => {
     if (supSel.value === '__new') {
-      import('./suppliers.js?v=1797969995').then(({ supplierModal }) => {
+      import('./suppliers.js?v=1797970477').then(({ supplierModal }) => {
         supplierModal(() => { render(el, 'new'); });
       });
       supSel.value = d.supplierId || '';
@@ -301,6 +302,7 @@ async function savePurchase(el) {
       await update('items', it.id, patch);
     }
     draft = null;
+    logEvent('purchase_new', 'شراء', (sup ? sup.name : '') + ' — ' + total + ' ج');
     toast('اتحفظت فاتورة الشراء', 'ok');
     location.hash = '#/purchases';
   } catch (e) {
@@ -359,6 +361,7 @@ export async function cancelPurchase(p, after) {
       });
     }
     await update('purchases', p.id, { canceled: true, canceledAt: now });
+    logEvent('purchase_cancel', p.number || '', p.supplierName || '');
     toast('اتلغت فاتورة الشراء', 'ok');
     after && after();
     return true;

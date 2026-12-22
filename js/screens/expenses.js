@@ -1,8 +1,9 @@
 // المصاريف (عادية + دورية)
-import { S, expensesTotal, cycleLabel, recurringDue, advanceDue, postDueRecurring, activeWarehouses, isHiveExpense, warehouseName } from '../state.js?v=1797969995';
-import { add, update, remove } from '../db.js?v=1797969995';
-import { esc, EGP, num, toast, modal, fmtDate, dayKey, confirmBox } from '../util.js?v=1797969995';
-import { icon } from '../icons.js?v=1797969995';
+import { S, expensesTotal, cycleLabel, recurringDue, advanceDue, postDueRecurring, activeWarehouses, isHiveExpense, warehouseName } from '../state.js?v=1797970477';
+import { add, update, remove } from '../db.js?v=1797970477';
+import { esc, EGP, num, toast, modal, fmtDate, dayKey, confirmBox } from '../util.js?v=1797970477';
+import { icon } from '../icons.js?v=1797970477';
+import { logEvent } from '../audit.js?v=1797970477';
 
 let tab = 'normal';
 let whFilter = 'all';
@@ -143,6 +144,7 @@ function expenseModal(after, existing) {
           };
           if (existing) await update('expenses', existing.id, data);
           else await add('expenses', data);
+          logEvent(existing ? 'expense_edit' : 'expense_new', data.category, amount + ' ج');
           toast('اتحفظ', 'ok');
           after && after();
         }
@@ -152,7 +154,7 @@ function expenseModal(after, existing) {
   const del = m.el.querySelector('#delExp');
   if (del) del.onclick = async () => {
     m.close();
-    if (await confirmBox('حذف المصروف', 'متأكد؟', 'احذف', true)) { await remove('expenses', existing.id); toast('اتحذف', 'ok'); after && after(); }
+    if (await confirmBox('حذف المصروف', 'متأكد؟', 'احذف', true)) { await remove('expenses', existing.id); logEvent('expense_delete', existing.category || '', existing.amount + ' ج'); toast('اتحذف', 'ok'); after && after(); }
   };
 }
 

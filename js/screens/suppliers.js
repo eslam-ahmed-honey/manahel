@@ -1,10 +1,11 @@
 // الموردين — اللي بنشتري منهم، ورصيد كل واحد
-import { S, supplierById, supplierDebt, totalSupplierDebt, supplierPurchases, supplierPaymentsOf, purchaseRemaining, activeWarehouses, mainWarehouse } from '../state.js?v=1797969995';
-import { add, update } from '../db.js?v=1797969995';
-import { esc, EGP, num, toast, modal, fmtDate, fmtTime, confirmBox, dayKey } from '../util.js?v=1797969995';
-import { icon } from '../icons.js?v=1797969995';
-import { whatsappPreview, money, businessName, dateTimeText } from '../messages.js?v=1797969995';
-import { showPurchase, startPurchase } from './purchases.js?v=1797969995';
+import { S, supplierById, supplierDebt, totalSupplierDebt, supplierPurchases, supplierPaymentsOf, purchaseRemaining, activeWarehouses, mainWarehouse } from '../state.js?v=1797970477';
+import { add, update } from '../db.js?v=1797970477';
+import { esc, EGP, num, toast, modal, fmtDate, fmtTime, confirmBox, dayKey } from '../util.js?v=1797970477';
+import { icon } from '../icons.js?v=1797970477';
+import { logEvent } from '../audit.js?v=1797970477';
+import { whatsappPreview, money, businessName, dateTimeText } from '../messages.js?v=1797970477';
+import { showPurchase, startPurchase } from './purchases.js?v=1797970477';
 
 export const SUP_TYPES = [
   { id: 'beekeeper', label: 'نحّال' },
@@ -89,6 +90,7 @@ export function supplierModal(after, existing) {
           };
           if (existing) await update('suppliers', existing.id, data);
           else await add('suppliers', { ...data, createdAt: new Date().toISOString() });
+          logEvent(existing ? 'supplier_edit' : 'supplier_new', name, '');
           toast('اتحفظ', 'ok');
           after && after();
         },
@@ -208,6 +210,7 @@ export function supplierPaymentModal(sup, after) {
             note: m.el.querySelector('#spNote').value.trim(),
             createdAt: new Date().toISOString(),
           });
+          logEvent('supplier_payment', sup.name, amount + ' ج');
           toast('اتسجلت الدفعة', 'ok');
           after && after();
         },

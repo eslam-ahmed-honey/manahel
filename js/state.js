@@ -1,15 +1,15 @@
 // حالة التطبيق والحسابات المشتقة
-import { watch, add, update, isCloud, dbState } from './db.js?v=1797969995';
-import { num, dayKey, toDate, todayKey, uid } from './util.js?v=1797969995';
+import { watch, add, update, isCloud, dbState } from './db.js?v=1797970477';
+import { num, dayKey, toDate, todayKey, uid } from './util.js?v=1797970477';
 
 export const S = {
   items: [], warehouses: [], movements: [], invoices: [], customers: [],
   payments: [], expenses: [], recurring: [], weeklyReports: [], hiveLogs: [], orders: [], seasons: [], settings: null, ready: false,
-  suppliers: [], purchases: [], supplierPayments: [], cash: [], returns: [], productions: [], consignments: [],
+  suppliers: [], purchases: [], supplierPayments: [], cash: [], returns: [], productions: [], consignments: [], auditLog: [],
 };
 
 const COLLS = ['items', 'warehouses', 'movements', 'invoices', 'customers', 'payments', 'expenses', 'recurring', 'weeklyReports', 'hiveLogs', 'orders', 'seasons', 'settings',
-  'suppliers', 'purchases', 'supplierPayments', 'cash', 'returns', 'productions', 'consignments'];
+  'suppliers', 'purchases', 'supplierPayments', 'cash', 'returns', 'productions', 'consignments', 'auditLog'];
 const loaded = new Set();
 let onChange = () => {};
 
@@ -168,7 +168,8 @@ export function openInvoicesOf(customerId) {
 }
 
 export function customerDebt(customerId) {
-  let d = 0;
+  const cust = customerById(customerId);
+  let d = cust ? num(cust.openingBalance) : 0;
   for (const inv of S.invoices) {
     if (inv.customerId !== customerId || inv.canceled) continue;
     d += invoiceRemaining(inv);
@@ -848,3 +849,93 @@ export function realCostByType() {
   }
   return rows.sort((a, b) => b.kg - a.kg);
 }
+
+/* ==================================================================
+   الأرصدة الافتتاحية
+   ================================================================== */
+export const openingMovements = () => (S.movements || []).filter((m) => !m.canceled && m.reason === 'opening');
+export const hasOpeningStock = () => openingMovements().length > 0;
+export const customerOpening = (c) => num(c && c.openingBalance);
+export const supplierOpening = (s) => num(s && s.openingBalance);
+
+/* قيمة المخزون الافتتاحي بتكلفة الشراء */
+export function openingStockValue() {
+  let v = 0;
+  for (const m of openingMovements()) {
+    const it = itemById(m.itemId);
+    const cpu = costPerUnitOf(it);
+    v += num(m.qty) * (cpu === null ? num(m.unitCost) : cpu);
+  }
+  return r2n(v);
+}
+export const openingStockQty = (itemId) => r2n(openingMovements().filter((m) => m.itemId === itemId).reduce((a, m) => a + num(m.qty), 0));
+
+/* ==================================================================
+   الأصناف الراكدة
+   ================================================================== */
+export function lastSaleDateOf(itemId) {
+  let last = null;
+  for (const inv of S.invoices || []) {
+    if (inv.canceled) continue;
+    if (!(inv.lines || []).some((l) => l.itemId === itemId)) continue;
+    const d = toDate(inv.date);
+    if (d && (!last || d > last)) last = d;
+  }
+  return last;
+}
+
+export function stagnantItems(days = 30) {
+  const limit = Date.now() - num(days) * 86400000;
+  const out = [];
+  for (const it of activeItems()) {
+    const st = stockOf(it.id);
+    if (st <= 0.0001) continue;
+    const last = lastSaleDateOf(it.id);
+    if (last && last.getTime() >= limit) continue;
+    const cpu = costPerUnitOf(it);
+    out.push({
+      item: it,
+      stock: st,
+      last,
+      days: last ? Math.floor((Date.now() - last.getTime()) / 86400000) : null,
+      value: r2n(st * (cpu === null ? 0 : cpu)),
+      costKnown: cpu !== null,
+    });
+  }
+  return out.sort((a, b) => b.value - a.value);
+}
+
+/* ==================================================================
+   مصاريف الشحن على الفواتير
+   ================================================================== */
+export const shippingOf = (inv) => r2n(num(inv && inv.shipping));
+export const shippingIn = (invs) => r2n((invs || []).reduce((a, i) => a + shippingOf(i), 0));
+
+/* ==================================================================
+   سجل التعديلات
+   ================================================================== */
+export const AUDIT_ACTIONS = {
+  invoice_new: 'فاتورة بيع',
+  invoice_edit: 'تعديل فاتورة',
+  invoice_cancel: 'إلغاء فاتورة',
+  return_new: 'مرتجع',
+  return_cancel: 'إلغاء مرتجع',
+  purchase_new: 'فاتورة شراء',
+  purchase_cancel: 'إلغاء شراء',
+  supplier_new: 'مورد جديد',
+  supplier_edit: 'تعديل مورد',
+  supplier_payment: 'دفعة لمورد',
+  customer_new: 'عميل جديد',
+  customer_payment: 'تحصيل من عميل',
+  expense_new: 'مصروف',
+  expense_edit: 'تعديل مصروف',
+  expense_delete: 'حذف مصروف',
+  item_edit: 'تعديل صنف',
+  opening_save: 'أرصدة افتتاحية',
+  cash_new: 'حركة خزينة',
+  cons_new: 'تسليم أمانة',
+  cons_sell: 'بيع من أمانة',
+  cons_return: 'رجوع أمانة',
+  production_new: 'عصرة',
+  production_cancel: 'إلغاء عصرة',
+};

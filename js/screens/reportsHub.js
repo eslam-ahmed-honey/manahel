@@ -1,7 +1,7 @@
 // شاشة التقارير — بيت كل التقارير في مكان واحد
-import { S, invoicesIn, salesTotal, expensesIn, expensesTotal, totalDebt } from '../state.js?v=1797969995';
-import { EGP, monthStart } from '../util.js?v=1797969995';
-import { icon } from '../icons.js?v=1797969995';
+import { S, invoicesIn, salesTotal, expensesIn, expensesTotal, totalDebt } from '../state.js?v=1797970477';
+import { EGP, monthStart } from '../util.js?v=1797970477';
+import { icon } from '../icons.js?v=1797970477';
 
 const CARDS = [
   { r: '#/report/month', ic: 'chart', t: 'التقرير الشهري', s: 'مبيعات وربح ومصاريف الشهر' },
@@ -11,6 +11,8 @@ const CARDS = [
   { r: '#/profits', ic: 'money', t: 'الأرباح', s: 'الربح لكل صنف بعد التكلفة' },
   { r: '#/expenses', ic: 'wallet', t: 'المصاريف', s: 'مصاريف الشهر والدورية' },
   { r: '#/report/stock', ic: 'box', t: 'تقرير المخزون', s: 'الكميات والرصيد القليل' },
+  { r: '#/report/stagnant', ic: 'box', t: 'الأصناف الراكدة', s: 'بضاعة واقفة من غير بيع' },
+  { r: '#/compare', ic: 'chart', t: 'مقارنة المواسم', s: 'موسمين جنب بعض' },
   { r: '#/report/excel', ic: 'download', t: 'تصدير إكسل', s: 'نزّل التقارير ملف Excel' },
 ];
 

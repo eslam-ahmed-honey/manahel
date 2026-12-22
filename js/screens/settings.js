@@ -1,10 +1,10 @@
 // الإعدادات
-import { S, stockOf, costPerUnitOf, seasonsSorted, seasonStatus } from '../state.js?v=1797969995';
-import { add, update, remove, isCloud, signOutNow } from '../db.js?v=1797969995';
-import { esc, EGP, num, qtyTxt, fmtDate, toast, modal, confirmBox, downloadJson, dayKey, UNIT_OPTIONS, unitOptionsHtml, resolveUnit } from '../util.js?v=1797969995';
-import { icon } from '../icons.js?v=1797969995';
-import { pushSupported, permissionState, notifPrefs, saveNotifPrefs, enablePush, disablePush, currentSubscription, NOTIF_TYPES, SENDER_READY } from '../push.js?v=1797969995';
-import { makeInternalBarcode, showBarcode } from '../barcode.js?v=1797969995';
+import { S, stockOf, costPerUnitOf, seasonsSorted, seasonStatus } from '../state.js?v=1797970477';
+import { add, update, remove, isCloud, signOutNow } from '../db.js?v=1797970477';
+import { esc, EGP, num, qtyTxt, fmtDate, toast, modal, confirmBox, downloadJson, dayKey, UNIT_OPTIONS, unitOptionsHtml, resolveUnit } from '../util.js?v=1797970477';
+import { icon } from '../icons.js?v=1797970477';
+import { pushSupported, permissionState, notifPrefs, saveNotifPrefs, enablePush, disablePush, currentSubscription, NOTIF_TYPES, SENDER_READY } from '../push.js?v=1797970477';
+import { makeInternalBarcode, showBarcode } from '../barcode.js?v=1797970477';
 
 export function render(el) {
   const st = S.settings || {};
@@ -22,6 +22,8 @@ export function render(el) {
       <div class="s" style="font-size:12.5px;color:var(--muted);margin:-4px 0 10px">بيستخدم في شاشة الخلايا: متوسط تكلفة الخلية = إجمالي تكاليف الخلايا ÷ العدد ده. لو سِبته فاضي، المتوسط يبقى على العملية الواحدة.</div>
       <button class="btn btn-primary btn-block" id="saveBiz">حفظ البيانات</button>
     </div>
+
+    <button class="btn btn-ghost btn-block" id="openBal" style="margin-bottom:12px">${icon('wallet', 'ic-sm')} الأرصدة الافتتاحية</button>
 
     <div class="sec-title"><h2>الأصناف</h2><span class="hint">${S.items.length}</span></div>
     <button class="btn btn-ghost btn-block" id="addItem" style="margin-bottom:10px">+ صنف جديد</button>
@@ -85,6 +87,8 @@ export function render(el) {
     <div style="height:24px"></div>
   `;
 
+  const ob = el.querySelector('#openBal');
+  if (ob) ob.onclick = () => { location.hash = '#/opening'; };
   el.querySelector('#saveBiz').onclick = async () => {
     await update('settings', 'main', {
       businessName: el.querySelector('#sName').value.trim() || 'مناحل عزة الاسلام',

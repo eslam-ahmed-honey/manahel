@@ -18,5 +18,8 @@ export const MORE_ITEMS = [
   { r: 'count', ic: 'box', t: 'جرد', s: 'عدّ وتسوية' },
   { r: 'backup', ic: 'download', t: 'نسخة احتياطية', s: 'حفظ واسترجاع' },
   { r: 'production', ic: 'arrowIn', t: 'موسم العصرة', s: 'تسجيل إنتاج المناحل — مايو ويونيو' },
+  { r: 'compare', ic: 'chart', t: 'مقارنة المواسم', s: 'موسمين جنب بعض' },
+  { r: 'opening', ic: 'wallet', t: 'الأرصدة الافتتاحية', s: 'أرصدة أول المدة' },
+  { r: 'log', ic: 'edit', t: 'السجل', s: 'كل اللي اتعمل في البرنامج' },
   { r: 'settings', ic: 'settings', t: 'الإعدادات', s: 'أصناف ومخازن' },
 ];

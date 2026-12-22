@@ -1,11 +1,12 @@
 // شاشة البيع
-import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, nextInvoiceNumber, customerById, costPerUnitOf } from '../state.js?v=1797969995';
-import { add, update } from '../db.js?v=1797969995';
-import { esc, EGP, num, qtyTxt, toast, modal, vibrate, uid, dayKey, confirmBox } from '../util.js?v=1797969995';
-import { showInvoice, printInvoice, whatsappInvoice } from '../ui.js?v=1797969995';
-import { icon } from '../icons.js?v=1797969995';
-import { openScanner } from '../scanner.js?v=1797969995';
-import { itemBarcode, normalizeCode } from '../barcode.js?v=1797969995';
+import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, nextInvoiceNumber, customerById, costPerUnitOf } from '../state.js?v=1797970477';
+import { add, update } from '../db.js?v=1797970477';
+import { esc, EGP, num, qtyTxt, toast, modal, vibrate, uid, dayKey, confirmBox } from '../util.js?v=1797970477';
+import { showInvoice, printInvoice, whatsappInvoice } from '../ui.js?v=1797970477';
+import { icon } from '../icons.js?v=1797970477';
+import { logEvent } from '../audit.js?v=1797970477';
+import { openScanner } from '../scanner.js?v=1797970477';
+import { itemBarcode, normalizeCode } from '../barcode.js?v=1797970477';
 
 let cart = new Map();
 let channel = 'retail';
@@ -208,7 +209,7 @@ export function render(el) {
   if (ob) ob.onclick = () => openCheckout(() => render(el));
 }
 
-async function saveSale({ payment, customerId, customerName, customerPhone, note, paidAmountInput }, after, onError) {
+async function saveSale({ payment, customerId, customerName, customerPhone, note, paidAmountInput, shipping }, after, onError) {
   let cName = customerName || '';
   let cPhone = customerPhone || '';
   let cid = customerId || null;
@@ -217,7 +218,9 @@ async function saveSale({ payment, customerId, customerName, customerPhone, note
     const it = S.items.find((i) => i.id === id);
     return { itemId: id, name: it.name, qty: q, price: priceOf(it), total: priceOf(it) * q, unitCost: costPerUnitOf(it), weightKg: num(it.weightKg) };
   });
-  const total = invLines.reduce((a, l) => a + l.total, 0);
+  const goodsTotal = invLines.reduce((a, l) => a + l.total, 0);
+  const ship = Math.max(0, Math.round(num(shipping) * 100) / 100);
+  const total = Math.round((goodsTotal + ship) * 100) / 100;
   const paidAmount = payment === 'cash' ? total : Math.min(num(paidAmountInput), total);
   const inv = {
     id: invId,
@@ -228,6 +231,8 @@ async function saveSale({ payment, customerId, customerName, customerPhone, note
     customerPhone: cPhone || '',
     channel, payment,
     lines: invLines,
+    goodsTotal,
+    shipping: ship,
     total,
     paidAmount,
     warehouseId,
@@ -245,6 +250,7 @@ async function saveSale({ payment, customerId, customerName, customerPhone, note
   }
   cart = new Map();
   allowShort = false;
+  logEvent('invoice_new', inv.number, (inv.customerName || 'عميل نقدي') + ' — ' + Math.round(inv.total) + ' ج' + (ship ? ' (شحن ' + ship + ')' : ''));
   toast('تم الحفظ', 'ok');
   vibrate(28);
   after && after();
@@ -316,6 +322,9 @@ function openCheckout(after) {
     <label class="field" id="partialField" hidden>
       <span>دفعة الآن (اختياري)</span>
       <input class="input" id="partialInp" inputmode="decimal" placeholder="0" />
+    </label>
+    <label class="field"><span>نقل / شحن (اختياري)</span>
+      <input class="input" id="shipInp" inputmode="decimal" placeholder="0" />
     </label>
     <label class="field"><span>ملاحظة (اختياري)</span><input class="input" id="noteInp" placeholder="أي ملاحظة" /></label>
   `;
@@ -403,6 +412,12 @@ function openCheckout(after) {
     });
   }
 
+  const shipInp = root.querySelector('#shipInp');
+  if (shipInp) shipInp.oninput = () => {
+    const t = cartTotal() + Math.max(0, num(shipInp.value));
+    const el2 = root.querySelector('#totalVal');
+    if (el2) el2.textContent = EGP(Math.round(t * 100) / 100);
+  };
   root.querySelector('#clearCart').onclick = async () => {
     if (!(await confirmBox('مسح السلة', 'هتمسح كل الأصناف اللي في السلة. متأكد؟', 'امسح', true))) return;
     cart = new Map();
@@ -469,6 +484,7 @@ function openCheckout(after) {
         customerPhone: cPhone,
         note: root.querySelector('#noteInp').value.trim(),
         paidAmountInput: root.querySelector('#partialInp') ? root.querySelector('#partialInp').value : 0,
+        shipping: shipInp ? shipInp.value : 0,
       }, after);
     } catch (e) {
       console.error(e);

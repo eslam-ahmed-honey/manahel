@@ -1,8 +1,8 @@
 // الرئيسية
-import { S, salesTotal, totalDebt, stockOf, activeItems, recurringDue, lowStockItems, debtorsList, paymentsIn, paymentsTotal, hiveDue, openOrders, cashBalance } from '../state.js?v=1797969995';
-import { esc, EGP, num, todayKey, monthStart, dayKey } from '../util.js?v=1797969995';
-import { showInvoice } from '../ui.js?v=1797969995';
-import { icon } from '../icons.js?v=1797969995';
+import { S, salesTotal, totalDebt, stockOf, activeItems, recurringDue, lowStockItems, debtorsList, paymentsIn, paymentsTotal, hiveDue, openOrders, cashBalance, stagnantItems } from '../state.js?v=1797970477';
+import { esc, EGP, num, todayKey, monthStart, dayKey } from '../util.js?v=1797970477';
+import { showInvoice } from '../ui.js?v=1797970477';
+import { icon } from '../icons.js?v=1797970477';
 
 export function render(el) {
   const today = new Date();
@@ -23,6 +23,7 @@ export function render(el) {
     return isNaN(d) ? '' : String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0');
   };
 
+  const stagnant = stagnantItems(30);
   const alert = low.length
     ? { t: low.length === 1 ? 'رصيد قليل: ' + low[0].name : low.length + ' أصناف رصيدها قليل', go: '#/stock', ic: 'box' }
     : dueRecs.length
@@ -34,6 +35,13 @@ export function render(el) {
       ${icon('sell', 'ic-lg')}
       <span>بيعة جديدة</span>
     </button>
+
+    ${(S.settings && S.settings.openingDone) ? '' : `
+    <button class="list-row" id="openLine" style="width:100%;text-align:right;cursor:pointer;margin-bottom:10px">
+      <span class="ico-box">${icon('wallet')}</span>
+      <span class="grow"><span class="t">ابدأ بتحديد الأرصدة الافتتاحية</span><span class="s">مخزونك وعملاءك وموردينك وخزينتك قبل ما تبدأ</span></span>
+      <span class="chev">‹</span>
+    </button>`}
 
     <button class="list-row" id="cashLine" style="width:100%;text-align:right;cursor:pointer;margin-bottom:10px">
       <span class="ico-box">${icon('money')}</span>
@@ -71,6 +79,12 @@ export function render(el) {
         <span class="s" style="font-size:12px;margin:0">${debtors.length === 1 ? esc(debtors[0].c.name) : debtors.length + ' عميل'}</span>
       </button>` : ''}
 
+    ${stagnant.length ? `
+      <button class="list-row" id="stagLine" style="width:100%;text-align:right;cursor:pointer;margin-top:8px">
+        <span class="ico-box">${icon('box')}</span>
+        <span class="grow"><span class="t">${stagnant.length === 1 ? 'صنف واقف من غير بيع' : stagnant.length + ' أصناف واقفة من غير بيع'}</span><span class="s">بضاعة بقيمة ${EGP(stagnant.reduce((a, x) => a + x.value, 0))} — دوس تشوفها</span></span>
+      </button>` : ''}
+
     ${alert ? `
       <button class="list-row" id="alertLine" data-go2="${alert.go}" style="width:100%;text-align:right;cursor:pointer;margin-top:8px">
         <span class="ico-box">${icon(alert.ic)}</span>
@@ -92,6 +106,10 @@ export function render(el) {
   });
   const ordStrip = el.querySelector('#ordersStrip');
   if (ordStrip) ordStrip.onclick = () => { location.hash = '#/orders'; };
+  const openLine = el.querySelector('#openLine');
+  if (openLine) openLine.onclick = () => { location.hash = '#/opening'; };
+  const stagLine = el.querySelector('#stagLine');
+  if (stagLine) stagLine.onclick = () => { location.hash = '#/report/stagnant'; };
   const cashLine = el.querySelector('#cashLine');
   if (cashLine) cashLine.onclick = () => { location.hash = '#/treasury'; };
   const debtLine = el.querySelector('#debtLine');

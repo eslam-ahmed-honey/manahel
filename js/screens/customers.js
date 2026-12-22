@@ -1,10 +1,11 @@
 // العملاء والآجل
-import { S, customerDebt, customerById, daysSinceLastPayment, openInvoicesOf, invoiceRemaining, customerCredit, returnsOfInvoice } from '../state.js?v=1797969995';
-import { add, update } from '../db.js?v=1797969995';
-import { esc, EGP, num, toast, modal, fmtDate, fmtTime, confirmBox } from '../util.js?v=1797969995';
-import { showInvoice } from '../ui.js?v=1797969995';
-import { icon } from '../icons.js?v=1797969995';
-import { paymentText, statementText, whatsappPreview, sendWhatsApp, money, businessName, dateTimeText } from '../messages.js?v=1797969995';
+import { S, customerDebt, customerById, daysSinceLastPayment, openInvoicesOf, invoiceRemaining, customerCredit, returnsOfInvoice } from '../state.js?v=1797970477';
+import { add, update } from '../db.js?v=1797970477';
+import { esc, EGP, num, toast, modal, fmtDate, fmtTime, confirmBox } from '../util.js?v=1797970477';
+import { showInvoice } from '../ui.js?v=1797970477';
+import { icon } from '../icons.js?v=1797970477';
+import { logEvent } from '../audit.js?v=1797970477';
+import { paymentText, statementText, whatsappPreview, sendWhatsApp, money, businessName, dateTimeText } from '../messages.js?v=1797970477';
 
 export function render(el) {
   const custs = S.customers.slice().sort((a, b) => customerDebt(b.id) - customerDebt(a.id));
@@ -65,6 +66,7 @@ export function customerModal(after) {
             note: m.el.querySelector('#cNote').value.trim(), active: true,
             createdAt: new Date().toISOString(),
           });
+          logEvent('customer_new', name, '');
           toast('اتضاف', 'ok');
           after && after();
         }
@@ -202,6 +204,7 @@ export function paymentModal(c, after) {
             note: m.el.querySelector('#pNote').value.trim(),
             allocations: allocs.map((a) => ({ invoiceId: a.invoiceId, amount: Math.round(a.amount * 100) / 100 })),
           });
+          logEvent('customer_payment', c.name, amount + ' ج');
           toast('اتسجل التحصيل', 'ok');
           after && after();
           const left = Math.round((debt - amount) * 100) / 100;

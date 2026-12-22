@@ -1,8 +1,9 @@
 // المرتجعات — إنشاء مرتجع من فاتورة بيع وإلغاؤه
-import { S, itemById, returnedQtyOf, nextReturnNumber, mainWarehouse } from './state.js?v=1797969995';
-import { add, update } from './db.js?v=1797969995';
-import { esc, EGP, num, qtyTxt, toast, modal, confirmBox, uid } from './util.js?v=1797969995';
-import { icon } from './icons.js?v=1797969995';
+import { S, itemById, returnedQtyOf, nextReturnNumber, mainWarehouse } from './state.js?v=1797970477';
+import { add, update } from './db.js?v=1797970477';
+import { esc, EGP, num, qtyTxt, toast, modal, confirmBox, uid } from './util.js?v=1797970477';
+import { icon } from './icons.js?v=1797970477';
+import { logEvent } from './audit.js?v=1797970477';
 
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const r3 = (n) => Math.round((Number(n) || 0) * 1000) / 1000;
@@ -130,6 +131,7 @@ export function openReturnModal(inv, after) {
         });
       }
       m.close();
+      logEvent('return_new', 'RET', 'فاتورة ' + (inv.number || '') + ' — ' + total + ' ج');
       toast('اتسجل المرتجع', 'ok');
       after && after();
     } catch (e) {
@@ -162,6 +164,7 @@ export async function cancelReturn(ret) {
       });
     }
     await update('returns', ret.id, { canceled: true, canceledAt: now });
+    logEvent('return_cancel', ret.number || '', 'فاتورة ' + (ret.invoiceNumber || ''));
     toast('اتلغى المرتجع', 'ok');
     return true;
   } catch (e) {

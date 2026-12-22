@@ -1,16 +1,16 @@
 // التقارير — شاشات جوه شاشة «التقارير»
-import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg, hiveExpensesIn, hiveExpensesTotal, seasonsOverlapping, seasonReport, agedDebt, returnsIn, returnsTotal, realCostOfSeason, realCostByType, seasonAt, productionKg, productionsIn } from '../state.js?v=1797969995';
-import { esc, EGP, num, qtyTxt, fmtDate, dayKey, monthStart, toDate, toast, seasonLabel } from '../util.js?v=1797969995';
-import { icon } from '../icons.js?v=1797969995';
-import { printReport } from '../ui.js?v=1797969995';
-import { sendWhatsApp } from '../messages.js?v=1797969995';
-import { exportMonthReport, exportInvoices, exportStock, exportOrders } from '../excel.js?v=1797969995';
-import { showWeekly, currentWeeklyReport, buildWeeklyReport, weekKeyOf } from '../weekly.js?v=1797969995';
+import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg, hiveExpensesIn, hiveExpensesTotal, seasonsOverlapping, seasonReport, agedDebt, returnsIn, returnsTotal, realCostOfSeason, realCostByType, seasonAt, productionKg, productionsIn, stagnantItems, shippingIn, openingStockValue, openingMovements } from '../state.js?v=1797970477';
+import { esc, EGP, num, qtyTxt, fmtDate, dayKey, monthStart, toDate, toast, seasonLabel } from '../util.js?v=1797970477';
+import { icon } from '../icons.js?v=1797970477';
+import { printReport } from '../ui.js?v=1797970477';
+import { sendWhatsApp } from '../messages.js?v=1797970477';
+import { exportMonthReport, exportInvoices, exportStock, exportOrders } from '../excel.js?v=1797970477';
+import { showWeekly, currentWeeklyReport, buildWeeklyReport, weekKeyOf } from '../weekly.js?v=1797970477';
 
 let period = 'month';
 let repMonth = monthStart(new Date());
-const TITLES = { month: 'التقرير الشهري', sales: 'تقرير المبيعات', debts: 'أعمار الديون', stock: 'تقرير المخزون', excel: 'تصدير إكسل' };
-const SUBS = { month: 'مبيعات وربح ومصاريف الشهر', sales: 'مبيعات الفترة وأفضل الأصناف', debts: '0-30 و31-60 وأكتر من 60 يوم', stock: 'الكميات والرصيد القليل', excel: 'نزّل التقارير ملف Excel' };
+const TITLES = { month: 'التقرير الشهري', sales: 'تقرير المبيعات', debts: 'أعمار الديون', stock: 'تقرير المخزون', excel: 'تصدير إكسل', stagnant: 'الأصناف الراكدة' };
+const SUBS = { month: 'مبيعات وربح ومصاريف الشهر', sales: 'مبيعات الفترة وأفضل الأصناف', debts: '0-30 و31-60 وأكتر من 60 يوم', stock: 'الكميات والرصيد القليل', excel: 'نزّل التقارير ملف Excel', stagnant: 'بضاعة عندك ومحصلش عليها بيع' };
 
 const repLabel = (d) => d.toLocaleDateString('ar-EG-u-nu-latn', { month: 'long', year: 'numeric' });
 function repRange(d) {
@@ -25,7 +25,9 @@ function reportData() {
   const exp = expensesTotal(expensesIn(from, to));
   const hiveExp = hiveExpensesTotal(hiveExpensesIn(from, to));
   const ret = returnsTotal(returnsIn(from, to));
-  const net = sales - cogs - exp - ret;
+  const shipping = shippingIn(invs);
+  const opening = openingStockValue();
+  const net = sales - cogs - exp - ret - shipping;
   const season = seasonsOverlapping(from, to).map((s) => seasonReport(s)).sort((a, b) => b.sales - a.sales)[0] || null;
   const byItem = {};
   for (const inv of invs) for (const l of inv.lines || []) {
@@ -35,7 +37,7 @@ function reportData() {
     byItem[k].total += num(l.total);
   }
   const top = Object.entries(byItem).map(([name, v]) => ({ name, ...v })).sort((a, b) => b.total - a.total).slice(0, 5);
-  return { from, to, invs, sales, cogs, estimated: costInfo.estimated, missingNames: costInfo.missingNames, exp, hiveExp, returns: ret, net, season, top, count: invs.length };
+  return { from, to, invs, sales, cogs, estimated: costInfo.estimated, missingNames: costInfo.missingNames, exp, hiveExp, returns: ret, shipping, opening, net, season, top, count: invs.length };
 }
 
 function reportWaText(d) {
@@ -127,6 +129,7 @@ export function render(el, section) {
   if (sec === 'debts') { renderDebts(el, head); return; }
   if (sec === 'stock') { renderStock(el, head); return; }
   if (sec === 'sales') { renderSales(el, head); return; }
+  if (sec === 'stagnant') { renderStagnant(el, head); return; }
   renderMonth(el, head);
 }
 
@@ -159,6 +162,37 @@ function realCostCard() {
       <div class="s" style="color:var(--muted);font-size:12px;margin-top:6px">ده حساب الموسم بس (مصاريف ومشتريات الموسم ÷ إنتاج الموسم)، ومنفصل تمامًا عن تكلفة الشراء. تكلفة وربح كل صنف في شاشة «الأرباح» بتتحسب من متوسط سعر الشراء في فواتير المشتريات.</div>
       ${rc.estimated ? '<div class="s" style="color:var(--muted);font-size:12px;margin-top:4px">موسم العصرة بيتسجل في مايو ويونيو — الأرقام دي بتظهر لما تتسجل عصرات الموسم.</div>' : ''}
     </div>`;
+}
+
+let stagnantDays = 30;
+
+function renderStagnant(el, head) {
+  const rows = stagnantItems(stagnantDays);
+  const total = Math.round(rows.reduce((a, r) => a + r.value, 0) * 100) / 100;
+  el.innerHTML = `
+    ${head}
+    <div class="seg" id="stgSeg" style="margin-bottom:12px">
+      ${[30, 60, 90].map((d) => `<button data-d="${d}" class="${stagnantDays === d ? 'on' : ''}">${d} يوم</button>`).join('')}
+    </div>
+    <div class="stats" style="margin-bottom:12px">
+      <div class="stat amber"><div class="k">فلوس واقفة</div><div class="v">${EGP(total)}</div></div>
+      <div class="stat"><div class="k">عدد الأصناف</div><div class="v">${rows.length}</div></div>
+    </div>
+    ${rows.length ? `<div class="list">${rows.map((r) => `
+      <div class="list-row">
+        <span class="ico-box">${icon('box')}</span>
+        <span class="grow">
+          <span class="t">${esc(r.item.name)}</span>
+          <span class="s">${qtyTxt(r.stock)} ${esc(r.item.unitLabel || '')} • ${r.last ? 'آخر بيع من ' + r.days + ' يوم' : 'عمره ما اتباع'}${r.costKnown ? '' : ' • التكلفة غير معروفة'}</span>
+        </span>
+        <span class="end">${r.costKnown ? EGP(r.value) : '—'}</span>
+      </div>`).join('')}</div>` : `<div class="empty">مفيش أصناف راكدة من ${stagnantDays} يوم — تمام</div>`}
+    <div class="s" style="color:var(--muted);font-size:12px;margin-top:10px">الحساب: أصناف ليها رصيد ومحصلش عليها بيع في المدة المختارة. القيمة بتتحسب بتكلفة الشراء.</div>
+    <div style="height:20px"></div>
+  `;
+  el.querySelectorAll('#stgSeg button').forEach((b) => {
+    b.onclick = () => { stagnantDays = num(b.dataset.d); render(el, 'stagnant'); };
+  });
 }
 
 function renderMonth(el, head) {
@@ -218,6 +252,8 @@ function renderMonth(el, head) {
       <div class="cart-line"><span class="nm">تكلفة البضاعة المباعة${d.estimated ? ' <span class="badge amber" style="font-size:11px">تقديري</span>' : ''}</span><span class="end">${EGP(d.cogs)}</span></div>
       <div class="cart-line"><span class="nm">مجمل الربح</span><span class="end" style="color:#1F7A4D">${EGP(gross)}</span></div>
       <div class="cart-line"><span class="nm">المصاريف</span><span class="end" style="color:#C0392B">${exp > 0 ? '−' : ''}${EGP(exp)}</span></div>
+      ${d.shipping > 0 ? `<div class="cart-line"><span class="nm">نقل / شحن على الفواتير</span><span class="end" style="color:#C0392B">−${EGP(d.shipping)}</span></div>` : ''}
+      ${d.opening > 0 ? `<div class="cart-line"><span class="nm" style="color:var(--muted);font-size:14px">رصيد أول المدة (مخزون)</span><span class="end" style="font-size:14px;color:var(--muted)">${EGP(d.opening)}</span></div>` : ''}
       ${d.hiveExp > 0 ? `<div class="cart-line" style="opacity:.9"><span class="nm" style="font-size:14px;color:var(--muted)">منها مصاريف خلايا</span><span class="end" style="font-size:14px;color:var(--muted)">${EGP(d.hiveExp)}</span></div>` : ''}
       ${d.returns > 0 ? `<div class="cart-line"><span class="nm">مرتجعات <span class="badge amber" style="font-size:11px">مش مبيعات</span></span><span class="end" style="color:#C0392B">−${EGP(d.returns)}</span></div>` : ''}
       ${d.estimated ? `<div class="s" style="color:#8A5A08;background:var(--amber-soft);border-radius:12px;padding:8px 10px;margin:6px 0;font-size:13px">التكلفة غير معروفة لـ ${esc(d.missingNames.slice(0, 3).join('، '))}${d.missingNames.length > 3 ? ' وغيرها' : ''} — مفيش فاتورة شراء مسجلة للصنف، فالربح مش محسوب عليهم. سجّل فاتورة شراء أو سعر التكلفة من الإعدادات → الأصناف.</div>` : ''}
