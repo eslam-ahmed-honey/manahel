@@ -1,11 +1,11 @@
 // بضاعة أمانة — بضاعة بتسلمها لمحل، بتخرج من المخزن من غير ما تتحسب بيع
-import { S, activeItems, activeWarehouses, mainWarehouse, itemById, customerById, nextInvoiceNumber, stockOf, invoiceRemaining, invoicePaid } from '../state.js?v=1797974310';
-import { add, update } from '../db.js?v=1797974310';
-import { esc, EGP, num, qtyTxt, toast, modal, fmtDate, fmtDateShort, dayKey, todayKey, confirmBox, uid } from '../util.js?v=1797974310';
-import { icon } from '../icons.js?v=1797974310';
-import { logEvent } from '../audit.js?v=1797974310';
-import { whatsappPreview, money, businessName, dateTimeText } from '../messages.js?v=1797974310';
-import { showInvoice } from '../ui.js?v=1797974310';
+import { S, activeItems, activeWarehouses, mainWarehouse, itemById, customerById, nextInvoiceNumber, stockOf, invoiceRemaining, invoicePaid } from '../state.js?v=1797974429';
+import { add, update } from '../db.js?v=1797974429';
+import { esc, EGP, num, qtyTxt, toast, modal, fmtDate, fmtDateShort, dayKey, todayKey, confirmBox, uid } from '../util.js?v=1797974429';
+import { icon } from '../icons.js?v=1797974429';
+import { logEvent } from '../audit.js?v=1797974429';
+import { whatsappPreview, money, businessName, dateTimeText } from '../messages.js?v=1797974429';
+import { showInvoice } from '../ui.js?v=1797974429';
 
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const r3 = (n) => Math.round((Number(n) || 0) * 1000) / 1000;
@@ -187,10 +187,10 @@ export function consPage(c, after) {
   const stmt = () => [
     'كشف أمانة — ' + c.shopName,
     'التاريخ: ' + dateTimeText(new Date()),
-    ...(c.lines || []).map((l) => `${String(l.name || '').split('—')[0].trim()}: اتسلم ${qtyTxt(l.qty)} — اتباع ${qtyTxt(lineSold(l))} — رجع ${qtyTxt(lineReturned(l))} — فاضل ${qtyTxt(lineLeft(l))} × ${money(l.price)}`),
-    'قيمة الفاضل: ' + money(s.left),
-    'المحصّل: ' + money(s.collected),
-    'المستحق: ' + money(s.debt),
+    ...(c.lines || []).map((l) => `${String(l.name || '').split('—')[0].trim()}: خد ${qtyTxt(l.qty)} — باع ${qtyTxt(lineSold(l))} — رجّع ${qtyTxt(lineReturned(l))} — فاضل ${qtyTxt(lineLeft(l))} × ${money(l.price)}`),
+    'قيمة البضاعة اللي معاك: ' + money(s.left),
+    'دفعلك: ' + money(s.collected),
+    'فاضل عليه: ' + money(s.debt),
     businessName(),
   ].join('\n');
 
@@ -199,9 +199,9 @@ export function consPage(c, after) {
     body: `
       <div class="stats" style="margin-bottom:10px">
         <div class="stat amber"><div class="k">قيمة الفاضل</div><div class="v" style="font-size:19px">${EGP(s.left)}</div></div>
-        <div class="stat ok"><div class="k">المحصّل</div><div class="v" style="font-size:19px">${EGP(s.collected)}</div></div>
+        <div class="stat ok"><div class="k">دفعلك</div><div class="v" style="font-size:19px">${EGP(s.collected)}</div></div>
       </div>
-      <div class="s" style="color:var(--muted);margin:-2px 0 8px">${fmtDate(c.date)}${c.phone ? ' • ' + esc(c.phone) : ''}${s.debt > 0 ? ' • مستحق ' + EGP(s.debt) : ''}</div>
+      <div class="s" style="color:var(--muted);margin:-2px 0 8px">${fmtDate(c.date)}${c.phone ? ' • ' + esc(c.phone) : ''}${s.debt > 0 ? ' • فاضل عليه ' + EGP(s.debt) : ''}</div>
       <div class="row" style="gap:8px;margin-bottom:8px">
         <button class="btn btn-ok btn-sm" id="cPay" style="flex:1"${s.debt > 0.5 ? '' : ' disabled'}>${icon('money', 'ic-sm')} تحصيل ${s.debt > 0.5 ? EGP(s.debt) : ''}</button>
         <button class="btn btn-primary btn-sm" id="cSell" style="flex:1">${icon('sell', 'ic-sm')} حوّل لفاتورة بيع</button>

@@ -1,8 +1,8 @@
 // التقرير الأسبوعي: حسابات، نص واتساب، وطباعة PDF
-import { S, invoicesIn, salesTotal, expensesIn, expensesTotal, lowStockItems, stockOf, totalDebt, customerDebt, cogsFor, paymentsIn, paymentsTotal, shippingIn, stagnantItems, returnsIn, returnsTotal } from './state.js?v=1797974310';
-import { add } from './db.js?v=1797974310';
-import { esc, EGP, num, qtyTxt, fmtDate, dayKey, toast, modal } from './util.js?v=1797974310';
-import { icon } from './icons.js?v=1797974310';
+import { S, invoicesIn, salesTotal, expensesIn, expensesTotal, lowStockItems, stockOf, totalDebt, customerDebt, cogsFor, paymentsIn, paymentsTotal, shippingIn, stagnantItems, returnsIn, returnsTotal } from './state.js?v=1797974429';
+import { add } from './db.js?v=1797974429';
+import { esc, EGP, num, qtyTxt, fmtDate, dayKey, toast, modal } from './util.js?v=1797974429';
+import { icon } from './icons.js?v=1797974429';
 
 /* الأسبوع يبدأ السبت وينتهي الجمعة (عرف السوق في مصر) */
 export function weekRange(d = new Date()) {
