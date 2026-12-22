@@ -1,8 +1,8 @@
 // تعديل الأسعار: زيادة كل الأسعار بنسبة واحدة مرة واحدة
-import { S, activeItems } from '../state.js?v=1797934972';
-import { add, update } from '../db.js?v=1797934972';
-import { esc, EGP, num, toast, vibrate, fmtDate, fmtTime } from '../util.js?v=1797934972';
-import { icon } from '../icons.js?v=1797934972';
+import { S, activeItems } from '../state.js?v=1797935075';
+import { add, update } from '../db.js?v=1797935075';
+import { esc, EGP, num, toast, vibrate, fmtDate, fmtTime } from '../util.js?v=1797935075';
+import { icon } from '../icons.js?v=1797935075';
 
 const KEY = 'priceUndo.v1';
 let pct = 10;
@@ -81,7 +81,7 @@ export function render(el) {
         </div>`).join('')}
     </div>
 
-    <div class="row pa-bar" style="gap:8px">
+    <div class="row" style="gap:8px;margin:16px 0 8px">
       <button class="btn btn-primary btn-xl" id="applyBtn" style="flex:2" ${changed.length ? '' : 'disabled'}>
         ${icon('check', 'ic-sm')} طبّق على ${changed.length} صنف
       </button>

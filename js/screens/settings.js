@@ -1,9 +1,9 @@
 // الإعدادات
-import { S, stockOf, costPerUnitOf } from '../state.js?v=1797934972';
-import { add, update, remove, isCloud, signOutNow } from '../db.js?v=1797934972';
-import { esc, EGP, num, qtyTxt, toast, modal, confirmBox, downloadJson, dayKey, UNIT_OPTIONS, unitOptionsHtml, resolveUnit } from '../util.js?v=1797934972';
-import { icon } from '../icons.js?v=1797934972';
-import { makeInternalBarcode, showBarcode } from '../barcode.js?v=1797934972';
+import { S, stockOf, costPerUnitOf } from '../state.js?v=1797935075';
+import { add, update, remove, isCloud, signOutNow } from '../db.js?v=1797935075';
+import { esc, EGP, num, qtyTxt, toast, modal, confirmBox, downloadJson, dayKey, UNIT_OPTIONS, unitOptionsHtml, resolveUnit } from '../util.js?v=1797935075';
+import { icon } from '../icons.js?v=1797935075';
+import { makeInternalBarcode, showBarcode } from '../barcode.js?v=1797935075';
 
 export function render(el) {
   const st = S.settings || {};
