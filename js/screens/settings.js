@@ -1,12 +1,16 @@
 // الإعدادات
-import { S, stockOf, costPerUnitOf, seasonsSorted, seasonStatus } from '../state.js?v=1797958975';
-import { add, update, remove, isCloud, signOutNow } from '../db.js?v=1797958975';
-import { esc, EGP, num, qtyTxt, fmtDate, toast, modal, confirmBox, downloadJson, dayKey, UNIT_OPTIONS, unitOptionsHtml, resolveUnit } from '../util.js?v=1797958975';
-import { icon } from '../icons.js?v=1797958975';
-import { makeInternalBarcode, showBarcode } from '../barcode.js?v=1797958975';
+import { S, stockOf, costPerUnitOf, seasonsSorted, seasonStatus } from '../state.js?v=1797959380';
+import { add, update, remove, isCloud, signOutNow } from '../db.js?v=1797959380';
+import { esc, EGP, num, qtyTxt, fmtDate, toast, modal, confirmBox, downloadJson, dayKey, UNIT_OPTIONS, unitOptionsHtml, resolveUnit } from '../util.js?v=1797959380';
+import { icon } from '../icons.js?v=1797959380';
+import { pushSupported, permissionState, notifPrefs, saveNotifPrefs, enablePush, disablePush, currentSubscription, NOTIF_TYPES } from '../push.js?v=1797959380';
+import { makeInternalBarcode, showBarcode } from '../barcode.js?v=1797959380';
 
 export function render(el) {
   const st = S.settings || {};
+  const prefs = notifPrefs();
+  const supported = pushSupported();
+  const perm = permissionState();
   el.innerHTML = `
     <div class="card">
       <div class="sec-title" style="margin:0 0 8px"><h2>بيانات المحل</h2></div>
@@ -54,6 +58,21 @@ export function render(el) {
     <button class="btn btn-ghost btn-block" id="addSeason" style="margin-bottom:10px">+ موسم جديد</button>
     <button class="btn btn-primary btn-block" id="seasonsReport" style="margin-bottom:10px">${icon('chart', 'ic-sm')} تقرير المواسم والمقارنة</button>
 
+    <div class="sec-title"><h2>الإشعارات على الموبايل</h2></div>
+    <div class="card" style="margin-bottom:10px">
+      <div class="row" style="justify-content:space-between;align-items:center;gap:10px">
+        <div class="grow" style="min-width:0">
+          <div style="font-weight:800;font-size:15px" id="pushTitle">${supported ? (perm === 'denied' ? 'الإشعارات مرفوضة من المتصفح' : prefs.enabled ? 'الإشعارات شغالة' : 'الإشعارات مقفولة') : 'المتصفح ده مش بيدعم الإشعارات'}</div>
+          <div class="s" id="pushStatus" style="font-size:12.5px;color:var(--muted)">${supported ? 'اضغط تشغيل ووافق على الإذن — هيوصلك تنبيه على التليفون حتى لو البرنامج مقفول' : 'افتح البرنامج من كروم على أندرويد'}</div>
+        </div>
+        ${supported ? `<button class="btn ${prefs.enabled ? 'btn-ghost' : 'btn-primary'} btn-sm" id="pushToggle" style="flex:0 0 auto">${prefs.enabled ? 'اقفل' : 'تشغيل'}</button>` : ''}
+      </div>
+      <div class="chips" id="notifChips" style="margin:12px 0 0">
+        ${NOTIF_TYPES.map((t) => `<button type="button" class="chip ${prefs[t.key] ? 'on' : ''}" data-nt="${t.key}" ${prefs.enabled ? '' : 'disabled'} style="${prefs.enabled ? '' : 'opacity:.5'}">${t.label}</button>`).join('')}
+      </div>
+      <div class="s" style="font-size:12px;color:var(--muted);margin-top:8px">${NOTIF_TYPES.map((t) => t.label + ': ' + t.sub).join(' • ')}</div>
+    </div>
+
     <div class="sec-title"><h2>نسخة احتياطية</h2></div>
     <button class="btn btn-ghost btn-block" id="exportBtn" style="margin-bottom:10px">${icon('download', 'ic-sm')} النسخة الاحتياطية والاسترجاع</button>
 
@@ -95,6 +114,37 @@ export function render(el) {
   el.querySelector('#seasonsReport').onclick = () => { location.hash = '#/seasons'; };
 
   el.querySelector('#exportBtn').onclick = () => { location.hash = '#/backup'; };
+
+  /* ---------- الإشعارات ---------- */
+  const pt = el.querySelector('#pushToggle');
+  if (pt) pt.onclick = async () => {
+    pt.disabled = true;
+    if (prefs.enabled) { await disablePush(); }
+    else {
+      const r = await enablePush();
+      if (!r.ok) { pt.disabled = false; render(el); return; }
+    }
+    render(el);
+  };
+  el.querySelectorAll('#notifChips .chip').forEach((b) => {
+    b.onclick = async () => {
+      if (!prefs.enabled) { toast('شغّل الإشعارات الأول', 'err'); return; }
+      const key = b.dataset.nt;
+      const next = !prefs[key];
+      await saveNotifPrefs({ [key]: next });
+      b.classList.toggle('on', next);
+      prefs[key] = next;
+      toast(next ? 'اتشغل' : 'اتقفل', 'ok');
+    };
+  });
+  if (supported) {
+    currentSubscription().then((sub) => {
+      const line = el.querySelector('#pushStatus');
+      if (!line) return;
+      if (sub) line.textContent = 'الجهاز ده مسجل — هيوصلك تنبيه حتى لو البرنامج مقفول';
+      else if (prefs.enabled) line.textContent = 'الصلاحية موجودة بس الجهاز مش مسجل — اضغط اقفل وبعدين تشغيل';
+    }).catch(() => {});
+  }
 
   el.querySelector('#logoutBtn').onclick = async () => {
     if (!(await confirmBox('خروج', 'هتحتاج تدخل تاني بالإيميل والباسورد.', 'خروج', true))) return;
