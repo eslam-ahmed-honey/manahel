@@ -1,8 +1,8 @@
 // الخلايا: تغذية وعلاج وضم وفحص وملكات — وتسجيل سريع وتذكير بالمعاد وتكلفة مربوطة بالمصاريف
-import { S, hiveDue, lastHiveOf, activeWarehouses, mainWarehouse, hiveCostOf, hiveExpenseId, hiveExpensesTotal, hiveExpensesIn, hiveAvgCost, warehouseName, isHiveExpense } from '../state.js?v=1797958253';
-import { add, update, remove } from '../db.js?v=1797958253';
-import { esc, EGP, num, toast, vibrate, dayKey, todayKey, toDate, monthStart, modal, confirmBox, uid } from '../util.js?v=1797958253';
-import { icon } from '../icons.js?v=1797958253';
+import { S, hiveDue, lastHiveOf, activeWarehouses, mainWarehouse, hiveCostOf, hiveExpenseId, hiveExpensesTotal, hiveExpensesIn, hiveAvgCost, warehouseName, isHiveExpense } from '../state.js?v=1797958376';
+import { add, update, remove } from '../db.js?v=1797958376';
+import { esc, EGP, num, toast, vibrate, dayKey, todayKey, toDate, monthStart, modal, confirmBox, uid } from '../util.js?v=1797958376';
+import { icon } from '../icons.js?v=1797958376';
 
 const TYPES = [
   { id: 'feed', label: 'تغذية', ic: 'arrowIn', ph: 'سكر / شراب' },
@@ -98,7 +98,7 @@ export function render(el) {
   const curWh = whDraft || (whList[0] && whList[0].id) || '';
 
   el.innerHTML = `
-    <div class="stats" style="margin-bottom:12px">
+    <div class="stats stats3" style="margin-bottom:12px">
       <div class="stat amber"><div class="k">صرفت الشهر ده</div><div class="v">${EGP(monthSpend)}</div></div>
       <div class="stat"><div class="k">صرفت الموسم ده</div><div class="v">${EGP(seasonSpend)}</div></div>
       <div class="stat blue"><div class="k">متوسط تكلفة الخلية</div><div class="v">${EGP(avg.value)}</div>

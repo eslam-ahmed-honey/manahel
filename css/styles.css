@@ -487,3 +487,11 @@ input,select,textarea{max-width:100%;box-sizing:border-box}
 [data-theme="dark"] .card:active,[data-theme="dark"] .stat:active,[data-theme="dark"] .btn:active,[data-theme="dark"] .quick:active{
   box-shadow:0 4px 12px rgba(0,0,0,.45);
 }
+
+/* ===== إحصائيات الخلايا: ٣ أرقام (٢ فوق وواحد تحت على الموبايل، و٣ في صف واحد على الشاشة الكبيرة) ===== */
+.stats.stats3{grid-template-columns:1fr 1fr}
+.stats.stats3 .stat:last-child{grid-column:1 / -1}
+@media(min-width:700px){
+  .stats.stats3{grid-template-columns:repeat(3,1fr)}
+  .stats.stats3 .stat:last-child{grid-column:auto}
+}
