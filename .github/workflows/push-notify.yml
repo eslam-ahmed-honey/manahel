@@ -1,0 +1,47 @@
+name: push-notify
+
+on:
+  schedule:
+    - cron: '0 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: push-notify
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install deps
+        run: npm install --omit=dev --no-audit --no-fund
+        working-directory: pushsvc
+
+      - name: Restore dedupe state
+        uses: actions/cache@v4
+        with:
+          path: /tmp/push-state
+          key: push-state-${{ github.run_id }}
+          restore-keys: |
+            push-state-
+
+      - name: Send notifications
+        working-directory: pushsvc
+        env:
+          GCP_SA_JSON: ${{ secrets.GCP_SA_JSON }}
+          VAPID_PUBLIC: ${{ secrets.VAPID_PUBLIC }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+          VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT }}
+          PUSH_DRY_RUN: ${{ vars.PUSH_DRY_RUN || '1' }}
+          STATE_DIR: /tmp/push-state
+        run: node send.mjs
