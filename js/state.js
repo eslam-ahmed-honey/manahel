@@ -1,13 +1,13 @@
 // حالة التطبيق والحسابات المشتقة
-import { watch, add, update, isCloud, dbState } from './db.js?v=1797938037';
-import { num, dayKey, toDate, todayKey, uid } from './util.js?v=1797938037';
+import { watch, add, update, isCloud, dbState } from './db.js?v=1797948674';
+import { num, dayKey, toDate, todayKey, uid } from './util.js?v=1797948674';
 
 export const S = {
   items: [], warehouses: [], movements: [], invoices: [], customers: [],
-  payments: [], expenses: [], recurring: [], weeklyReports: [], hiveLogs: [], settings: null, ready: false,
+  payments: [], expenses: [], recurring: [], weeklyReports: [], hiveLogs: [], orders: [], settings: null, ready: false,
 };
 
-const COLLS = ['items', 'warehouses', 'movements', 'invoices', 'customers', 'payments', 'expenses', 'recurring', 'weeklyReports', 'hiveLogs', 'settings'];
+const COLLS = ['items', 'warehouses', 'movements', 'invoices', 'customers', 'payments', 'expenses', 'recurring', 'weeklyReports', 'hiveLogs', 'orders', 'settings'];
 const loaded = new Set();
 let onChange = () => {};
 
@@ -367,3 +367,6 @@ export const lastHiveOf = (type) => {
   if (!rows.length) return null;
   return rows.slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || new Date(b.createdAt) - new Date(a.createdAt))[0];
 };
+
+/* ---------- الطلبيات ---------- */
+export const openOrders = () => (S.orders || []).filter((o) => o.status !== 'done');

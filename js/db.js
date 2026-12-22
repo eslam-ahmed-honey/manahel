@@ -1,19 +1,20 @@
 // طبقة البيانات: Firebase (Firestore) أو وضع محلي للمعاينة
-import { uid } from './util.js?v=1797938037';
+import { uid } from './util.js?v=1797948674';
 
 export const dbState = { mode: 'local', ready: false, user: null, error: '' };
 let cfg = null;
 let fb = null; // { app, db, auth, api }
 
 const LS_KEY = 'manahel-local-db-v1';
+const lsKey = () => (typeof window !== 'undefined' && window.__MANAHEL_TEST__ ? LS_KEY + '-test' : LS_KEY);
 const listeners = new Map(); // coll -> Set(cb)
 
 /* ---------- الوضع المحلي ---------- */
 function lsRead() {
-  try { return JSON.parse(localStorage.getItem(LS_KEY) || '{}'); } catch (e) { return {}; }
+  try { return JSON.parse(localStorage.getItem(lsKey()) || '{}'); } catch (e) { return {}; }
 }
 function lsWrite(all) {
-  try { localStorage.setItem(LS_KEY, JSON.stringify(all)); } catch (e) {}
+  try { localStorage.setItem(lsKey(), JSON.stringify(all)); } catch (e) {}
 }
 function lsColl(coll) {
   const all = lsRead();

@@ -1,9 +1,9 @@
 // الرئيسية
-import { S, salesTotal, totalDebt, stockOf, activeItems, totalStockKg, recurringDue, cycleLabel, lowStockItems, minStockOf, debtorsList, paymentsIn, paymentsTotal, hiveDue, lastHiveOf } from '../state.js?v=1797938037';
-import { esc, EGP, qtyTxt, num, fmtDate, fmtTime, todayKey, monthStart, dayKey } from '../util.js?v=1797938037';
-import { showInvoice } from '../ui.js?v=1797938037';
-import { icon } from '../icons.js?v=1797938037';
-import { weekKeyOf, currentWeeklyReport, showWeekly } from '../weekly.js?v=1797938037';
+import { S, salesTotal, totalDebt, stockOf, activeItems, totalStockKg, recurringDue, cycleLabel, lowStockItems, minStockOf, debtorsList, paymentsIn, paymentsTotal, hiveDue, lastHiveOf, openOrders } from '../state.js?v=1797948674';
+import { esc, EGP, qtyTxt, num, fmtDate, fmtTime, todayKey, monthStart, dayKey } from '../util.js?v=1797948674';
+import { showInvoice } from '../ui.js?v=1797948674';
+import { icon } from '../icons.js?v=1797948674';
+import { weekKeyOf, currentWeeklyReport, showWeekly } from '../weekly.js?v=1797948674';
 
 export function render(el) {
   const today = new Date();
@@ -20,6 +20,8 @@ export function render(el) {
   const wk = currentWeeklyReport();
   const wkSaved = (S.weeklyReports || []).some((r) => r.id === weekKeyOf());
 
+  const oOpen = openOrders();
+  const oSum = oOpen.reduce((a, o) => a + num(o.total), 0);
   const hDue = hiveDue();
   const hLast = lastHiveOf('feed') || lastHiveOf('treat') || lastHiveOf('check');
   const HIVE_LABEL = { feed: 'تغذية', treat: 'علاج', merge: 'ضم', check: 'فحص', queens: 'ملكات' };
@@ -78,6 +80,16 @@ export function render(el) {
           </div>`).join('')}
         <button class="btn btn-ghost btn-sm btn-block" id="allCust" style="margin-top:8px">كل العملاء (${debtors.length})</button>
       </div>` : ''}
+
+    ${oOpen.length ? `
+      <button class="list-row ord-strip" id="ordersStrip" style="width:100%;text-align:right;cursor:pointer">
+        <span class="ico-box">${icon('sell')}</span>
+        <span class="grow">
+          <span class="t">عندك ${oOpen.length} ${oOpen.length === 1 ? 'طلبية مفتوحة' : 'طلبيات مفتوحة'}</span>
+          <span class="s">بقيمة ${EGP(oSum)} — دوس تشوفهم وتسلمهم</span>
+        </span>
+        <span class="badge amber">طلبيات</span>
+      </button>` : ''}
 
     ${hDue.length ? `
       <button class="list-row hive-card" id="hivesCard" style="width:100%;text-align:right;cursor:pointer;background:#FFF4E0;border-color:#EFD6A8">
@@ -153,6 +165,8 @@ export function render(el) {
   el.querySelectorAll('.recv-row').forEach((row) => {
     row.onclick = () => { location.hash = '#/customers'; };
   });
+  const ordStrip = el.querySelector('#ordersStrip');
+  if (ordStrip) ordStrip.onclick = () => { location.hash = '#/orders'; };
   const hivesCard = el.querySelector('#hivesCard');
   if (hivesCard) hivesCard.onclick = () => { location.hash = '#/hives'; };
   const allInv = el.querySelector('#allInvoices');

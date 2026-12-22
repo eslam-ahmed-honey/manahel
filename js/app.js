@@ -1,27 +1,28 @@
 // نقطة البداية
-import { firebaseConfig } from './firebase-config.js?v=1797938037';
-import { initDb, onAuth, signIn, signOutNow, dbState, isCloud } from './db.js?v=1797938037';
-import { S, startState } from './state.js?v=1797938037';
-import { esc, toast } from './util.js?v=1797938037';
-import * as home from './screens/home.js?v=1797938037';
-import * as sell from './screens/sell.js?v=1797938037';
-import * as stock from './screens/stock.js?v=1797938037';
-import * as customers from './screens/customers.js?v=1797938037';
-import * as expenses from './screens/expenses.js?v=1797938037';
-import * as reports from './screens/reports.js?v=1797938037';
-import * as settings from './screens/settings.js?v=1797938037';
-import * as movements from './screens/movements.js?v=1797938037';
-import * as invoices from './screens/invoices.js?v=1797938037';
-import * as backup from './screens/backup.js?v=1797938037';
-import * as prices from './screens/prices.js?v=1797938037';
-import * as count from './screens/count.js?v=1797938037';
-import * as profits from './screens/profits.js?v=1797938037';
-import * as priceadjust from './screens/priceadjust.js?v=1797938037';
-import * as hives from './screens/hives.js?v=1797938037';
-import { ensureWeeklyReport } from './weekly.js?v=1797938037';
+import { firebaseConfig } from './firebase-config.js?v=1797948674';
+import { initDb, onAuth, signIn, signOutNow, dbState, isCloud } from './db.js?v=1797948674';
+import { S, startState } from './state.js?v=1797948674';
+import { esc, toast } from './util.js?v=1797948674';
+import * as home from './screens/home.js?v=1797948674';
+import * as sell from './screens/sell.js?v=1797948674';
+import * as stock from './screens/stock.js?v=1797948674';
+import * as customers from './screens/customers.js?v=1797948674';
+import * as expenses from './screens/expenses.js?v=1797948674';
+import * as reports from './screens/reports.js?v=1797948674';
+import * as settings from './screens/settings.js?v=1797948674';
+import * as movements from './screens/movements.js?v=1797948674';
+import * as invoices from './screens/invoices.js?v=1797948674';
+import * as backup from './screens/backup.js?v=1797948674';
+import * as prices from './screens/prices.js?v=1797948674';
+import * as count from './screens/count.js?v=1797948674';
+import * as profits from './screens/profits.js?v=1797948674';
+import * as priceadjust from './screens/priceadjust.js?v=1797948674';
+import * as hives from './screens/hives.js?v=1797948674';
+import * as orders from './screens/orders.js?v=1797948674';
+import { ensureWeeklyReport } from './weekly.js?v=1797948674';
 
-const SCREENS = { home, sell, stock, customers, expenses, reports, settings, movements, invoices, backup, prices, count, profits, priceadjust, hives };
-const NAV_MAP = { home: 'home', sell: 'sell', stock: 'stock', customers: 'customers', expenses: 'more', reports: 'more', settings: 'more', movements: 'more', invoices: 'more', backup: 'more', prices: 'more', count: 'more', profits: 'more', priceadjust: 'more', hives: 'more' };
+const SCREENS = { home, sell, stock, customers, expenses, reports, settings, movements, invoices, backup, prices, count, profits, priceadjust, hives, orders };
+const NAV_MAP = { home: 'home', sell: 'sell', stock: 'stock', customers: 'customers', expenses: 'more', reports: 'more', settings: 'more', movements: 'more', invoices: 'more', backup: 'more', prices: 'more', count: 'more', profits: 'more', priceadjust: 'more', hives: 'more', orders: 'more' };
 let currentRoute = 'home';
 
 const $ = (id) => document.getElementById(id);
@@ -142,7 +143,9 @@ function layoutNav() {
 async function boot() {
   setNet();
   try {
-    await initDb(firebaseConfig);
+    // وضع التجربة: ?test=1 يشغّل مخزن محلي منفصل (مش بيانات إسلام الحقيقية)
+    if (location.search.includes('test=1')) { window.__MANAHEL_TEST__ = true; }
+    await initDb(window.__MANAHEL_TEST__ ? null : firebaseConfig);
   } catch (e) {
     console.error(e);
     toast('مشكلة في الاتصال بقاعدة البيانات', 'err');
