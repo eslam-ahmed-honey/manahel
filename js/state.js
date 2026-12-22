@@ -1,13 +1,13 @@
 // حالة التطبيق والحسابات المشتقة
-import { watch, add, update, isCloud, dbState } from './db.js?v=1797935075';
-import { num, dayKey, toDate, todayKey, uid } from './util.js?v=1797935075';
+import { watch, add, update, isCloud, dbState } from './db.js?v=1797937788';
+import { num, dayKey, toDate, todayKey, uid } from './util.js?v=1797937788';
 
 export const S = {
   items: [], warehouses: [], movements: [], invoices: [], customers: [],
-  payments: [], expenses: [], recurring: [], weeklyReports: [], settings: null, ready: false,
+  payments: [], expenses: [], recurring: [], weeklyReports: [], hiveLogs: [], settings: null, ready: false,
 };
 
-const COLLS = ['items', 'warehouses', 'movements', 'invoices', 'customers', 'payments', 'expenses', 'recurring', 'weeklyReports', 'settings'];
+const COLLS = ['items', 'warehouses', 'movements', 'invoices', 'customers', 'payments', 'expenses', 'recurring', 'weeklyReports', 'hiveLogs', 'settings'];
 const loaded = new Set();
 let onChange = () => {};
 
@@ -354,3 +354,16 @@ export function oldestUnpaidDays(customerId) {
 }
 
 export const cycleLabel = (c) => (c === 'weekly' ? 'كل أسبوع' : c === 'yearly' ? 'كل سنة' : 'كل شهر');
+
+/* ---------- الخلايا ---------- */
+export const hiveDue = () => {
+  const t = todayKey();
+  return (S.hiveLogs || [])
+    .filter((l) => l.remindAt && !l.remindDone && l.remindAt <= t)
+    .sort((a, b) => String(a.remindAt).localeCompare(String(b.remindAt)));
+};
+export const lastHiveOf = (type) => {
+  const rows = (S.hiveLogs || []).filter((l) => l.type === type);
+  if (!rows.length) return null;
+  return rows.slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || new Date(b.createdAt) - new Date(a.createdAt))[0];
+};

@@ -1,9 +1,9 @@
 // الرئيسية
-import { S, salesTotal, totalDebt, stockOf, activeItems, totalStockKg, recurringDue, cycleLabel, lowStockItems, minStockOf, debtorsList, paymentsIn, paymentsTotal } from '../state.js?v=1797935075';
-import { esc, EGP, qtyTxt, fmtDate, fmtTime, todayKey, monthStart, dayKey } from '../util.js?v=1797935075';
-import { showInvoice } from '../ui.js?v=1797935075';
-import { icon } from '../icons.js?v=1797935075';
-import { weekKeyOf, currentWeeklyReport, showWeekly } from '../weekly.js?v=1797935075';
+import { S, salesTotal, totalDebt, stockOf, activeItems, totalStockKg, recurringDue, cycleLabel, lowStockItems, minStockOf, debtorsList, paymentsIn, paymentsTotal, hiveDue, lastHiveOf } from '../state.js?v=1797937788';
+import { esc, EGP, qtyTxt, num, fmtDate, fmtTime, todayKey, monthStart, dayKey } from '../util.js?v=1797937788';
+import { showInvoice } from '../ui.js?v=1797937788';
+import { icon } from '../icons.js?v=1797937788';
+import { weekKeyOf, currentWeeklyReport, showWeekly } from '../weekly.js?v=1797937788';
 
 export function render(el) {
   const today = new Date();
@@ -19,6 +19,11 @@ export function render(el) {
   const oldDebtors = debtors.filter((x) => x.days > 30);
   const wk = currentWeeklyReport();
   const wkSaved = (S.weeklyReports || []).some((r) => r.id === weekKeyOf());
+
+  const hDue = hiveDue();
+  const hLast = lastHiveOf('feed') || lastHiveOf('treat') || lastHiveOf('check');
+  const HIVE_LABEL = { feed: 'تغذية', treat: 'علاج', merge: 'ضم', check: 'فحص', queens: 'ملكات' };
+  const dmShort = (v) => { const d = new Date(v + 'T00:00:00'); return isNaN(d) ? '' : String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0'); };
 
   const alerts = [];
   low.slice(0, 3).forEach((it) => alerts.push({
@@ -73,6 +78,24 @@ export function render(el) {
           </div>`).join('')}
         <button class="btn btn-ghost btn-sm btn-block" id="allCust" style="margin-top:8px">كل العملاء (${debtors.length})</button>
       </div>` : ''}
+
+    ${hDue.length ? `
+      <button class="list-row hive-card" id="hivesCard" style="width:100%;text-align:right;cursor:pointer;background:#FFF4E0;border-color:#EFD6A8">
+        <span class="ico-box" style="background:#F6E3BF">${icon('alert')}</span>
+        <span class="grow">
+          <span class="t" style="color:#8A5A08">${hDue[0].remindAt < todayKey() ? 'متأخر' : 'مستحق النهاردة'}: ${HIVE_LABEL[hDue[0].type] || ''}${hDue[0].note ? ' ' + esc(hDue[0].note) : ''} (${num(hDue[0].hives)} خلية)</span>
+          <span class="s">${hDue.length > 1 ? 'و' + (hDue.length - 1) + ' تذكير كمان' : 'دوس تشوف سجل الخلايا'}</span>
+        </span>
+        <span class="badge amber">خلايا</span>
+      </button>` : `
+      <button class="list-row hive-card" id="hivesCard" style="width:100%;text-align:right;cursor:pointer">
+        <span class="ico-box">${icon('box')}</span>
+        <span class="grow">
+          <span class="t">الخلايا</span>
+          <span class="s">${hLast ? 'آخر مرة: ' + (HIVE_LABEL[hLast.type] || '') + ' ' + dmShort(hLast.date) : 'سجّل تغذية أو علاج'}</span>
+        </span>
+        <span class="badge blue">دفتر</span>
+      </button>`}
 
     ${wkSaved ? `
       <button class="list-row wk-ready" id="wkRow" style="width:100%;text-align:right;cursor:pointer">
@@ -130,6 +153,8 @@ export function render(el) {
   el.querySelectorAll('.recv-row').forEach((row) => {
     row.onclick = () => { location.hash = '#/customers'; };
   });
+  const hivesCard = el.querySelector('#hivesCard');
+  if (hivesCard) hivesCard.onclick = () => { location.hash = '#/hives'; };
   const allInv = el.querySelector('#allInvoices');
   if (allInv) allInv.onclick = () => { location.hash = '#/invoices'; };
   const wkRow = el.querySelector('#wkRow');
