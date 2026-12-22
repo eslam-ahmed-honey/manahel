@@ -1,10 +1,10 @@
 // الإعدادات
-import { S, stockOf, costPerUnitOf, seasonsSorted, seasonStatus } from '../state.js?v=1797959380';
-import { add, update, remove, isCloud, signOutNow } from '../db.js?v=1797959380';
-import { esc, EGP, num, qtyTxt, fmtDate, toast, modal, confirmBox, downloadJson, dayKey, UNIT_OPTIONS, unitOptionsHtml, resolveUnit } from '../util.js?v=1797959380';
-import { icon } from '../icons.js?v=1797959380';
-import { pushSupported, permissionState, notifPrefs, saveNotifPrefs, enablePush, disablePush, currentSubscription, NOTIF_TYPES } from '../push.js?v=1797959380';
-import { makeInternalBarcode, showBarcode } from '../barcode.js?v=1797959380';
+import { S, stockOf, costPerUnitOf, seasonsSorted, seasonStatus } from '../state.js?v=1797959758';
+import { add, update, remove, isCloud, signOutNow } from '../db.js?v=1797959758';
+import { esc, EGP, num, qtyTxt, fmtDate, toast, modal, confirmBox, downloadJson, dayKey, UNIT_OPTIONS, unitOptionsHtml, resolveUnit } from '../util.js?v=1797959758';
+import { icon } from '../icons.js?v=1797959758';
+import { pushSupported, permissionState, notifPrefs, saveNotifPrefs, enablePush, disablePush, currentSubscription, NOTIF_TYPES, SENDER_READY } from '../push.js?v=1797959758';
+import { makeInternalBarcode, showBarcode } from '../barcode.js?v=1797959758';
 
 export function render(el) {
   const st = S.settings || {};
@@ -71,6 +71,7 @@ export function render(el) {
         ${NOTIF_TYPES.map((t) => `<button type="button" class="chip ${prefs[t.key] ? 'on' : ''}" data-nt="${t.key}" ${prefs.enabled ? '' : 'disabled'} style="${prefs.enabled ? '' : 'opacity:.5'}">${t.label}</button>`).join('')}
       </div>
       <div class="s" style="font-size:12px;color:var(--muted);margin-top:8px">${NOTIF_TYPES.map((t) => t.label + ': ' + t.sub).join(' • ')}</div>
+      ${SENDER_READY ? '' : '<div class="s" style="font-size:12px;color:#8A5A08;background:var(--honey-soft);border-radius:12px;padding:8px 10px;margin-top:8px">الجهاز بيتسجل تمام، بس الإرسال التلقائي لسه بيتظبط — التنبيهات هتوصلك أول ما يتفعّل.</div>'}
     </div>
 
     <div class="sec-title"><h2>نسخة احتياطية</h2></div>
@@ -141,7 +142,7 @@ export function render(el) {
     currentSubscription().then((sub) => {
       const line = el.querySelector('#pushStatus');
       if (!line) return;
-      if (sub) line.textContent = 'الجهاز ده مسجل — هيوصلك تنبيه حتى لو البرنامج مقفول';
+      if (sub) line.textContent = SENDER_READY ? 'الجهاز ده مسجل — هيوصلك تنبيه حتى لو البرنامج مقفول' : 'الجهاز ده مسجل ✅ — التنبيهات هتبدأ أول ما الإرسال التلقائي يتفعّل';
       else if (prefs.enabled) line.textContent = 'الصلاحية موجودة بس الجهاز مش مسجل — اضغط اقفل وبعدين تشغيل';
     }).catch(() => {});
   }
