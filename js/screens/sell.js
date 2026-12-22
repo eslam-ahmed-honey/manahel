@@ -1,11 +1,11 @@
 // شاشة البيع
-import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, nextInvoiceNumber, customerById, costPerUnitOf } from '../state.js?v=1797932143';
-import { add, update } from '../db.js?v=1797932143';
-import { esc, EGP, num, qtyTxt, toast, modal, vibrate, uid, dayKey, confirmBox } from '../util.js?v=1797932143';
-import { showInvoice, printInvoice, whatsappInvoice } from '../ui.js?v=1797932143';
-import { icon } from '../icons.js?v=1797932143';
-import { openScanner } from '../scanner.js?v=1797932143';
-import { itemBarcode, normalizeCode } from '../barcode.js?v=1797932143';
+import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, nextInvoiceNumber, customerById, costPerUnitOf } from '../state.js?v=1797932285';
+import { add, update } from '../db.js?v=1797932285';
+import { esc, EGP, num, qtyTxt, toast, modal, vibrate, uid, dayKey, confirmBox } from '../util.js?v=1797932285';
+import { showInvoice, printInvoice, whatsappInvoice } from '../ui.js?v=1797932285';
+import { icon } from '../icons.js?v=1797932285';
+import { openScanner } from '../scanner.js?v=1797932285';
+import { itemBarcode, normalizeCode } from '../barcode.js?v=1797932285';
 
 let cart = new Map();
 let channel = 'retail';
@@ -139,11 +139,10 @@ export function render(el) {
     </div>
     ${items.length === 0 ? '<div class="empty">مفيش أصناف — ضيف أصناف من الإعدادات</div>' : ''}
 
-    ${short ? (allowShort
-      ? `<div class="short-note ok">البيعة هتسجل والرصيد هيبقى بالسالب — تمام</div>`
-      : `<div class="short-note"><span>الرصيد مش كفاية: ${esc(itemTitle(short.item))} — المتاح ${qtyTxt(short.avail)} والمطلوب ${qtyTxt(short.qty)}</span><button class="btn btn-ghost btn-sm" id="allowShortBtn">كمّل</button></div>`) : ''}
-
     <div class="total-bar" id="totalBar">
+      ${short ? (allowShort
+        ? `<div class="short-note ok">البيعة هتسجل والرصيد هيبقى بالسالب — تمام</div>`
+        : `<div class="short-note"><span>الرصيد مش كفاية: ${esc(itemTitle(short.item))} — المتاح ${qtyTxt(short.avail)} والمطلوب ${qtyTxt(short.qty)}</span><button class="btn btn-ghost btn-sm" id="allowShortBtn">كمّل</button></div>`) : ''}
       <button class="sum" id="sumBtn" type="button">
         <span>${cart.size ? cart.size + (cart.size === 1 ? ' صنف في السلة' : ' أصناف في السلة') : 'اختار الأصناف'}</span>
         <b>${EGP(cartTotal())}</b>
