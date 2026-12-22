@@ -1,10 +1,10 @@
 // بضاعة أمانة — بضاعة بتسلمها لمحل، بتخرج من المخزن من غير ما تتحسب بيع
-import { S, activeItems, activeWarehouses, mainWarehouse, itemById, customerById, nextInvoiceNumber, stockOf } from '../state.js?v=1797968793';
-import { add, update } from '../db.js?v=1797968793';
-import { esc, EGP, num, qtyTxt, toast, modal, fmtDate, fmtDateShort, dayKey, todayKey, confirmBox, uid } from '../util.js?v=1797968793';
-import { icon } from '../icons.js?v=1797968793';
-import { whatsappPreview, money, businessName, dateTimeText } from '../messages.js?v=1797968793';
-import { showInvoice } from '../ui.js?v=1797968793';
+import { S, activeItems, activeWarehouses, mainWarehouse, itemById, customerById, nextInvoiceNumber, stockOf } from '../state.js?v=1797968910';
+import { add, update } from '../db.js?v=1797968910';
+import { esc, EGP, num, qtyTxt, toast, modal, fmtDate, fmtDateShort, dayKey, todayKey, confirmBox, uid } from '../util.js?v=1797968910';
+import { icon } from '../icons.js?v=1797968910';
+import { whatsappPreview, money, businessName, dateTimeText } from '../messages.js?v=1797968910';
+import { showInvoice } from '../ui.js?v=1797968910';
 
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const r3 = (n) => Math.round((Number(n) || 0) * 1000) / 1000;
@@ -229,7 +229,7 @@ function sellFromCons(c, after) {
       <div class="s" style="color:var(--muted);font-size:13px;margin-bottom:8px">اختار الكميات اللي اتباعت. الفاتورة بتنقص من الأمانة، والبضاعة أصلاً خرجت من المخزن.</div>
       ${lines.map((l, i) => `<div class="cart-line">
         <span class="nm">${esc(String(l.name || '').split('—')[0].trim())}<span class="unit-sm">فاضل ${qtyTxt(lineLeft(l))} • ${EGP(l.price)}</span></span>
-        <span class="stepper"><button data-act="minus">−</button><input class="qty-in" data-q inputmode="decimal" value="0" /><button data-act="plus">+</button></span>
+        <span class="stepper"><button data-act="minus" aria-label="أنقص">−</button><input class="qty-in" data-q aria-label="الكمية" inputmode="decimal" value="0" /><button data-act="plus" aria-label="زود">+</button></span>
       </div>`).join('')}
       <div class="cart-line" style="border-top:2px solid var(--line)"><span class="nm" style="font-weight:800">الإجمالي</span><span class="end" id="csTotal" style="font-size:19px;font-weight:900">0 ج</span></div>
       <div class="seg" id="csPay" style="margin:8px 0 0"><button data-p="cash" class="on">كاش</button><button data-p="credit">آجل</button></div>`,
@@ -246,6 +246,7 @@ function sellFromCons(c, after) {
     const row = inp.closest('.cart-line');
     row.querySelector('[data-act="plus"]').onclick = () => { qty[i] = r3(Math.min(lineLeft(lines[i]), qty[i] + 1)); inp.value = qtyTxt(qty[i]); refresh(); };
     row.querySelector('[data-act="minus"]').onclick = () => { qty[i] = r3(Math.max(0, qty[i] - 1)); inp.value = qtyTxt(qty[i]); refresh(); };
+    inp.oninput = () => { qty[i] = r3(Math.min(lineLeft(lines[i]), Math.max(0, num(inp.value)))); refresh(); };
     inp.onchange = () => { qty[i] = r3(Math.min(lineLeft(lines[i]), Math.max(0, num(inp.value)))); inp.value = qtyTxt(qty[i]); refresh(); };
   });
   el.querySelectorAll('#csPay button').forEach((b) => {
@@ -297,7 +298,7 @@ function returnFromCons(c, after) {
     title: 'رجّع بضاعة — ' + c.shopName,
     body: `${lines.map((l, i) => `<div class="cart-line">
         <span class="nm">${esc(String(l.name || '').split('—')[0].trim())}<span class="unit-sm">فاضل ${qtyTxt(lineLeft(l))}</span></span>
-        <span class="stepper"><button data-act="minus">−</button><input class="qty-in" data-q inputmode="decimal" value="0" /><button data-act="plus">+</button></span>
+        <span class="stepper"><button data-act="minus" aria-label="أنقص">−</button><input class="qty-in" data-q aria-label="الكمية" inputmode="decimal" value="0" /><button data-act="plus" aria-label="زود">+</button></span>
       </div>`).join('')}`,
     actions: [
       { label: 'إلغاء', cls: 'btn-ghost' },
@@ -310,6 +311,7 @@ function returnFromCons(c, after) {
     const row = inp.closest('.cart-line');
     row.querySelector('[data-act="plus"]').onclick = () => { qty[i] = r3(Math.min(lineLeft(lines[i]), qty[i] + 1)); inp.value = qtyTxt(qty[i]); };
     row.querySelector('[data-act="minus"]').onclick = () => { qty[i] = r3(Math.max(0, qty[i] - 1)); inp.value = qtyTxt(qty[i]); };
+    inp.oninput = () => { qty[i] = r3(Math.min(lineLeft(lines[i]), Math.max(0, num(inp.value)))); };
     inp.onchange = () => { qty[i] = r3(Math.min(lineLeft(lines[i]), Math.max(0, num(inp.value)))); inp.value = qtyTxt(qty[i]); };
   });
   async function save() {

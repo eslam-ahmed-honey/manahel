@@ -1,10 +1,10 @@
 // الموردين — اللي بنشتري منهم، ورصيد كل واحد
-import { S, supplierById, supplierDebt, totalSupplierDebt, supplierPurchases, supplierPaymentsOf, purchaseRemaining, activeWarehouses, mainWarehouse } from '../state.js?v=1797968793';
-import { add, update } from '../db.js?v=1797968793';
-import { esc, EGP, num, toast, modal, fmtDate, fmtTime, confirmBox, dayKey } from '../util.js?v=1797968793';
-import { icon } from '../icons.js?v=1797968793';
-import { whatsappPreview, money, businessName, dateTimeText } from '../messages.js?v=1797968793';
-import { showPurchase, startPurchase } from './purchases.js?v=1797968793';
+import { S, supplierById, supplierDebt, totalSupplierDebt, supplierPurchases, supplierPaymentsOf, purchaseRemaining, activeWarehouses, mainWarehouse } from '../state.js?v=1797968910';
+import { add, update } from '../db.js?v=1797968910';
+import { esc, EGP, num, toast, modal, fmtDate, fmtTime, confirmBox, dayKey } from '../util.js?v=1797968910';
+import { icon } from '../icons.js?v=1797968910';
+import { whatsappPreview, money, businessName, dateTimeText } from '../messages.js?v=1797968910';
+import { showPurchase, startPurchase } from './purchases.js?v=1797968910';
 
 export function render(el) {
   const sups = (S.suppliers || []).slice().sort((a, b) => supplierDebt(b.id) - supplierDebt(a.id));

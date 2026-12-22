@@ -1,11 +1,11 @@
 // عناصر مشتركة: القائمة، الفاتورة، الطباعة، واتساب
-import { S, itemById, customerById, stockOf, invoicePaid, invoiceRemaining, allocationsOf, allocatedTo } from './state.js?v=1797968793';
-import { esc, EGP, fmtDate, fmtTime, num, qtyTxt, modal, toast, confirmBox, vibrate, seasonLabel } from './util.js?v=1797968793';
-import { remove, update, add } from './db.js?v=1797968793';
-import { icon } from './icons.js?v=1797968793';
-import { MORE_ITEMS } from './menu.js?v=1797968793';
-import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1797968793';
-import { openReturnModal } from './returnlog.js?v=1797968793';
+import { S, itemById, customerById, stockOf, invoicePaid, invoiceRemaining, allocationsOf, allocatedTo } from './state.js?v=1797968910';
+import { esc, EGP, fmtDate, fmtTime, num, qtyTxt, modal, toast, confirmBox, vibrate, seasonLabel } from './util.js?v=1797968910';
+import { remove, update, add } from './db.js?v=1797968910';
+import { icon } from './icons.js?v=1797968910';
+import { MORE_ITEMS } from './menu.js?v=1797968910';
+import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1797968910';
+import { openReturnModal } from './returnlog.js?v=1797968910';
 
 export function showMoreMenu() {
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
