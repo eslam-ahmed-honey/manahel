@@ -310,6 +310,16 @@ input,select,textarea{max-width:100%;box-sizing:border-box}
 .invoice-paper .ip-note{font-size:11px;color:#444;margin-top:6px}
 .invoice-paper .ip-foot{margin-top:14px;text-align:center;font-size:11px;color:#444;border-top:1px dashed #999;padding-top:8px}
 
+/* ---------- الرئيسية المبسطة ---------- */
+.quick-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 0}
+.quick{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;padding:11px 6px;
+  border-radius:14px;background:var(--card);border:1px solid var(--line);color:var(--ink);
+  font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer;box-shadow:var(--shadow-sm)}
+.quick:active{transform:scale(.98)}
+.quick .qdot{position:absolute;top:5px;left:7px;min-width:17px;height:17px;border-radius:9px;background:var(--honey);
+  color:#fff;font-size:10.5px;font-style:normal;font-weight:900;display:grid;place-items:center;padding:0 4px}
+.inv-line .t{font-size:14.5px}
+
 /* ---------- كروت QR ---------- */
 .qr-prev{overflow:hidden;border-radius:12px;background:#fff}
 .qr-sheet{width:190mm;background:#fff;color:#000;font-family:'Cairo',Tahoma,sans-serif;direction:rtl;margin:0 auto}
