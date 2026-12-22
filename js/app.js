@@ -1,18 +1,18 @@
 // نقطة البداية
-import { firebaseConfig } from './firebase-config.js?v=1797898172';
-import { initDb, onAuth, signIn, signOutNow, dbState, isCloud } from './db.js?v=1797898172';
-import { S, startState } from './state.js?v=1797898172';
-import { esc, toast } from './util.js?v=1797898172';
-import * as home from './screens/home.js?v=1797898172';
-import * as sell from './screens/sell.js?v=1797898172';
-import * as stock from './screens/stock.js?v=1797898172';
-import * as customers from './screens/customers.js?v=1797898172';
-import * as expenses from './screens/expenses.js?v=1797898172';
-import * as reports from './screens/reports.js?v=1797898172';
-import * as settings from './screens/settings.js?v=1797898172';
-import * as movements from './screens/movements.js?v=1797898172';
-import * as invoices from './screens/invoices.js?v=1797898172';
-import { ensureWeeklyReport } from './weekly.js?v=1797898172';
+import { firebaseConfig } from './firebase-config.js?v=1797898551';
+import { initDb, onAuth, signIn, signOutNow, dbState, isCloud } from './db.js?v=1797898551';
+import { S, startState } from './state.js?v=1797898551';
+import { esc, toast } from './util.js?v=1797898551';
+import * as home from './screens/home.js?v=1797898551';
+import * as sell from './screens/sell.js?v=1797898551';
+import * as stock from './screens/stock.js?v=1797898551';
+import * as customers from './screens/customers.js?v=1797898551';
+import * as expenses from './screens/expenses.js?v=1797898551';
+import * as reports from './screens/reports.js?v=1797898551';
+import * as settings from './screens/settings.js?v=1797898551';
+import * as movements from './screens/movements.js?v=1797898551';
+import * as invoices from './screens/invoices.js?v=1797898551';
+import { ensureWeeklyReport } from './weekly.js?v=1797898551';
 
 const SCREENS = { home, sell, stock, customers, expenses, reports, settings, movements, invoices };
 const NAV_MAP = { home: 'home', sell: 'sell', stock: 'stock', customers: 'customers', expenses: 'more', reports: 'more', settings: 'more', movements: 'more', invoices: 'more' };

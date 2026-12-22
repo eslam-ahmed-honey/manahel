@@ -1,9 +1,9 @@
 // آخر الحركات — كل دخول وخروج بضاعة في مكان واحد
-import { S, itemById, stockOf } from '../state.js?v=1797898172';
-import { esc, num, qtyTxt, fmtDateShort, fmtTime, toDate, toast, confirmBox } from '../util.js?v=1797898172';
-import { icon } from '../icons.js?v=1797898172';
-import { update } from '../db.js?v=1797898172';
-import { reasonLabel } from './stock.js?v=1797898172';
+import { S, itemById, stockOf } from '../state.js?v=1797898551';
+import { esc, num, qtyTxt, fmtDateShort, fmtTime, toDate, toast, confirmBox } from '../util.js?v=1797898551';
+import { icon } from '../icons.js?v=1797898551';
+import { update } from '../db.js?v=1797898551';
+import { reasonLabel } from './stock.js?v=1797898551';
 
 let filter = 'all';
 let fromDate = '';
@@ -70,7 +70,7 @@ export function render(el) {
       const qty = num(m.qty);
       const b = bal.get(m.id || (m.itemId + m.date));
       const unit = (it && it.unitLabel) || '';
-      const canCancel = isIn && !m.canceled && m.reason !== 'sale_cancel';
+      const canCancel = isIn && !m.canceled;
       return `<div class="list-row mv-row" style="${m.canceled ? 'opacity:.55' : ''}">
         <span class="grow">
           <span class="t">${esc(it ? it.name : 'صنف محذوف')}${m.canceled ? ' <span class="badge danger" style="font-size:10px">محذوفة</span>' : ''}</span>
@@ -104,12 +104,19 @@ export function render(el) {
         true
       );
       if (!ok) return;
-      if (stockOf(m.itemId, m.warehouseId) < qty) {
-        toast('مش هينفع تلغي الإضافة، فيه بيع اتعمل بعدها', 'err');
-        return;
+      const avail = stockOf(m.itemId, m.warehouseId);
+      if (avail < qty) {
+        const after = Math.round((avail - qty) * 1000) / 1000;
+        const go = await confirmBox(
+          'تحذير — رصيد بالسالب',
+          'الرصيد الحالي ' + qtyTxt(avail) + ' ' + unit + ' والمطلوب إرجاعه ' + qtyTxt(qty) + ' ' + unit + ' — لو كملت الرصيد هيبقى ' + qtyTxt(after) + ' بالسالب. تحب تكمل؟',
+          'الغي برضه',
+          true
+        );
+        if (!go) return;
       }
       await update('movements', m.id, { canceled: true, canceledAt: new Date().toISOString() });
-      toast('اتلغت الإضافة والرصيد رجع', 'ok');
+      toast('اتلغت الإضافة والرصيد اترجع', 'ok');
       render(el);
     };
   });

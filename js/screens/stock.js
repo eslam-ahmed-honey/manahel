@@ -1,8 +1,8 @@
 // المخزن
-import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, itemById, minStockOf } from '../state.js?v=1797898172';
-import { add } from '../db.js?v=1797898172';
-import { esc, EGP, num, qtyTxt, toast, modal, fmtDate, fmtTime, uid, dayKey, unitOptionsHtml, resolveUnit } from '../util.js?v=1797898172';
-import { icon } from '../icons.js?v=1797898172';
+import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, itemById, minStockOf } from '../state.js?v=1797898551';
+import { add } from '../db.js?v=1797898551';
+import { esc, EGP, num, qtyTxt, toast, modal, fmtDate, fmtTime, uid, dayKey, unitOptionsHtml, resolveUnit } from '../util.js?v=1797898551';
+import { icon } from '../icons.js?v=1797898551';
 
 const IN_REASONS = { production: 'إنتاج', purchase: 'شراء', sale_return: 'مرتجع بيع', adjust_in: 'تسوية زيادة', sale_cancel: 'إلغاء بيعة' };
 const OUT_REASONS = { damage: 'تالف', gift: 'هدية', personal: 'استهلاك شخصي', adjust_out: 'تسوية نقص', sample: 'عينة' };
@@ -16,6 +16,7 @@ export function render(el) {
   const items = activeItems();
   const rows = items.map((it) => ({ it, q: stockOf(it.id, whId) }));
   const totalKg = rows.reduce((a, r) => a + (num(r.it.weightKg) > 0 ? r.q * num(r.it.weightKg) : 0), 0);
+  const negatives = rows.filter((r) => r.q < 0);
   const moves = S.movements.filter((m) => m.warehouseId === whId && !m.canceled)
     .sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 12);
 
@@ -31,6 +32,7 @@ export function render(el) {
     <button class="btn btn-ghost btn-block" id="mvLink" style="margin-bottom:12px">${icon('transfer', 'ic-sm')} آخر الحركات</button>
 
     <div class="sec-title"><h2>الرصيد</h2><span class="hint">${qtyTxt(Math.round(totalKg * 100) / 100)} كيلو وزن إجمالي</span></div>
+    ${negatives.length ? `<div class="card" style="background:var(--danger-soft);color:#C0392B;font-weight:800;font-size:13px;margin-bottom:10px">فيه رصيد بالسالب — راجعه${negatives.length > 1 ? ' (' + negatives.length + ' أصناف)' : ''}</div>` : ''}
     <div class="list">
       ${rows.map(({ it, q }) => `
         <div class="list-row">
@@ -38,7 +40,7 @@ export function render(el) {
             <span class="t">${esc(it.name)}</span>
             <span class="s">جملة ${EGP(it.wholesalePrice)} • قطاعي ${EGP(it.retailPrice)}</span>
           </span>
-          <span class="end" style="color:${q <= 0 ? '#C0392B' : q <= minStockOf(it) ? '#B4700F' : '#1F7A4D'}">${qtyTxt(q)} ${esc(it.unitLabel || '')}</span>
+          <span class="end" style="color:${q < 0 ? '#B00020' : q <= 0 ? '#C0392B' : q <= minStockOf(it) ? '#B4700F' : '#1F7A4D'};${q < 0 ? 'font-weight:900' : ''}">${qtyTxt(q)} ${esc(it.unitLabel || '')}</span>
         </div>`).join('')}
     </div>
 
