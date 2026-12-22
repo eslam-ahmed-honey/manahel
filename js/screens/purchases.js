@@ -1,0 +1,361 @@
+// المشتريات — فواتير الشراء من الموردين
+import { S, activeItems, activeWarehouses, mainWarehouse, itemById, supplierById, nextPurchaseNumber, purchaseRemaining, stockOf, costPerUnitOf } from '../state.js?v=1797967870';
+import { add, update } from '../db.js?v=1797967870';
+import { esc, EGP, num, qtyTxt, toast, dayKey, fmtDateShort, fmtDate, fmtTime, uid, modal, confirmBox } from '../util.js?v=1797967870';
+import { icon } from '../icons.js?v=1797967870';
+
+const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+const r3 = (n) => Math.round((Number(n) || 0) * 1000) / 1000;
+
+let draft = null;
+
+export function startPurchase(supplierId) {
+  draft = {
+    supplierId: supplierId || '',
+    lines: new Map(),
+    discount: 0,
+    payment: 'cash',
+    paid: '',
+    warehouseId: mainWarehouse().id,
+    note: '',
+  };
+  if (location.hash === '#/purchases/new') window.appGo && window.appGo('purchases/new');
+  else location.hash = '#/purchases/new';
+}
+
+function ensureDraft() {
+  if (!draft) draft = { supplierId: '', lines: new Map(), discount: 0, payment: 'cash', paid: '', warehouseId: mainWarehouse().id, note: '' };
+  return draft;
+}
+
+export function render(el, param) {
+  if (param === 'new') { renderForm(el); return; }
+  renderList(el);
+}
+
+/* ---------- أرشيف فواتير الشراء ---------- */
+function renderList(el) {
+  const rows = (S.purchases || []).slice().sort((a, b) => new Date(b.date) - new Date(a.date));
+  const active = rows.filter((p) => !p.canceled);
+  const total = active.reduce((a, p) => a + num(p.total), 0);
+  const owed = active.reduce((a, p) => a + purchaseRemaining(p), 0);
+
+  el.innerHTML = `
+    <div class="stats" style="margin-bottom:12px">
+      <div class="stat amber"><div class="k">إجمالي المشتريات</div><div class="v">${EGP(total)}</div></div>
+      <div class="stat danger"><div class="k">باقي عليك</div><div class="v">${EGP(owed)}</div></div>
+    </div>
+    <button class="btn btn-primary btn-block" id="newPur" style="margin-bottom:12px">+ فاتورة شراء جديدة</button>
+    ${rows.length ? `<div class="list">${rows.map((p) => `
+      <div class="list-row" data-pur="${p.id}" style="cursor:pointer">
+        <span class="ico-box">${icon('arrowIn')}</span>
+        <span class="grow">
+          <span class="t">${esc(p.number || '')}${p.canceled ? ' <span class="badge danger" style="font-size:10px">ملغية</span>' : ''}</span>
+          <span class="s">${fmtDateShort(p.date)} • ${esc(p.supplierName || 'مورد')} • ${p.payment === 'credit' ? 'آجل' : 'كاش'}${purchaseRemaining(p) > 0 ? ' • باقي ' + EGP(purchaseRemaining(p)) : ''}</span>
+        </span>
+        <span class="end" style="${p.canceled ? 'text-decoration:line-through;color:var(--muted)' : ''}">${EGP(p.total)}</span>
+      </div>`).join('')}</div>` : '<div class="empty">مفيش فواتير شراء — اضغط «فاتورة شراء جديدة»</div>'}
+    <div style="height:20px"></div>
+  `;
+  el.querySelector('#newPur').onclick = () => startPurchase();
+  el.querySelectorAll('[data-pur]').forEach((row) => {
+    row.onclick = () => {
+      const p = (S.purchases || []).find((x) => x.id === row.dataset.pur);
+      if (p) showPurchase(p, () => render(el));
+    };
+  });
+}
+
+/* ---------- فاتورة شراء جديدة ---------- */
+function renderForm(el) {
+  const d = ensureDraft();
+  const items = activeItems();
+  const whs = activeWarehouses();
+  const sups = (S.suppliers || []).slice().sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  const lineRows = [...d.lines.entries()];
+
+  el.innerHTML = `
+    <div class="hub-back">
+      <button id="backPur">‹ المشتريات</button>
+      <h2>فاتورة شراء</h2>
+    </div>
+
+    <label class="field"><span>المورد</span>
+      <select class="input" id="pSup">
+        <option value="">— اختار مورد —</option>
+        ${sups.map((s) => `<option value="${s.id}" ${s.id === d.supplierId ? 'selected' : ''}>${esc(s.name)}${s.phone ? ' — ' + esc(s.phone) : ''}</option>`).join('')}
+        <option value="__new">+ مورد جديد</option>
+      </select>
+    </label>
+
+    <div class="card" style="margin-bottom:12px">
+      <div class="sec-title" style="margin:0 0 8px"><h2 style="font-size:15px">ضيف صنف</h2></div>
+      <label class="field"><span>الصنف</span>
+        <select class="input" id="pItem">
+          <option value="">— اختار صنف —</option>
+          ${items.map((it) => `<option value="${it.id}">${esc(it.name)} — رصيد ${qtyTxt(stockOf(it.id))}</option>`).join('')}
+        </select>
+      </label>
+      <div class="grid2">
+        <label class="field"><span>الكمية</span><input class="input" id="pQty" inputmode="decimal" placeholder="0" /></label>
+        <label class="field"><span>سعر الشراء للوحدة</span><input class="input" id="pCost" inputmode="decimal" placeholder="0" /></label>
+      </div>
+      <button class="btn btn-ok btn-block" id="addLine">+ ضيف للفاتورة</button>
+    </div>
+
+    ${lineRows.length ? `<div class="card" style="margin-bottom:12px">
+      ${lineRows.map(([id, l]) => {
+        const it = itemById(id);
+        return `<div class="cart-line" data-lid="${id}">
+          <span class="nm">${esc(String((it && it.name) || l.name || '').split('—')[0].trim())}
+            <span class="unit-sm">${esc((it && it.unitLabel) || '')} • ${qtyTxt(l.qty)} × ${EGP(l.unitCost)}</span></span>
+          <span class="end" style="min-width:70px;text-align:left">${EGP(r2(l.qty * l.unitCost))}</span>
+          <button class="line-del" data-del="${id}" aria-label="مسح">${icon('trash', 'ic-sm')}</button>
+        </div>`;
+      }).join('')}
+    </div>` : '<div class="empty" style="padding:14px 8px">الفاتورة فاضية — ضيف أصناف من فوق</div>'}
+
+    <div class="grid2">
+      <label class="field"><span>خصم</span><input class="input" id="pDisc" inputmode="decimal" value="${d.discount || ''}" placeholder="0" /></label>
+      <label class="field"><span>المخزن</span>
+        <select class="input" id="pWh">
+          ${whs.map((w) => `<option value="${w.id}" ${w.id === d.warehouseId ? 'selected' : ''}>${esc(w.name)}</option>`).join('')}
+        </select>
+      </label>
+    </div>
+
+    <div class="seg" id="pPaySeg" style="margin:0 0 10px">
+      <button data-pay="cash" class="${d.payment !== 'credit' ? 'on' : ''}">كاش</button>
+      <button data-pay="credit" class="${d.payment === 'credit' ? 'on' : ''}">آجل</button>
+    </div>
+    <label class="field" id="pPaidField" ${d.payment === 'credit' ? '' : 'hidden'}><span>دفعة الآن (اختياري)</span>
+      <input class="input" id="pPaid" inputmode="decimal" value="${d.paid || ''}" placeholder="0" />
+    </label>
+    <label class="field"><span>ملاحظة (اختياري)</span><input class="input" id="pNote" value="${esc(d.note || '')}" placeholder="أي ملاحظة" /></label>
+
+    <div class="card" style="margin-bottom:12px">
+      <div class="cart-line"><span class="nm">إجمالي الأصناف</span><span class="end" id="pSub">0 ج</span></div>
+      <div class="cart-line"><span class="nm">بعد الخصم</span><span class="end" id="pTot" style="font-size:20px;font-weight:900">0 ج</span></div>
+    </div>
+
+    <button class="btn btn-primary btn-xl btn-block" id="savePur">حفظ فاتورة الشراء</button>
+    <div style="height:24px"></div>
+  `;
+
+  const itemSel = el.querySelector('#pItem');
+  const qtyInp = el.querySelector('#pQty');
+  const costInp = el.querySelector('#pCost');
+  itemSel.onchange = () => {
+    const it = itemById(itemSel.value);
+    if (!it) { costInp.value = ''; return; }
+    const cpu = costPerUnitOf(it);
+    costInp.value = cpu !== null ? String(cpu) : '';
+    if (!qtyInp.value) qtyInp.value = '1';
+  };
+
+  const syncTotals = () => {
+    d.discount = num(el.querySelector('#pDisc').value);
+    let sub = 0;
+    for (const l of d.lines.values()) sub += l.qty * l.unitCost;
+    const tot = Math.max(0, r2(sub - d.discount));
+    el.querySelector('#pSub').textContent = EGP(r2(sub));
+    el.querySelector('#pTot').textContent = EGP(tot);
+    return tot;
+  };
+
+  el.querySelector('#addLine').onclick = () => {
+    const it = itemById(itemSel.value);
+    if (!it) { toast('اختار صنف', 'err'); return; }
+    const q = r3(num(qtyInp.value));
+    const c = num(costInp.value);
+    if (!(q > 0)) { toast('اكتب الكمية', 'err'); return; }
+    const cur = d.lines.get(it.id);
+    if (cur) d.lines.set(it.id, { qty: r3(cur.qty + q), unitCost: c > 0 ? c : cur.unitCost, name: it.name });
+    else d.lines.set(it.id, { qty: q, unitCost: c > 0 ? c : 0, name: it.name });
+    draft.note = el.querySelector('#pNote').value;
+    draft.discount = num(el.querySelector('#pDisc').value);
+    draft.warehouseId = el.querySelector('#pWh').value;
+    draft.paid = el.querySelector('#pPaid').value;
+    draft.supplierId = el.querySelector('#pSup').value === '__new' ? draft.supplierId : el.querySelector('#pSup').value;
+    render(el, 'new');
+  };
+
+  el.querySelectorAll('[data-del]').forEach((b) => {
+    b.onclick = () => {
+      draft.note = el.querySelector('#pNote').value;
+      draft.discount = num(el.querySelector('#pDisc').value);
+      draft.paid = el.querySelector('#pPaid').value;
+      d.lines.delete(b.dataset.del);
+      render(el, 'new');
+    };
+  });
+
+  const supSel = el.querySelector('#pSup');
+  supSel.onchange = () => {
+    if (supSel.value === '__new') {
+      import('./suppliers.js?v=1797967870').then(({ supplierModal }) => {
+        supplierModal(() => { render(el, 'new'); });
+      });
+      supSel.value = d.supplierId || '';
+      return;
+    }
+    draft.supplierId = supSel.value;
+  };
+  el.querySelector('#pDisc').oninput = syncTotals;
+  el.querySelector('#pWh').onchange = () => { draft.warehouseId = el.querySelector('#pWh').value; };
+  el.querySelector('#pNote').oninput = () => { draft.note = el.querySelector('#pNote').value; };
+  el.querySelectorAll('#pPaySeg button').forEach((b) => {
+    b.onclick = () => {
+      draft.payment = b.dataset.pay;
+      el.querySelectorAll('#pPaySeg button').forEach((x) => x.classList.toggle('on', x === b));
+      el.querySelector('#pPaidField').hidden = draft.payment !== 'credit';
+    };
+  });
+  el.querySelector('#backPur').onclick = () => { draft = null; location.hash = '#/purchases'; };
+  el.querySelector('#savePur').onclick = () => savePurchase(el);
+  syncTotals();
+}
+
+async function savePurchase(el) {
+  const d = ensureDraft();
+  if (!d.supplierId) { toast('اختار المورد', 'err'); return; }
+  if (!d.lines.size) { toast('ضيف صنف واحد على الأقل', 'err'); return; }
+  const sup = supplierById(d.supplierId);
+  const lines = [...d.lines.entries()].map(([itemId, l]) => {
+    const it = itemById(itemId);
+    return {
+      itemId,
+      name: (it && it.name) || l.name || '',
+      qty: r3(l.qty),
+      unitCost: r2(l.unitCost),
+      total: r2(l.qty * l.unitCost),
+      unitLabel: (it && it.unitLabel) || '',
+      weightKg: num(it && it.weightKg),
+    };
+  });
+  const subtotal = r2(lines.reduce((a, l) => a + l.total, 0));
+  const discount = Math.min(subtotal, num(d.discount));
+  const total = r2(subtotal - discount);
+  const paidAmount = d.payment === 'credit' ? Math.min(total, num(d.paid)) : total;
+  const warehouseId = d.warehouseId || mainWarehouse().id;
+  const id = uid('pur');
+  const now = new Date().toISOString();
+  const btn = el.querySelector('#savePur');
+  if (btn) { btn.disabled = true; btn.textContent = 'بيحفظ…'; }
+
+  // متوسط التكلفة بيتحسب على الرصيد الحالي قبل إضافة الكمية الجديدة
+  const before = lines.map((l) => ({ itemId: l.itemId, qty: stockOf(l.itemId), oldCost: costPerUnitOf(itemById(l.itemId)) }));
+
+  try {
+    await add('purchases', {
+      id,
+      number: nextPurchaseNumber(),
+      date: now,
+      supplierId: d.supplierId,
+      supplierName: sup ? sup.name : '',
+      lines,
+      subtotal,
+      discount,
+      total,
+      payment: d.payment === 'credit' ? 'credit' : 'cash',
+      paidAmount,
+      warehouseId,
+      note: (d.note || '').trim(),
+      createdAt: now,
+    });
+    for (const l of lines) {
+      await add('movements', {
+        id: 'mvp-' + id + '-' + l.itemId,
+        itemId: l.itemId,
+        warehouseId,
+        dir: 'in',
+        reason: 'purchase',
+        qty: l.qty,
+        unitCost: l.unitCost,
+        date: now,
+        refType: 'purchase',
+        refId: id,
+        note: 'شراء',
+      });
+    }
+    // تحديث تكلفة الصنف بمتوسط مرجّح
+    for (const l of lines) {
+      const b = before.find((x) => x.itemId === l.itemId);
+      const it = itemById(l.itemId);
+      if (!it) continue;
+      const oldQty = b && b.qty > 0 ? b.qty : 0;
+      const oldCost = b && b.oldCost !== null ? b.oldCost : l.unitCost;
+      const newCost = oldQty > 0 ? (oldQty * oldCost + l.qty * l.unitCost) / (oldQty + l.qty) : l.unitCost;
+      const patch = { costPerUnit: r2(newCost) };
+      const w = num(it.weightKg);
+      if (w > 0) patch.costPerKg = r2(newCost / w);
+      await update('items', it.id, patch);
+    }
+    draft = null;
+    toast('اتحفظت فاتورة الشراء', 'ok');
+    location.hash = '#/purchases';
+  } catch (e) {
+    console.error(e);
+    toast('مش قادر أحفظ الفاتورة', 'err');
+    if (btn) { btn.disabled = false; btn.textContent = 'حفظ فاتورة الشراء'; }
+  }
+}
+
+/* عرض فاتورة شراء */
+export function showPurchase(p, after) {
+  if (!p) return;
+  const rows = (p.lines || []).map((l, i) => `<div class="list-row" style="margin-bottom:6px">
+    <span class="grow"><span class="t">${esc(String(l.name || '').split('—')[0].trim())}</span><span class="s">${num(l.qty)} × ${EGP(l.unitCost)}</span></span>
+    <span class="end">${EGP(l.total)}</span>
+  </div>`).join('');
+  const m = modal({
+    title: 'فاتورة شراء ' + (p.number || ''),
+    body: `
+      <div class="s" style="color:var(--muted);margin-bottom:8px">${fmtDate(p.date)} ${fmtTime(p.date)} • ${esc(p.supplierName || '')} • ${p.payment === 'credit' ? 'آجل' : 'كاش'}${p.canceled ? ' • <b style="color:#C0392B">ملغية</b>' : ''}</div>
+      ${rows}
+      <div class="cart-line" style="border-top:2px solid var(--line)"><span class="nm">الإجمالي</span><span class="end" style="font-size:19px">${EGP(p.total)}</span></div>
+      ${num(p.discount) > 0 ? `<div class="cart-line"><span class="nm">الخصم</span><span class="end">−${EGP(p.discount)}</span></div>` : ''}
+      ${p.payment === 'credit' ? `<div class="cart-line"><span class="nm">مدفوع</span><span class="end">${EGP(num(p.paidAmount))}</span></div>
+      <div class="cart-line"><span class="nm">باقي</span><span class="end" style="color:#C0392B">${EGP(purchaseRemaining(p))}</span></div>` : ''}
+      ${p.note ? `<div class="s" style="color:var(--muted);margin-top:6px">ملاحظة: ${esc(p.note)}</div>` : ''}`,
+    actions: [
+      { label: 'إغلاق', cls: 'btn-ghost' },
+      p.canceled ? null : {
+        label: 'إلغاء الفاتورة', cls: 'btn-danger', onClick: () => { setTimeout(() => cancelPurchase(p, after), 60); },
+      },
+    ].filter(Boolean),
+  });
+  return m;
+}
+
+/* إلغاء فاتورة شراء: البضاعة تخرج من المخزن */
+export async function cancelPurchase(p, after) {
+  if (!p || p.canceled) return false;
+  const ok = await confirmBox('إلغاء فاتورة الشراء', 'البضاعة هتخرج من المخزن تاني، ولو آجل هيتشال من حساب المورد. متأكد؟', 'الغي الفاتورة', true);
+  if (!ok) return false;
+  try {
+    const now = new Date().toISOString();
+    for (const l of p.lines || []) {
+      await add('movements', {
+        id: 'mvpc-' + p.id + '-' + l.itemId,
+        itemId: l.itemId,
+        warehouseId: p.warehouseId || mainWarehouse().id,
+        dir: 'out',
+        reason: 'purchase_cancel',
+        qty: num(l.qty),
+        date: now,
+        refType: 'purchase',
+        refId: p.id,
+        note: 'إلغاء شراء ' + (p.number || ''),
+      });
+    }
+    await update('purchases', p.id, { canceled: true, canceledAt: now });
+    toast('اتلغت فاتورة الشراء', 'ok');
+    after && after();
+    return true;
+  } catch (e) {
+    console.error(e);
+    toast('مش قادر ألغي الفاتورة', 'err');
+    return false;
+  }
+}

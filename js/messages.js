@@ -1,7 +1,7 @@
 // رسائل واتساب الجاهزة (نص بس — مش API)
-import { S, itemById, invoicePaid, invoiceRemaining, paymentUnallocated } from './state.js?v=1797966936';
-import { EGP, esc, num, qtyTxt, fmtTime, toast, modal } from './util.js?v=1797966936';
-import { icon } from './icons.js?v=1797966936';
+import { S, itemById, invoicePaid, invoiceRemaining, paymentUnallocated, returnsOfInvoice } from './state.js?v=1797967870';
+import { EGP, esc, num, qtyTxt, fmtTime, toast, modal } from './util.js?v=1797967870';
+import { icon } from './icons.js?v=1797967870';
 
 export const businessName = () => (S.settings && S.settings.businessName) || 'مناحل عزة الاسلام';
 export const businessPhone = () => (S.settings && S.settings.phone) || '01066247193';
@@ -35,7 +35,7 @@ export function statementText(customer, invoices, payments, debt) {
   const name = customer && customer.name ? customer.name : 'عميل';
   const lines = [`الأستاذ ${name}، تحية طيبة.`, `كشف حساب — ${businessName()}`, ''];
   const rows = [
-    ...invoices.map((i) => ({ date: i.date, t: `فاتورة ${i.number || ''}${i.canceled ? ' (ملغية)' : ''}`, amount: i.canceled ? 0 : num(i.total) - num(i.paidAmount) })),
+    ...invoices.map((i) => ({ date: i.date, t: `فاتورة ${i.number || ''}${i.canceled ? ' (ملغية)' : ''}`, amount: i.canceled ? 0 : num(i.total) - num(i.paidAmount) - returnsOfInvoice(i.id).filter((r) => r.refund !== 'cash').reduce((a, r) => a + num(r.total), 0) })),
     ...payments.map((p) => ({ date: p.date, t: 'تحصيل دفعة', amount: -num(p.amount) })),
   ].sort((a, b) => new Date(a.date) - new Date(b.date));
   if (!rows.length) lines.push('مفيش حركات على الحساب.');

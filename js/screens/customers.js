@@ -1,10 +1,10 @@
 // العملاء والآجل
-import { S, customerDebt, customerById, daysSinceLastPayment, openInvoicesOf, invoiceRemaining, customerCredit } from '../state.js?v=1797966936';
-import { add, update } from '../db.js?v=1797966936';
-import { esc, EGP, num, toast, modal, fmtDate, fmtTime, confirmBox } from '../util.js?v=1797966936';
-import { showInvoice } from '../ui.js?v=1797966936';
-import { icon } from '../icons.js?v=1797966936';
-import { paymentText, statementText, whatsappPreview, sendWhatsApp, money, businessName, dateTimeText } from '../messages.js?v=1797966936';
+import { S, customerDebt, customerById, daysSinceLastPayment, openInvoicesOf, invoiceRemaining, customerCredit, returnsOfInvoice } from '../state.js?v=1797967870';
+import { add, update } from '../db.js?v=1797967870';
+import { esc, EGP, num, toast, modal, fmtDate, fmtTime, confirmBox } from '../util.js?v=1797967870';
+import { showInvoice } from '../ui.js?v=1797967870';
+import { icon } from '../icons.js?v=1797967870';
+import { paymentText, statementText, whatsappPreview, sendWhatsApp, money, businessName, dateTimeText } from '../messages.js?v=1797967870';
 
 export function render(el) {
   const custs = S.customers.slice().sort((a, b) => customerDebt(b.id) - customerDebt(a.id));
@@ -80,9 +80,11 @@ function customerPage(cid, after) {
   const invs = S.invoices.filter((i) => i.customerId === cid && !i.canceled);
   const allInvs = S.invoices.filter((i) => i.customerId === cid);
   const pays = S.payments.filter((p) => p.customerId === cid);
+  const creditReturns = (S.returns || []).filter((r) => r.customerId === cid && !r.canceled && r.refund !== 'cash');
   const events = [
-    ...allInvs.map((i) => ({ date: i.date, kind: 'inv', inv: i, amount: i.canceled ? 0 : (num(i.total) - num(i.paidAmount)) })),
+    ...allInvs.map((i) => ({ date: i.date, kind: 'inv', inv: i, amount: i.canceled ? 0 : (num(i.total) - num(i.paidAmount) - returnsOfInvoice(i.id).filter((r) => r.refund !== 'cash').reduce((a, r) => a + num(r.total), 0)) })),
     ...pays.map((p) => ({ date: p.date, kind: 'pay', pay: p, amount: -num(p.amount) })),
+    ...creditReturns.map((r) => ({ date: r.date, kind: 'ret', ret: r, amount: -num(r.total) })),
   ].sort((a, b) => new Date(a.date) - new Date(b.date));
 
   let run = 0;
@@ -92,6 +94,12 @@ function customerPage(cid, after) {
       return `<div class="list-row" data-inv="${e.inv.id}" style="cursor:pointer">
         <span class="grow"><span class="t">فاتورة ${esc(e.inv.number || '')}${e.inv.canceled ? ' <span class="badge danger" style="font-size:10px">ملغية</span>' : ''}</span><span class="s">${fmtDate(e.date)} • ${e.inv.channel === 'wholesale' ? 'جملة' : 'قطاعي'}</span></span>
         <span class="end" style="${e.inv.canceled ? 'text-decoration:line-through;color:var(--muted)' : 'color:#C0392B'}">+${EGP(num(e.inv.total))}</span>
+      </div>`;
+    }
+    if (e.kind === 'ret') {
+      return `<div class="list-row">
+        <span class="grow"><span class="t">مرتجع ${esc(e.ret.number || '')}</span><span class="s">${fmtDate(e.date)} • فاتورة ${esc(e.ret.invoiceNumber || '')}</span></span>
+        <span class="end" style="color:#1F7A4D">−${EGP(num(e.ret.total))}</span>
       </div>`;
     }
     return `<div class="list-row">

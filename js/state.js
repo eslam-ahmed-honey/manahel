@@ -1,13 +1,15 @@
 // حالة التطبيق والحسابات المشتقة
-import { watch, add, update, isCloud, dbState } from './db.js?v=1797966936';
-import { num, dayKey, toDate, todayKey, uid } from './util.js?v=1797966936';
+import { watch, add, update, isCloud, dbState } from './db.js?v=1797967870';
+import { num, dayKey, toDate, todayKey, uid } from './util.js?v=1797967870';
 
 export const S = {
   items: [], warehouses: [], movements: [], invoices: [], customers: [],
   payments: [], expenses: [], recurring: [], weeklyReports: [], hiveLogs: [], orders: [], seasons: [], settings: null, ready: false,
+  suppliers: [], purchases: [], supplierPayments: [], cash: [], returns: [],
 };
 
-const COLLS = ['items', 'warehouses', 'movements', 'invoices', 'customers', 'payments', 'expenses', 'recurring', 'weeklyReports', 'hiveLogs', 'orders', 'seasons', 'settings'];
+const COLLS = ['items', 'warehouses', 'movements', 'invoices', 'customers', 'payments', 'expenses', 'recurring', 'weeklyReports', 'hiveLogs', 'orders', 'seasons', 'settings',
+  'suppliers', 'purchases', 'supplierPayments', 'cash', 'returns'];
 const loaded = new Set();
 let onChange = () => {};
 
@@ -144,7 +146,7 @@ export const invoicePaid = (inv) => {
 /* الباقي على الفاتورة */
 export function invoiceRemaining(inv) {
   if (!inv || inv.canceled) return 0;
-  const r = num(inv.total) - num(inv.paidAmount) - allocatedTo(inv.id);
+  const r = num(inv.total) - num(inv.paidAmount) - allocatedTo(inv.id) - invoiceReturned(inv);
   return Math.max(0, Math.round(r * 100) / 100);
 }
 
@@ -154,6 +156,7 @@ export function customerCredit(customerId) {
   for (const p of S.payments) {
     if (p.customerId === customerId) c += paymentUnallocated(p);
   }
+  c += returnsSurplus(customerId);
   return Math.round(c * 100) / 100;
 }
 
@@ -523,4 +526,185 @@ export function agedDebt(today = new Date()) {
     }, []);
   const total = Math.round(rows.reduce((a, r) => a + r.amount, 0) * 100) / 100;
   return { rows, oldList, total };
+}
+
+/* ==================================================================
+   الموردين والمشتريات
+   ================================================================== */
+const r2n = (n) => Math.round((Number(n) || 0) * 100) / 100;
+
+export const supplierById = (id) => (S.suppliers || []).find((s) => s.id === id);
+export const purchaseById = (id) => (S.purchases || []).find((p) => p.id === id);
+
+/* الباقي على فاتورة شراء */
+export function purchaseRemaining(p) {
+  if (!p || p.canceled) return 0;
+  return Math.max(0, r2n(num(p.total) - num(p.paidAmount)));
+}
+
+/* اللي عليه للمورد: رصيد افتتاحي + باقي فواتير الشراء − الدفعات */
+export function supplierDebt(id) {
+  const sup = supplierById(id);
+  let d = sup ? num(sup.openingBalance) : 0;
+  for (const p of S.purchases || []) {
+    if (p.supplierId !== id) continue;
+    d += purchaseRemaining(p);
+  }
+  for (const p of S.supplierPayments || []) {
+    if (p.supplierId !== id) continue;
+    d -= num(p.amount);
+  }
+  return r2n(d);
+}
+export const totalSupplierDebt = () => r2n((S.suppliers || []).reduce((a, s) => a + Math.max(0, supplierDebt(s.id)), 0));
+export const supplierPurchases = (id) => (S.purchases || []).filter((p) => p.supplierId === id);
+export const supplierPaymentsOf = (id) => (S.supplierPayments || []).filter((p) => p.supplierId === id);
+
+function nextSeq(coll, prefix) {
+  const year = new Date().getFullYear();
+  const nums = (S[coll] || []).map((x) => {
+    const m = String(x.number || '').match(/(\d+)\s*$/);
+    return m ? parseInt(m[1], 10) : 0;
+  });
+  const next = (nums.length ? Math.max(...nums) : 0) + 1;
+  return prefix + '-' + year + '-' + String(next).padStart(3, '0');
+}
+export const nextPurchaseNumber = () => nextSeq('purchases', 'PUR');
+export const nextReturnNumber = () => nextSeq('returns', 'RET');
+
+/* ==================================================================
+   المرتجعات
+   ================================================================== */
+export const returnsOfInvoice = (invoiceId) => (S.returns || []).filter((r) => r.invoiceId === invoiceId && !r.canceled);
+
+/* قيمة اللي رجع من فاتورة */
+export function invoiceReturned(inv) {
+  if (!inv) return 0;
+  return r2n(returnsOfInvoice(inv.id).reduce((a, r) => a + num(r.total), 0));
+}
+
+/* لو المرتجع أكبر من الباقي على الفاتورة، الزيادة تبقى رصيد دائن للعميل */
+export function returnsSurplus(customerId) {
+  let c = 0;
+  for (const inv of S.invoices || []) {
+    if (inv.customerId !== customerId || inv.canceled) continue;
+    const ret = invoiceReturned(inv);
+    if (ret <= 0) continue;
+    const base = Math.max(0, num(inv.total) - num(inv.paidAmount) - allocatedTo(inv.id));
+    if (ret > base) c += ret - base;
+  }
+  return r2n(c);
+}
+
+export function returnsIn(from, to) {
+  return (S.returns || []).filter((r) => {
+    const d = toDate(r.date);
+    if (!d) return false;
+    if (from && d < from) return false;
+    if (to && d > to) return false;
+    return !r.canceled;
+  });
+}
+export const returnsTotal = (rows) => r2n((rows || []).reduce((a, r) => a + num(r.total), 0));
+
+/* كمية الصنف اللي اتقالعت قبل كده من فاتورة معينة */
+export function returnedQtyOf(invoiceId, itemId) {
+  let q = 0;
+  for (const r of returnsOfInvoice(invoiceId)) {
+    for (const l of r.lines || []) {
+      if (l.itemId === itemId) q += num(l.qty);
+    }
+  }
+  return Math.round(q * 1000) / 1000;
+}
+
+/* ==================================================================
+   الخزينة — كل حركة كاش في البرنامج
+   ================================================================== */
+export const CASH_KINDS = {
+  sale: 'بيعة كاش',
+  collect: 'تحصيل من عميل',
+  expense: 'مصروف',
+  purchase: 'شراء كاش',
+  supplier: 'دفعة لمورد',
+  return: 'مرتجع كاش',
+  manual: 'إيداع / سحب',
+  opening: 'رصيد افتتاحي',
+  cancel: 'إلغاء فاتورة',
+};
+
+/* كل حركة كاش مشتقة من المستندات + الإيداع والسحب اليدوي */
+export function cashRows() {
+  const rows = [];
+  const push = (o) => { if (o.amount > 0.004) rows.push(o); };
+
+  for (const inv of S.invoices || []) {
+    const total = num(inv.total);
+    const taken = inv.payment === 'credit' ? num(inv.paidAmount) : total;
+    if (taken > 0) {
+      push({ date: inv.date, dir: 'in', amount: r2n(taken), kind: 'sale', label: 'بيعة ' + (inv.payment === 'credit' ? 'آجل — دفعة' : 'كاش') + ' ' + (inv.number || ''), refId: inv.id, route: 'invoice' });
+    }
+    if (inv.canceled && taken > 0) {
+      push({ date: inv.canceledAt || inv.date, dir: 'out', amount: r2n(taken), kind: 'cancel', label: 'إلغاء فاتورة ' + (inv.number || ''), refId: inv.id });
+    }
+  }
+  for (const p of S.payments || []) {
+    push({ date: p.date, dir: 'in', amount: num(p.amount), kind: 'collect', label: 'تحصيل من ' + ((customerById(p.customerId) || {}).name || 'عميل'), refId: p.id });
+  }
+  for (const e of S.expenses || []) {
+    push({ date: e.date, dir: 'out', amount: num(e.amount), kind: 'expense', label: 'مصروف — ' + (e.category || e.note || '') , refId: e.id });
+  }
+  for (const p of S.purchases || []) {
+    const total = num(p.total);
+    const taken = p.payment === 'credit' ? num(p.paidAmount) : total;
+    if (taken > 0) {
+      push({ date: p.date, dir: 'out', amount: r2n(taken), kind: 'purchase', label: 'شراء ' + (p.number || '') + (p.supplierName ? ' — ' + p.supplierName : ''), refId: p.id });
+    }
+    if (p.canceled && taken > 0) {
+      push({ date: p.canceledAt || p.date, dir: 'in', amount: r2n(taken), kind: 'cancel', label: 'إلغاء شراء ' + (p.number || ''), refId: p.id });
+    }
+  }
+  for (const p of S.supplierPayments || []) {
+    push({ date: p.date, dir: 'out', amount: num(p.amount), kind: 'supplier', label: 'دفعة لمورد — ' + ((supplierById(p.supplierId) || {}).name || ''), refId: p.id });
+  }
+  for (const r of S.returns || []) {
+    if (r.refund !== 'cash') continue;
+    if (!r.canceled) {
+      push({ date: r.date, dir: 'out', amount: num(r.total), kind: 'return', label: 'مرتجع كاش ' + (r.number || ''), refId: r.id });
+    } else {
+      push({ date: r.date, dir: 'out', amount: num(r.total), kind: 'return', label: 'مرتجع كاش ' + (r.number || ''), refId: r.id });
+      push({ date: r.canceledAt || r.date, dir: 'in', amount: num(r.total), kind: 'cancel', label: 'إلغاء مرتجع ' + (r.number || '') });
+    }
+  }
+  for (const c of S.cash || []) {
+    push({ date: c.date, dir: c.dir === 'out' ? 'out' : 'in', amount: num(c.amount), kind: c.kind === 'opening' ? 'opening' : 'manual', label: c.note || (c.dir === 'out' ? 'سحب' : 'إيداع'), refId: c.id });
+  }
+  return rows.sort((a, b) => (toDate(a.date) || 0) - (toDate(b.date) || 0));
+}
+
+export function cashBalance() {
+  return r2n(cashRows().reduce((a, r) => a + (r.dir === 'in' ? r.amount : -r.amount), 0));
+}
+
+/* حركة الخزينة في فترة: رصيد أول المدة، الحركات، رصيد آخر المدة */
+export function cashInRange(from, to) {
+  const all = cashRows();
+  let opening = 0;
+  const rows = [];
+  for (const r of all) {
+    const d = toDate(r.date);
+    if (!d) continue;
+    if (from && d < from) { opening += r.dir === 'in' ? r.amount : -r.amount; continue; }
+    if (to && d > to) continue;
+    rows.push(r);
+  }
+  let inn = 0, out = 0;
+  for (const r of rows) { if (r.dir === 'in') inn += r.amount; else out += r.amount; }
+  return {
+    rows: rows.slice().reverse(),
+    opening: r2n(opening),
+    closing: r2n(opening + inn - out),
+    in: r2n(inn),
+    out: r2n(out),
+  };
 }

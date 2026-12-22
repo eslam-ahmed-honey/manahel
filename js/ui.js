@@ -1,10 +1,11 @@
 // عناصر مشتركة: القائمة، الفاتورة، الطباعة، واتساب
-import { S, itemById, customerById, stockOf, invoicePaid, invoiceRemaining, allocationsOf, allocatedTo } from './state.js?v=1797966936';
-import { esc, EGP, fmtDate, fmtTime, num, qtyTxt, modal, toast, confirmBox, vibrate, seasonLabel } from './util.js?v=1797966936';
-import { remove, update, add } from './db.js?v=1797966936';
-import { icon } from './icons.js?v=1797966936';
-import { MORE_ITEMS } from './menu.js?v=1797966936';
-import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1797966936';
+import { S, itemById, customerById, stockOf, invoicePaid, invoiceRemaining, allocationsOf, allocatedTo } from './state.js?v=1797967870';
+import { esc, EGP, fmtDate, fmtTime, num, qtyTxt, modal, toast, confirmBox, vibrate, seasonLabel } from './util.js?v=1797967870';
+import { remove, update, add } from './db.js?v=1797967870';
+import { icon } from './icons.js?v=1797967870';
+import { MORE_ITEMS } from './menu.js?v=1797967870';
+import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1797967870';
+import { openReturnModal } from './returnlog.js?v=1797967870';
 
 export function showMoreMenu() {
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -133,6 +134,7 @@ export function reportPaper(d) {
       ${kpi('عدد الفواتير', String(d.count))}
     </div>
     <div class="rp-note" style="margin-top:0">مصاريف الخلايا: ${EGP(d.hiveExp || 0)} من إجمالي المصاريف ${EGP(d.exp)}</div>
+    ${(d.returns || 0) > 0 ? `<div class="rp-note" style="margin-top:0">مرتجعات: ${EGP(d.returns)} (مش محسوبة مبيعات)</div>` : ''}
     ${d.season ? `<div class="rp-note" style="margin-top:0">${esc(seasonLabel(d.season.name))} (${fmtDate(d.season.start)} — ${fmtDate(d.season.end)}): إيراد ${EGP(d.season.sales)} — صافي ${EGP(d.season.net)}</div>` : ''}
     ${d.estimated ? '<div class="rp-note">* تكلفة البضاعة تقديرية — فيه أصناف مش مسجل لها سعر تكلفة، فالربح أعلى من الحقيقي بمقدارها.</div>' : ''}
     <div class="ip-box">
@@ -161,6 +163,9 @@ export function showInvoice(inv) {
     { label: 'حفظ PDF', cls: 'btn-ghost', onClick: () => { setTimeout(() => printInvoice(inv), 80); } },
     { label: 'واتساب', cls: 'btn-ok', onClick: () => { whatsappInvoice(inv); } },
     { label: 'ابعت كشف حساب', cls: 'btn-ghost', onClick: () => { setTimeout(() => whatsappPreview('كشف حساب الفاتورة ' + (inv.number || ''), invoiceStatementText(inv), inv.customerPhone), 60); } },
+    inv.canceled
+      ? null
+      : { label: 'مرتجع', cls: 'btn-ghost', onClick: () => { setTimeout(() => openReturnModal(inv), 60); } },
     (inv.payment === 'credit' && invoiceRemaining(inv) > 0.5)
       ? { label: 'ابعت تذكير بالمتبقي', cls: 'btn-ghost', onClick: () => { setTimeout(() => whatsappPreview('تذكير بالمتبقي — ' + (inv.customerName || ''), reminderText(inv), inv.customerPhone), 60); } }
       : null,

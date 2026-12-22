@@ -1,11 +1,11 @@
 // التقارير — شاشات جوه شاشة «التقارير»
-import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg, hiveExpensesIn, hiveExpensesTotal, seasonsOverlapping, seasonReport, agedDebt } from '../state.js?v=1797966936';
-import { esc, EGP, num, qtyTxt, fmtDate, dayKey, monthStart, toDate, toast, seasonLabel } from '../util.js?v=1797966936';
-import { icon } from '../icons.js?v=1797966936';
-import { printReport } from '../ui.js?v=1797966936';
-import { sendWhatsApp } from '../messages.js?v=1797966936';
-import { exportMonthReport, exportInvoices, exportStock, exportOrders } from '../excel.js?v=1797966936';
-import { showWeekly, currentWeeklyReport, buildWeeklyReport, weekKeyOf } from '../weekly.js?v=1797966936';
+import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg, hiveExpensesIn, hiveExpensesTotal, seasonsOverlapping, seasonReport, agedDebt, returnsIn, returnsTotal } from '../state.js?v=1797967870';
+import { esc, EGP, num, qtyTxt, fmtDate, dayKey, monthStart, toDate, toast, seasonLabel } from '../util.js?v=1797967870';
+import { icon } from '../icons.js?v=1797967870';
+import { printReport } from '../ui.js?v=1797967870';
+import { sendWhatsApp } from '../messages.js?v=1797967870';
+import { exportMonthReport, exportInvoices, exportStock, exportOrders } from '../excel.js?v=1797967870';
+import { showWeekly, currentWeeklyReport, buildWeeklyReport, weekKeyOf } from '../weekly.js?v=1797967870';
 
 let period = 'month';
 let repMonth = monthStart(new Date());
@@ -24,7 +24,8 @@ function reportData() {
   const cogs = costInfo.cogs;
   const exp = expensesTotal(expensesIn(from, to));
   const hiveExp = hiveExpensesTotal(hiveExpensesIn(from, to));
-  const net = sales - cogs - exp;
+  const ret = returnsTotal(returnsIn(from, to));
+  const net = sales - cogs - exp - ret;
   const season = seasonsOverlapping(from, to).map((s) => seasonReport(s)).sort((a, b) => b.sales - a.sales)[0] || null;
   const byItem = {};
   for (const inv of invs) for (const l of inv.lines || []) {
@@ -34,7 +35,7 @@ function reportData() {
     byItem[k].total += num(l.total);
   }
   const top = Object.entries(byItem).map(([name, v]) => ({ name, ...v })).sort((a, b) => b.total - a.total).slice(0, 5);
-  return { from, to, invs, sales, cogs, estimated: costInfo.estimated, missingNames: costInfo.missingNames, exp, hiveExp, net, season, top, count: invs.length };
+  return { from, to, invs, sales, cogs, estimated: costInfo.estimated, missingNames: costInfo.missingNames, exp, hiveExp, returns: ret, net, season, top, count: invs.length };
 }
 
 function reportWaText(d) {
@@ -44,6 +45,7 @@ function reportWaText(d) {
     'المصاريف: ' + EGP(d.exp),
     'صافي الربح: ' + EGP(d.net) + (d.estimated ? ' (تقديري)' : ''),
   ];
+  if (d.returns > 0) lines.push('مرتجعات: ' + EGP(d.returns));
   if (d.season) lines.push(seasonLabel(d.season.name) + ': إيراد ' + EGP(d.season.sales) + ' — صافي ' + EGP(d.season.net) + ' (حساب الموسم كامل)');
   if (d.top.length) lines.push('أعلى الأصناف: ' + d.top.slice(0, 3).map((t) => t.name + ' ' + qtyTxt(t.qty)).join('، '));
   return lines.join('\n');
@@ -192,6 +194,7 @@ function renderMonth(el, head) {
       <div class="cart-line"><span class="nm">مجمل الربح</span><span class="end" style="color:#1F7A4D">${EGP(gross)}</span></div>
       <div class="cart-line"><span class="nm">المصاريف</span><span class="end" style="color:#C0392B">${exp > 0 ? '−' : ''}${EGP(exp)}</span></div>
       ${d.hiveExp > 0 ? `<div class="cart-line" style="opacity:.9"><span class="nm" style="font-size:14px;color:var(--muted)">منها مصاريف خلايا</span><span class="end" style="font-size:14px;color:var(--muted)">${EGP(d.hiveExp)}</span></div>` : ''}
+      ${d.returns > 0 ? `<div class="cart-line"><span class="nm">مرتجعات <span class="badge amber" style="font-size:11px">مش مبيعات</span></span><span class="end" style="color:#C0392B">−${EGP(d.returns)}</span></div>` : ''}
       ${d.estimated ? `<div class="s" style="color:#8A5A08;background:var(--amber-soft);border-radius:12px;padding:8px 10px;margin:6px 0;font-size:13px">الربح تقديري: تكلفة الكيلو مش مسجلة لـ ${esc(d.missingNames.slice(0, 3).join('، '))}${d.missingNames.length > 3 ? ' وغيرها' : ''}. سجّل التكلفة من الإعدادات → الأصناف.</div>` : ''}
       <div class="cart-line" style="border-top:2px solid var(--line)"><span class="nm" style="font-size:17px"><b>صافي الربح${d.estimated ? ' (تقديري)' : ''}</b></span><span class="end" style="font-size:20px;color:${d.net >= 0 ? '#1F7A4D' : '#C0392B'}">${EGP(d.net)}</span></div>
     </div>

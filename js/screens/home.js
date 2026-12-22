@@ -1,8 +1,8 @@
 // الرئيسية
-import { S, salesTotal, totalDebt, stockOf, activeItems, recurringDue, lowStockItems, debtorsList, paymentsIn, paymentsTotal, hiveDue, openOrders } from '../state.js?v=1797966936';
-import { esc, EGP, num, todayKey, monthStart, dayKey } from '../util.js?v=1797966936';
-import { showInvoice } from '../ui.js?v=1797966936';
-import { icon } from '../icons.js?v=1797966936';
+import { S, salesTotal, totalDebt, stockOf, activeItems, recurringDue, lowStockItems, debtorsList, paymentsIn, paymentsTotal, hiveDue, openOrders, cashBalance } from '../state.js?v=1797967870';
+import { esc, EGP, num, todayKey, monthStart, dayKey } from '../util.js?v=1797967870';
+import { showInvoice } from '../ui.js?v=1797967870';
+import { icon } from '../icons.js?v=1797967870';
 
 export function render(el) {
   const today = new Date();
@@ -33,6 +33,12 @@ export function render(el) {
     <button class="hero-sell" id="newSale">
       ${icon('sell', 'ic-lg')}
       <span>بيعة جديدة</span>
+    </button>
+
+    <button class="list-row" id="cashLine" style="width:100%;text-align:right;cursor:pointer;margin-bottom:10px">
+      <span class="ico-box">${icon('money')}</span>
+      <span class="grow"><span class="t">معاك في الخزينة</span><span class="s">كل الكاش الداخل والخارج</span></span>
+      <span class="end" style="font-size:20px;font-weight:900">${EGP(cashBalance())}</span>
     </button>
 
     <div class="stats">
@@ -86,6 +92,8 @@ export function render(el) {
   });
   const ordStrip = el.querySelector('#ordersStrip');
   if (ordStrip) ordStrip.onclick = () => { location.hash = '#/orders'; };
+  const cashLine = el.querySelector('#cashLine');
+  if (cashLine) cashLine.onclick = () => { location.hash = '#/treasury'; };
   const debtLine = el.querySelector('#debtLine');
   if (debtLine) debtLine.onclick = () => { location.hash = '#/customers'; };
   const alertLine = el.querySelector('#alertLine');
