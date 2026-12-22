@@ -1,9 +1,9 @@
 // الخزينة — كل الكاش الداخل والخارج ورصيدها
-import { S, cashBalance, cashInRange, CASH_KINDS } from '../state.js?v=1797967993';
-import { add } from '../db.js?v=1797967993';
-import { esc, EGP, num, toast, modal, fmtDateShort, dayKey, monthStart, fmtDate } from '../util.js?v=1797967993';
-import { icon } from '../icons.js?v=1797967993';
-import { showInvoice } from '../ui.js?v=1797967993';
+import { S, cashBalance, cashInRange, CASH_KINDS } from '../state.js?v=1797968200';
+import { add } from '../db.js?v=1797968200';
+import { esc, EGP, num, toast, modal, fmtDateShort, dayKey, monthStart, fmtDate } from '../util.js?v=1797968200';
+import { icon } from '../icons.js?v=1797968200';
+import { showInvoice } from '../ui.js?v=1797968200';
 
 let period = 'month';
 
@@ -39,7 +39,7 @@ export function render(el) {
       <button data-p="all" class="${period === 'all' ? 'on' : ''}">كل الفترة</button>
     </div>
 
-    <div class="stats stats3" style="margin-bottom:12px">
+    <div class="stats" style="margin-bottom:12px">
       <div class="stat"><div class="k">رصيد أول المدة</div><div class="v" style="font-size:19px">${EGP(d.opening)}</div></div>
       <div class="stat ok"><div class="k">داخل</div><div class="v" style="font-size:19px">${EGP(d.in)}</div></div>
       <div class="stat danger"><div class="k">خارج</div><div class="v" style="font-size:19px">${EGP(d.out)}</div></div>
