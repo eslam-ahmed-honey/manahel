@@ -265,7 +265,7 @@ async function main() {
   const prefs = { enabled: D.notif && D.notif.enabled === true, stock: !(D.notif && D.notif.stock === false), hives: !(D.notif && D.notif.hives === false), debt: !(D.notif && D.notif.debt === false) };
   log('prefs', JSON.stringify(prefs), 'items', D.items.length, 'invoices', D.invoices.length);
 
-  if (!prefs.enabled && !FIXTURE) { log('الإشعارات متقفلة من إعدادات البرنامج — مفيش إرسال'); save(state); return; }
+  if (!prefs.enabled && !FIXTURE && process.env.IGNORE_PREFS !== '1') { log('الإشعارات متقفلة من إعدادات البرنامج — مفيش إرسال'); save(state); return; }
 
   const notes = buildNotifications(D, prefs, state);
   log('notifications', notes.length, notes.map((n) => n.key).join(','));
