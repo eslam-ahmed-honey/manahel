@@ -1,9 +1,9 @@
 // آخر الحركات — كل دخول وخروج بضاعة في مكان واحد
-import { S, itemById, stockOf } from '../state.js?v=1797897874';
-import { esc, num, qtyTxt, fmtDateShort, fmtTime, toDate, toast, confirmBox } from '../util.js?v=1797897874';
-import { icon } from '../icons.js?v=1797897874';
-import { update } from '../db.js?v=1797897874';
-import { reasonLabel } from './stock.js?v=1797897874';
+import { S, itemById, stockOf } from '../state.js?v=1797898026';
+import { esc, num, qtyTxt, fmtDateShort, fmtTime, toDate, toast, confirmBox } from '../util.js?v=1797898026';
+import { icon } from '../icons.js?v=1797898026';
+import { update } from '../db.js?v=1797898026';
+import { reasonLabel } from './stock.js?v=1797898026';
 
 let filter = 'all';
 let fromDate = '';
@@ -95,10 +95,11 @@ export function render(el) {
       if (!m) return;
       const it = itemById(m.itemId);
       const unit = (it && it.unitLabel) || '';
+      const nm = String(it ? it.name : 'الصنف').split('—')[0].trim() || 'الصنف';
       const qty = num(m.qty);
       const ok = await confirmBox(
         'إلغاء إضافة بضاعة',
-        'هترجّع ' + qtyTxt(qty) + ' ' + unit + ' من ' + (it ? it.name : 'الصنف') + ' — متأكد؟',
+        'هترجّع ' + qtyTxt(qty) + ' ' + unit + ' من ' + nm + ' — متأكد؟',
         'الغي الإضافة',
         true
       );
