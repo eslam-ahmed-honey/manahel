@@ -1,9 +1,9 @@
 // الطلبيات: طلبية مفتوحة لحد التسليم، وبضغطة واحدة تتحول فاتورة
-import { S, activeItems, stockOf, mainWarehouse, nextInvoiceNumber, costPerUnitOf, openOrders } from '../state.js?v=1797948810';
-import { add, update } from '../db.js?v=1797948810';
-import { esc, EGP, num, qtyTxt, toast, modal, vibrate, uid, dayKey, todayKey, fmtDate, fmtDateShort } from '../util.js?v=1797948810';
-import { showInvoice } from '../ui.js?v=1797948810';
-import { icon } from '../icons.js?v=1797948810';
+import { S, activeItems, stockOf, mainWarehouse, nextInvoiceNumber, costPerUnitOf, openOrders } from '../state.js?v=1797948964';
+import { add, update } from '../db.js?v=1797948964';
+import { esc, EGP, num, qtyTxt, toast, modal, vibrate, uid, dayKey, todayKey, fmtDate, fmtDateShort } from '../util.js?v=1797948964';
+import { showInvoice } from '../ui.js?v=1797948964';
+import { icon } from '../icons.js?v=1797948964';
 
 let filter = 'open'; // open | done | all
 
@@ -46,8 +46,8 @@ export function render(el) {
             <b style="color:var(--honey);font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap">${EGP(o.total)}</b>
           </div>
           <div style="font-size:12.5px;color:#5A4A33;margin-top:6px;line-height:1.6">${esc(linesSummary(o))}</div>
-          <div class="row" style="align-items:center;gap:8px;margin-top:8px">
-            <span class="s" style="flex:1;min-width:0;font-size:12px">${esc(fmtDateShort(o.date))}${o.note ? ' • ' + esc(o.note) : ''}${o.invoiceNumber ? ' • فاتورة ' + esc(o.invoiceNumber) : ''}</span>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px">
+            <span class="s" style="min-width:0;font-size:12px;line-height:1.5">${esc(fmtDateShort(o.date))}${o.note ? ' • ' + esc(o.note) : ''}${o.invoiceNumber ? ' • فاتورة ' + esc(o.invoiceNumber) : ''}</span>
             ${o.status !== 'done'
               ? `<button class="btn btn-ok btn-sm" data-deliver="${esc(o.id)}" style="flex:0 0 auto">${icon('check', 'ic-sm')} تم التسليم</button>`
               : `<button class="btn btn-ghost btn-sm" data-open-inv="${esc(o.id)}" style="flex:0 0 auto">الفاتورة</button>`}

@@ -1,9 +1,9 @@
 // الرئيسية
-import { S, salesTotal, totalDebt, stockOf, activeItems, totalStockKg, recurringDue, cycleLabel, lowStockItems, minStockOf, debtorsList, paymentsIn, paymentsTotal, hiveDue, lastHiveOf, openOrders } from '../state.js?v=1797948810';
-import { esc, EGP, qtyTxt, num, fmtDate, fmtTime, todayKey, monthStart, dayKey } from '../util.js?v=1797948810';
-import { showInvoice } from '../ui.js?v=1797948810';
-import { icon } from '../icons.js?v=1797948810';
-import { weekKeyOf, currentWeeklyReport, showWeekly } from '../weekly.js?v=1797948810';
+import { S, salesTotal, totalDebt, stockOf, activeItems, totalStockKg, recurringDue, cycleLabel, lowStockItems, minStockOf, debtorsList, paymentsIn, paymentsTotal, hiveDue, lastHiveOf, openOrders } from '../state.js?v=1797948964';
+import { esc, EGP, qtyTxt, num, fmtDate, fmtTime, todayKey, monthStart, dayKey } from '../util.js?v=1797948964';
+import { showInvoice } from '../ui.js?v=1797948964';
+import { icon } from '../icons.js?v=1797948964';
+import { weekKeyOf, currentWeeklyReport, showWeekly } from '../weekly.js?v=1797948964';
 
 export function render(el) {
   const today = new Date();
@@ -86,7 +86,7 @@ export function render(el) {
         <span class="ico-box">${icon('sell')}</span>
         <span class="grow">
           <span class="t">عندك ${oOpen.length} ${oOpen.length === 1 ? 'طلبية مفتوحة' : 'طلبيات مفتوحة'}</span>
-          <span class="s">بقيمة ${EGP(oSum)} — دوس تشوفهم وتسلمهم</span>
+          <span class="s">بقيمة ${EGP(oSum)} — دوس تشوفهم</span>
         </span>
         <span class="badge amber">طلبيات</span>
       </button>` : ''}
