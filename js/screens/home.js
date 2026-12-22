@@ -1,8 +1,8 @@
 // الرئيسية
-import { S, salesTotal, totalDebt, debtorsList, cashBalance, stagnantItems, lowStockItems, activeItems, stockOf, recurringDue } from '../state.js?v=1797972611';
-import { esc, EGP, num, todayKey, dayKey } from '../util.js?v=1797972611';
-import { showInvoice } from '../ui.js?v=1797972611';
-import { icon } from '../icons.js?v=1797972611';
+import { S, salesTotal, totalDebt, debtorsList, cashBalance, stagnantItems, lowStockItems, activeItems, stockOf, recurringDue } from '../state.js?v=1797972688';
+import { esc, EGP, num, todayKey, dayKey } from '../util.js?v=1797972688';
+import { showInvoice } from '../ui.js?v=1797972688';
+import { icon } from '../icons.js?v=1797972688';
 
 export function render(el) {
   const today = new Date();
@@ -14,7 +14,7 @@ export function render(el) {
   const stagnant = stagnantItems(30);
   const stagVal = stagnant.reduce((a, x) => a + num(x.value), 0);
   const dueRecs = S.recurring.filter((r) => recurringDue(r));
-  const recent = S.invoices.slice().sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 3);
+  const recent = S.invoices.filter((i) => !i.canceled).sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 3);
   const dmShort = (v) => {
     const d = new Date(v);
     return isNaN(d) ? '' : String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0');

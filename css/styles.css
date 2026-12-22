@@ -588,7 +588,7 @@ input,select,textarea{max-width:100%;box-sizing:border-box}
 }
 
 /* ---------- الرئيسية: تصميم نضيف ---------- */
-.hm{display:flex;flex-direction:column;gap:14px}
+.hm{display:flex;flex-direction:column;gap:14px;max-width:780px;margin:0 auto}
 .hm-hero{display:flex;align-items:center;gap:14px;width:100%;text-align:right;border:0;cursor:pointer;
   padding:20px 18px;border-radius:24px;color:#fff;
   background:linear-gradient(150deg,var(--honey-2) 0%,var(--honey) 62%,#A96B0D 100%);
