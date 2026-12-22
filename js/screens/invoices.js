@@ -1,8 +1,9 @@
 // أرشيف الفواتير — كل بيعة فاتورة مستقلة، وترجع لأي فاتورة في أي وقت
-import { S } from '../state.js?v=1797953697';
-import { esc, EGP, num, fmtDateShort, fmtTime, toDate } from '../util.js?v=1797953697';
-import { icon } from '../icons.js?v=1797953697';
-import { showInvoice } from '../ui.js?v=1797953697';
+import { S } from '../state.js?v=1797955098';
+import { esc, EGP, num, fmtDateShort, fmtTime, toDate, toast } from '../util.js?v=1797955098';
+import { icon } from '../icons.js?v=1797955098';
+import { showInvoice } from '../ui.js?v=1797955098';
+import { exportInvoices } from '../excel.js?v=1797955098';
 
 let q = '';
 let fromDate = '';
@@ -51,6 +52,8 @@ export function render(el) {
       <div class="stat ok"><div class="k">إجمالي المحفوظة</div><div class="v">${EGP(savedTotal)}</div></div>
     </div>
 
+    <button class="btn btn-ghost btn-block" id="invXls" style="margin-bottom:12px">${icon('download', 'ic-sm')} تصدير إكسيل</button>
+
     ${shown.length ? `<div class="list">${shown.map((inv) => {
       const ch = inv.channel === 'wholesale' ? 'جملة' : 'قطاعي';
       const pay = inv.payment === 'credit' ? 'آجل' : 'كاش';
@@ -66,6 +69,10 @@ export function render(el) {
     <div style="height:20px"></div>
   `;
 
+  el.querySelector('#invXls').onclick = async () => {
+    try { const r = await exportInvoices(); toast('اتحمّل ' + r.filename, 'ok'); }
+    catch (e) { console.error(e); toast('مش قادر أصدّر الإكسيل', 'err'); }
+  };
   const search = el.querySelector('#invQ');
   search.oninput = () => {
     q = search.value;

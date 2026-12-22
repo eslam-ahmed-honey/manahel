@@ -1,10 +1,11 @@
 // التقارير
-import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg } from '../state.js?v=1797953697';
-import { esc, EGP, num, qtyTxt, fmtDate, dayKey, monthStart, toDate } from '../util.js?v=1797953697';
-import { icon } from '../icons.js?v=1797953697';
-import { printReport } from '../ui.js?v=1797953697';
-import { sendWhatsApp } from '../messages.js?v=1797953697';
-import { showWeekly, currentWeeklyReport, buildWeeklyReport, weekKeyOf } from '../weekly.js?v=1797953697';
+import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg } from '../state.js?v=1797955098';
+import { esc, EGP, num, qtyTxt, fmtDate, dayKey, monthStart, toDate, toast } from '../util.js?v=1797955098';
+import { icon } from '../icons.js?v=1797955098';
+import { printReport } from '../ui.js?v=1797955098';
+import { sendWhatsApp } from '../messages.js?v=1797955098';
+import { exportMonthReport } from '../excel.js?v=1797955098';
+import { showWeekly, currentWeeklyReport, buildWeeklyReport, weekKeyOf } from '../weekly.js?v=1797955098';
 
 let period = 'month';
 let repMonth = monthStart(new Date());
@@ -118,7 +119,8 @@ export function render(el) {
       </div>
       <div class="s" id="repLine" style="margin:8px 0 10px;color:var(--muted);font-size:12.5px">${EGP(rd.sales)} مبيعات • صافي ${EGP(rd.net)} • ${rd.count === 1 ? 'فاتورة واحدة' : rd.count === 2 ? 'فاتورتين' : rd.count <= 10 ? rd.count + ' فواتير' : rd.count + ' فاتورة'}</div>
       <div class="row" style="gap:8px">
-        <button class="btn btn-primary" id="repPdf" style="flex:2">${icon('print', 'ic-sm')} تقرير PDF</button>
+        <button class="btn btn-primary" id="repPdf" style="flex:1.6">${icon('print', 'ic-sm')} PDF</button>
+        <button class="btn btn-ghost" id="repXls" style="flex:1.3">${icon('download', 'ic-sm')} إكسيل</button>
         <button class="btn btn-ok" id="repWa" style="flex:1">${icon('chat', 'ic-sm')} واتساب</button>
       </div>
     </div>
@@ -201,6 +203,10 @@ export function render(el) {
     render(el);
   };
   el.querySelector('#repPdf').onclick = () => { setTimeout(() => printReport(reportData()), 60); };
+  el.querySelector('#repXls').onclick = async () => {
+    try { const r = await exportMonthReport(reportData()); toast('اتحمّل ' + r.filename, 'ok'); }
+    catch (e) { console.error(e); toast('مش قادر أصدّر الإكسيل', 'err'); }
+  };
   el.querySelector('#repWa').onclick = () => { const d = reportData(); sendWhatsApp('', reportWaText(d)); };
   const wkOpen = el.querySelector('#wkOpen');
   if (wkOpen) wkOpen.onclick = () => showWeekly(wk);
