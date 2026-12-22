@@ -1,11 +1,11 @@
 // شاشة البيع
-import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, nextInvoiceNumber, customerById, costPerUnitOf } from '../state.js?v=1797948964';
-import { add, update } from '../db.js?v=1797948964';
-import { esc, EGP, num, qtyTxt, toast, modal, vibrate, uid, dayKey, confirmBox } from '../util.js?v=1797948964';
-import { showInvoice, printInvoice, whatsappInvoice } from '../ui.js?v=1797948964';
-import { icon } from '../icons.js?v=1797948964';
-import { openScanner } from '../scanner.js?v=1797948964';
-import { itemBarcode, normalizeCode } from '../barcode.js?v=1797948964';
+import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, nextInvoiceNumber, customerById, costPerUnitOf } from '../state.js?v=1797949130';
+import { add, update } from '../db.js?v=1797949130';
+import { esc, EGP, num, qtyTxt, toast, modal, vibrate, uid, dayKey, confirmBox } from '../util.js?v=1797949130';
+import { showInvoice, printInvoice, whatsappInvoice } from '../ui.js?v=1797949130';
+import { icon } from '../icons.js?v=1797949130';
+import { openScanner } from '../scanner.js?v=1797949130';
+import { itemBarcode, normalizeCode } from '../barcode.js?v=1797949130';
 
 let cart = new Map();
 let channel = 'retail';
@@ -287,6 +287,12 @@ function openCheckout(after) {
       <button data-pay="credit">آجل</button>
     </div>
 
+    <div class="seg" id="priceSeg" style="margin:0 0 10px">
+      <button data-mode="retail" class="${channel === 'retail' ? 'on' : ''}">سعر قطاعي</button>
+      <button data-mode="wholesale" class="${channel === 'wholesale' ? 'on' : ''}">سعر جملة</button>
+    </div>
+    <div class="s" id="priceHint" style="color:var(--muted);font-size:12px;margin:-6px 0 10px"></div>
+
     <div class="field" id="custField" hidden>
       <label>العميل</label>
       <select class="input" id="custSel">
@@ -318,13 +324,23 @@ function openCheckout(after) {
     title: 'السلة',
     body,
     actions: [
-      { label: 'إغلاق', cls: 'btn-ghost' },
+      { label: 'إغلاق', cls: 'btn-ghost', onClick: () => { after && after(); } },
       { label: 'حفظ البيعة', cls: 'btn-primary', onClick: () => { save(); return false; } },
     ],
   });
 
   const root = m.el;
   const saveBtn = root.querySelector('.modal-actions .btn-primary');
+  const priceHint = root.querySelector('#priceHint');
+  const syncPriceSeg = () => {
+    root.querySelectorAll('#priceSeg button').forEach((b) => b.classList.toggle('on', b.dataset.mode === channel));
+  };
+  const setChannel = (ch, who) => {
+    channel = ch === 'wholesale' ? 'wholesale' : 'retail';
+    syncPriceSeg();
+    if (priceHint) priceHint.textContent = who ? (who + ' — السعر ' + (channel === 'wholesale' ? 'جملة' : 'قطاعي')) : '';
+    refresh();
+  };
 
   function setQty(id, next) {
     const it = S.items.find((i) => i.id === id);
@@ -402,10 +418,27 @@ function openCheckout(after) {
     };
   });
   const custSel = root.querySelector('#custSel');
+  const applyCustType = (c) => {
+    if (!c) return;
+    setChannel(c.type === 'wholesale' ? 'wholesale' : 'retail', c.name);
+  };
   custSel.onchange = () => {
     customerId = custSel.value;
     root.querySelector('#newCustBox').hidden = custSel.value !== '__new';
+    if (custSel.value === '__new') {
+      const t = root.querySelector('#ncType');
+      setChannel(t && t.value === 'wholesale' ? 'wholesale' : 'retail', 'عميل جديد');
+    } else if (custSel.value) {
+      applyCustType(customerById(custSel.value));
+    } else {
+      setChannel(channel, '');
+    }
   };
+  const ncType = root.querySelector('#ncType');
+  if (ncType) ncType.onchange = () => setChannel(ncType.value === 'wholesale' ? 'wholesale' : 'retail', 'عميل جديد');
+  root.querySelectorAll('#priceSeg button').forEach((b) => {
+    b.onclick = () => setChannel(b.dataset.mode, 'تغيير يدوي');
+  });
 
   refresh();
 

@@ -1,10 +1,10 @@
 // العملاء والآجل
-import { S, customerDebt, customerById, daysSinceLastPayment, openInvoicesOf, invoiceRemaining, customerCredit } from '../state.js?v=1797948964';
-import { add } from '../db.js?v=1797948964';
-import { esc, EGP, num, toast, modal, fmtDate, fmtTime, confirmBox } from '../util.js?v=1797948964';
-import { showInvoice } from '../ui.js?v=1797948964';
-import { icon } from '../icons.js?v=1797948964';
-import { paymentText, statementText, whatsappPreview, sendWhatsApp, money, businessName, dateTimeText } from '../messages.js?v=1797948964';
+import { S, customerDebt, customerById, daysSinceLastPayment, openInvoicesOf, invoiceRemaining, customerCredit } from '../state.js?v=1797949130';
+import { add, update } from '../db.js?v=1797949130';
+import { esc, EGP, num, toast, modal, fmtDate, fmtTime, confirmBox } from '../util.js?v=1797949130';
+import { showInvoice } from '../ui.js?v=1797949130';
+import { icon } from '../icons.js?v=1797949130';
+import { paymentText, statementText, whatsappPreview, sendWhatsApp, money, businessName, dateTimeText } from '../messages.js?v=1797949130';
 
 export function render(el) {
   const custs = S.customers.slice().sort((a, b) => customerDebt(b.id) - customerDebt(a.id));
@@ -108,8 +108,12 @@ function customerPage(cid, after) {
         <div class="stat"><div class="k">عدد الفواتير</div><div class="v">${invs.length}</div></div>
       </div>
       ${customerCredit(cid) > 0.5 ? `<div class="s" style="color:#1F7A4D;margin:-4px 0 8px">عنده رصيد دائن ${EGP(customerCredit(cid))} مش مربوط بفاتورة</div>` : ''}
-      <div class="s" style="color:var(--muted);margin-bottom:10px">
+      <div class="s" style="color:var(--muted);margin-bottom:8px">
         ${c.type === 'wholesale' ? 'عميل جملة' : 'عميل قطاعي'}${c.phone ? ' • ' + esc(c.phone) : ''}${debt > 0 && daysSinceLastPayment(cid) > 30 ? ' • من غير دفعة من ' + daysSinceLastPayment(cid) + ' يوم' : ''}
+      </div>
+      <div class="seg" id="typeSeg" style="margin:0 0 10px">
+        <button data-ct="retail" class="${c.type === 'wholesale' ? '' : 'on'}">قطاعي</button>
+        <button data-ct="wholesale" class="${c.type === 'wholesale' ? 'on' : ''}">جملة</button>
       </div>
       <div class="row" style="margin-bottom:8px">
         <button class="btn btn-ok btn-sm" id="payBtn" style="flex:1">${icon('money', 'ic-sm')} تحصيل دفعة</button>
@@ -120,6 +124,19 @@ function customerPage(cid, after) {
       ${rows || '<div class="empty">مفيش حركات</div>'}
     `,
     actions: [{ label: 'إغلاق', cls: 'btn-ghost' }],
+  });
+
+  m.el.querySelectorAll('#typeSeg button').forEach((b) => {
+    b.onclick = async () => {
+      const next = b.dataset.ct === 'wholesale' ? 'wholesale' : 'retail';
+      if (next === (c.type === 'wholesale' ? 'wholesale' : 'retail')) return;
+      try {
+        await update('customers', cid, { type: next });
+        toast(next === 'wholesale' ? 'بقى عميل جملة' : 'بقى عميل قطاعي', 'ok');
+        m.close();
+        customerPage(cid, after);
+      } catch (e) { console.error(e); toast('مش قادر أغير النوع', 'err'); }
+    };
   });
 
   m.el.querySelector('#payBtn').onclick = () => {

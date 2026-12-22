@@ -1,9 +1,9 @@
 // الطلبيات: طلبية مفتوحة لحد التسليم، وبضغطة واحدة تتحول فاتورة
-import { S, activeItems, stockOf, mainWarehouse, nextInvoiceNumber, costPerUnitOf, openOrders } from '../state.js?v=1797948964';
-import { add, update } from '../db.js?v=1797948964';
-import { esc, EGP, num, qtyTxt, toast, modal, vibrate, uid, dayKey, todayKey, fmtDate, fmtDateShort } from '../util.js?v=1797948964';
-import { showInvoice } from '../ui.js?v=1797948964';
-import { icon } from '../icons.js?v=1797948964';
+import { S, activeItems, stockOf, mainWarehouse, nextInvoiceNumber, costPerUnitOf, openOrders } from '../state.js?v=1797949130';
+import { add, update } from '../db.js?v=1797949130';
+import { esc, EGP, num, qtyTxt, toast, modal, vibrate, uid, dayKey, todayKey, fmtDate, fmtDateShort } from '../util.js?v=1797949130';
+import { showInvoice } from '../ui.js?v=1797949130';
+import { icon } from '../icons.js?v=1797949130';
 
 let filter = 'open'; // open | done | all
 
@@ -87,7 +87,9 @@ export function render(el) {
 function orderModal(after) {
   const items = activeItems();
   const cart = new Map();
-  const priceOf = (it) => num(it.retailPrice);
+  let mode = 'retail';
+  let modeWho = '';
+  const priceOf = (it) => num(mode === 'wholesale' ? it.wholesalePrice : it.retailPrice);
   const total = () => [...cart.entries()].reduce((a, [id, q]) => {
     const it = S.items.find((i) => i.id === id);
     return a + priceOf(it) * q;
@@ -115,6 +117,11 @@ function orderModal(after) {
         <input class="input" id="oName" list="custList" placeholder="اسم العميل" autocomplete="off" />
         <datalist id="custList">${S.customers.map((c) => `<option value="${esc(c.name)}"></option>`).join('')}</datalist>
       </label>
+      <div class="seg" id="oMode" style="margin:0 0 6px">
+        <button data-mode="retail" class="${mode === 'retail' ? 'on' : ''}">سعر قطاعي</button>
+        <button data-mode="wholesale" class="${mode === 'wholesale' ? 'on' : ''}">سعر جملة</button>
+      </div>
+      <div class="s" id="oModeHint" style="color:var(--muted);font-size:12px;margin:-2px 0 8px"></div>
       <div class="row" style="gap:8px">
         <label class="field" style="flex:1"><span>التاريخ</span><input class="input" id="oDate" type="date" value="${todayKey()}" /></label>
       </div>
@@ -135,6 +142,25 @@ function orderModal(after) {
         },
       },
     ],
+  });
+
+  const modeEls = () => m.el.querySelectorAll('#oMode button');
+  const syncMode = (who) => {
+    modeWho = who || '';
+    modeEls().forEach((b) => b.classList.toggle('on', b.dataset.mode === mode));
+    const hint = m.el.querySelector('#oModeHint');
+    if (hint) hint.textContent = modeWho ? (modeWho + ' — السعر ' + (mode === 'wholesale' ? 'جملة' : 'قطاعي')) : '';
+    repaint();
+  };
+  const nameInp = m.el.querySelector('#oName');
+  const matchCust = (name) => S.customers.find((c) => (c.name || '').trim() === (name || '').trim());
+  nameInp.oninput = () => {
+    const c = matchCust(nameInp.value);
+    const next = c ? (c.type === 'wholesale' ? 'wholesale' : 'retail') : 'retail';
+    if (next !== mode || modeWho !== (c ? c.name : '')) { mode = next; syncMode(c ? c.name : ''); }
+  };
+  modeEls().forEach((b) => {
+    b.onclick = () => { mode = b.dataset.mode; syncMode('تغيير يدوي'); };
   });
 
   const bindRows = () => {
@@ -175,9 +201,16 @@ function orderModal(after) {
       const it = S.items.find((i) => i.id === id);
       return { itemId: id, name: it.name, qty: q, price: priceOf(it), total: priceOf(it) * q, unitCost: costPerUnitOf(it), weightKg: num(it.weightKg) };
     });
-    const cust = S.customers.find((c) => c.name === name);
+    let cust = S.customers.find((c) => c.name === name);
+    if (!cust && name && name !== 'عميل') {
+      try {
+        const newId = await add('customers', { name, phone: '', type: mode, active: true, createdAt: new Date().toISOString() });
+        cust = { id: newId, name, phone: '', type: mode };
+      } catch (e) { console.error(e); }
+    }
     const doc = {
       customerId: cust ? cust.id : null,
+      channel: mode,
       customerName: name,
       customerPhone: cust ? (cust.phone || '') : '',
       lines,
@@ -228,7 +261,7 @@ export async function deliver(orderId, after) {
       customerId: o.customerId || null,
       customerName: o.customerName || 'عميل نقدي',
       customerPhone: o.customerPhone || '',
-      channel: 'retail',
+      channel: o.channel === 'wholesale' ? 'wholesale' : 'retail',
       payment: 'cash',
       lines,
       total,
