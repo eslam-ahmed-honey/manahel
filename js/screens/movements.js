@@ -1,9 +1,9 @@
 // آخر الحركات — كل دخول وخروج بضاعة في مكان واحد
-import { S, itemById, stockOf } from '../state.js?v=1797898551';
-import { esc, num, qtyTxt, fmtDateShort, fmtTime, toDate, toast, confirmBox } from '../util.js?v=1797898551';
-import { icon } from '../icons.js?v=1797898551';
-import { update } from '../db.js?v=1797898551';
-import { reasonLabel } from './stock.js?v=1797898551';
+import { S, itemById, stockOf } from '../state.js?v=1797898683';
+import { esc, num, qtyTxt, fmtDateShort, fmtTime, toDate, toast, modal } from '../util.js?v=1797898683';
+import { icon } from '../icons.js?v=1797898683';
+import { update } from '../db.js?v=1797898683';
+import { reasonLabel } from './stock.js?v=1797898683';
 
 let filter = 'all';
 let fromDate = '';
@@ -97,24 +97,13 @@ export function render(el) {
       const unit = (it && it.unitLabel) || '';
       const nm = String(it ? it.name : 'الصنف').split('—')[0].trim() || 'الصنف';
       const qty = num(m.qty);
-      const ok = await confirmBox(
-        'إلغاء إضافة بضاعة',
-        'هترجّع ' + qtyTxt(qty) + ' ' + unit + ' من ' + nm + ' — متأكد؟',
-        'الغي الإضافة',
-        true
-      );
-      if (!ok) return;
       const avail = stockOf(m.itemId, m.warehouseId);
-      if (avail < qty) {
-        const after = Math.round((avail - qty) * 1000) / 1000;
-        const go = await confirmBox(
-          'تحذير — رصيد بالسالب',
-          'الرصيد الحالي ' + qtyTxt(avail) + ' ' + unit + ' والمطلوب إرجاعه ' + qtyTxt(qty) + ' ' + unit + ' — لو كملت الرصيد هيبقى ' + qtyTxt(after) + ' بالسالب. تحب تكمل؟',
-          'الغي برضه',
-          true
-        );
-        if (!go) return;
-      }
+      const after = Math.round((avail - qty) * 1000) / 1000;
+      const warn = after < 0
+        ? `<p style="margin:8px 0 0;color:#8A8078;font-size:12px">هيخصم كمان ${qtyTxt(qty)} — الرصيد هيبقى ${qtyTxt(after)} بالسالب</p>`
+        : '';
+      const ok = await askCancel('هترجّع ' + qtyTxt(qty) + ' ' + unit + ' من ' + nm + ' — متأكد؟', warn);
+      if (!ok) return;
       await update('movements', m.id, { canceled: true, canceledAt: new Date().toISOString() });
       toast('اتلغت الإضافة والرصيد اترجع', 'ok');
       render(el);
@@ -124,6 +113,23 @@ export function render(el) {
   const t = el.querySelector('#mvTo');
   if (f) f.onchange = () => { fromDate = f.value; render(el); };
   if (t) t.onchange = () => { untilDate = t.value; render(el); };
+}
+
+/* تأكيد واحد بس: سطر + زرار «امسح» */
+function askCancel(text, extra) {
+  return new Promise((resolve) => {
+    let done = false;
+    const m = modal({
+      title: 'مسح الحركة',
+      body: `<p style="margin:0;color:#5A4A33;font-size:15px">${esc(text)}</p>${extra || ''}`,
+      actions: [
+        { label: 'رجوع', cls: 'btn-ghost', onClick: () => { done = true; resolve(false); } },
+        { label: 'امسح', cls: 'btn-danger', onClick: () => { done = true; resolve(true); } },
+      ],
+    });
+    const obs = new MutationObserver(() => { if (!document.body.contains(m.el) && !done) { done = true; resolve(false); obs.disconnect(); } });
+    obs.observe(document.getElementById('modalRoot'), { childList: true });
+  });
 }
 
 function toDate0(v) { return toDate(v) || new Date(0); }

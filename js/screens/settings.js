@@ -1,9 +1,9 @@
 // الإعدادات
-import { S, stockOf, costPerUnitOf } from '../state.js?v=1797898551';
-import { add, update, remove, isCloud, signOutNow } from '../db.js?v=1797898551';
-import { esc, EGP, num, qtyTxt, toast, modal, confirmBox, downloadJson, dayKey, UNIT_OPTIONS, unitOptionsHtml, resolveUnit } from '../util.js?v=1797898551';
-import { icon } from '../icons.js?v=1797898551';
-import { makeInternalBarcode, showBarcode } from '../barcode.js?v=1797898551';
+import { S, stockOf, costPerUnitOf } from '../state.js?v=1797898683';
+import { add, update, remove, isCloud, signOutNow } from '../db.js?v=1797898683';
+import { esc, EGP, num, qtyTxt, toast, modal, confirmBox, downloadJson, dayKey, UNIT_OPTIONS, unitOptionsHtml, resolveUnit } from '../util.js?v=1797898683';
+import { icon } from '../icons.js?v=1797898683';
+import { makeInternalBarcode, showBarcode } from '../barcode.js?v=1797898683';
 
 export function render(el) {
   const st = S.settings || {};
@@ -23,7 +23,7 @@ export function render(el) {
       ${S.items.map((it) => `<div class="list-row" data-iid="${it.id}" style="cursor:pointer">
         <span class="grow">
           <span class="t">${esc(it.name)}${it.active === false ? ' <span class="badge">موقوف</span>' : ''}</span>
-          <span class="s">${esc(it.unitLabel || 'كيلو')} • جملة ${EGP(it.wholesalePrice)} • قطاعي ${EGP(it.retailPrice)} • رصيد ${qtyTxt(stockOf(it.id))} ${esc(it.unitLabel || '')} • باركود ${esc(it.barcode || makeInternalBarcode(it.id))}</span>
+          <span class="s">جملة ${EGP(it.wholesalePrice)} • قطاعي ${EGP(it.retailPrice)} • رصيد ${qtyTxt(stockOf(it.id))} ${esc(it.unitLabel || '')}</span>
         </span>
       </div>`).join('')}
     </div>

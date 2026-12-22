@@ -1,8 +1,8 @@
 // المخزن
-import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, itemById, minStockOf } from '../state.js?v=1797898551';
-import { add } from '../db.js?v=1797898551';
-import { esc, EGP, num, qtyTxt, toast, modal, fmtDate, fmtTime, uid, dayKey, unitOptionsHtml, resolveUnit } from '../util.js?v=1797898551';
-import { icon } from '../icons.js?v=1797898551';
+import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, itemById, minStockOf } from '../state.js?v=1797898683';
+import { add } from '../db.js?v=1797898683';
+import { esc, EGP, num, qtyTxt, toast, modal, fmtDate, fmtTime, uid, dayKey, unitOptionsHtml, resolveUnit } from '../util.js?v=1797898683';
+import { icon } from '../icons.js?v=1797898683';
 
 const IN_REASONS = { production: 'إنتاج', purchase: 'شراء', sale_return: 'مرتجع بيع', adjust_in: 'تسوية زيادة', sale_cancel: 'إلغاء بيعة' };
 const OUT_REASONS = { damage: 'تالف', gift: 'هدية', personal: 'استهلاك شخصي', adjust_out: 'تسوية نقص', sample: 'عينة' };
@@ -35,7 +35,7 @@ export function render(el) {
     ${negatives.length ? `<div class="card" style="background:var(--danger-soft);color:#C0392B;font-weight:800;font-size:13px;margin-bottom:10px">فيه رصيد بالسالب — راجعه${negatives.length > 1 ? ' (' + negatives.length + ' أصناف)' : ''}</div>` : ''}
     <div class="list">
       ${rows.map(({ it, q }) => `
-        <div class="list-row">
+        <div class="list-row" data-add="${it.id}" style="cursor:pointer">
           <span class="grow">
             <span class="t">${esc(it.name)}</span>
             <span class="s">جملة ${EGP(it.wholesalePrice)} • قطاعي ${EGP(it.retailPrice)}</span>
@@ -48,13 +48,16 @@ export function render(el) {
 
   el.querySelectorAll('#whSeg button').forEach((b) => { b.onclick = () => { whId = b.dataset.wh; render(el); }; });
   el.querySelector('#btnIn').onclick = () => movementModal('in', () => render(el));
+  el.querySelectorAll('[data-add]').forEach((row) => {
+    row.onclick = () => movementModal('in', () => render(el), row.dataset.add);
+  });
   const mvBtn = el.querySelector('#mvLink');
   if (mvBtn) mvBtn.onclick = () => { location.hash = '#/movements'; };
   el.querySelector('#btnOut').onclick = () => movementModal('out', () => render(el));
 
 }
 
-export function movementModal(dir, after) {
+export function movementModal(dir, after, presetItemId) {
   const items = activeItems();
   const reasons = dir === 'in' ? IN_REASONS : OUT_REASONS;
   const isIn = dir === 'in';
@@ -63,7 +66,7 @@ export function movementModal(dir, after) {
     body: `
       <label class="field"><span>الصنف</span>
         <select class="input" id="mItem">
-          ${items.map((i) => `<option value="${i.id}">${esc(i.name)} — الرصيد ${qtyTxt(stockOf(i.id, whId))} ${esc(i.unitLabel || '')}</option>`).join('')}
+          ${items.map((i) => `<option value="${i.id}"${presetItemId === i.id ? ' selected' : ''}>${esc(i.name)} — الرصيد ${qtyTxt(stockOf(i.id, whId))} ${esc(i.unitLabel || '')}</option>`).join('')}
           ${isIn ? '<option value="__new">+ صنف جديد</option>' : ''}
         </select>
       </label>
@@ -87,11 +90,11 @@ export function movementModal(dir, after) {
       <label class="field"><span>السبب</span>
         <select class="input" id="mReason">${Object.entries(reasons).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
       </label>
+      <label class="field"><span>الكمية <span id="mQtyUnit" style="color:var(--muted);font-weight:400"></span></span><input class="input" id="mQty" inputmode="decimal" placeholder="0" style="font-size:20px;font-weight:800;text-align:center" /></label>
       <div class="grid2">
-        <label class="field"><span>الكمية <span id="mQtyUnit" style="color:var(--muted);font-weight:400"></span></span><input class="input" id="mQty" inputmode="decimal" placeholder="0" /></label>
         <label class="field"><span>التاريخ</span><input class="input" id="mDate" type="date" value="${dayKey(new Date())}" /></label>
-      </div>
-      <label class="field"><span>ملاحظة</span><input class="input" id="mNote" placeholder="اختياري" /></label>`,
+        <label class="field"><span>ملاحظة (اختياري)</span><input class="input" id="mNote" placeholder="—" /></label>
+      </div>`,
     actions: [
       { label: 'إلغاء', cls: 'btn-ghost' },
       {
