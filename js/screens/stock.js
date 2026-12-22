@@ -1,8 +1,8 @@
 // المخزن
-import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, itemById, minStockOf } from '../state.js?v=1797898683';
-import { add } from '../db.js?v=1797898683';
-import { esc, EGP, num, qtyTxt, toast, modal, fmtDate, fmtTime, uid, dayKey, unitOptionsHtml, resolveUnit } from '../util.js?v=1797898683';
-import { icon } from '../icons.js?v=1797898683';
+import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, itemById, minStockOf } from '../state.js?v=1797898823';
+import { add } from '../db.js?v=1797898823';
+import { esc, EGP, num, qtyTxt, toast, modal, fmtDate, fmtTime, uid, dayKey, unitOptionsHtml, resolveUnit } from '../util.js?v=1797898823';
+import { icon } from '../icons.js?v=1797898823';
 
 const IN_REASONS = { production: 'إنتاج', purchase: 'شراء', sale_return: 'مرتجع بيع', adjust_in: 'تسوية زيادة', sale_cancel: 'إلغاء بيعة' };
 const OUT_REASONS = { damage: 'تالف', gift: 'هدية', personal: 'استهلاك شخصي', adjust_out: 'تسوية نقص', sample: 'عينة' };
@@ -40,7 +40,7 @@ export function render(el) {
             <span class="t">${esc(it.name)}</span>
             <span class="s">جملة ${EGP(it.wholesalePrice)} • قطاعي ${EGP(it.retailPrice)}</span>
           </span>
-          <span class="end" style="color:${q < 0 ? '#B00020' : q <= 0 ? '#C0392B' : q <= minStockOf(it) ? '#B4700F' : '#1F7A4D'};${q < 0 ? 'font-weight:900' : ''}">${qtyTxt(q)} ${esc(it.unitLabel || '')}</span>
+          <span class="end" style="color:${q < 0 ? '#B00020' : q === 0 ? '#8A8078' : q <= minStockOf(it) ? '#B4700F' : '#1F7A4D'};${q < 0 ? 'font-weight:900' : ''}">${qtyTxt(q)} ${esc(it.unitLabel || '')}</span>
         </div>`).join('')}
     </div>
 
