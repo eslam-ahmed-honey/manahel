@@ -1,41 +1,45 @@
 // عناصر مشتركة: القائمة، الفاتورة، الطباعة، واتساب
-import { S, itemById, customerById, stockOf, invoicePaid, invoiceRemaining, allocationsOf, allocatedTo } from './state.js?v=1797963945';
-import { esc, EGP, fmtDate, fmtTime, num, qtyTxt, modal, toast, confirmBox, vibrate, seasonLabel } from './util.js?v=1797963945';
-import { remove, update, add } from './db.js?v=1797963945';
-import { icon } from './icons.js?v=1797963945';
-import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1797963945';
+import { S, itemById, customerById, stockOf, invoicePaid, invoiceRemaining, allocationsOf, allocatedTo } from './state.js?v=1797964038';
+import { esc, EGP, fmtDate, fmtTime, num, qtyTxt, modal, toast, confirmBox, vibrate, seasonLabel } from './util.js?v=1797964038';
+import { remove, update, add } from './db.js?v=1797964038';
+import { icon } from './icons.js?v=1797964038';
+import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1797964038';
 
 export function showMoreMenu() {
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
   const item = (route, ic, title, sub) => `
-    <button class="list-row" style="width:100%;text-align:right;cursor:pointer" onclick="location.hash='#/${route}';document.querySelector('.modal-back')?.remove()">
-      <span class="ico-box">${icon(ic)}</span>
-      <span class="grow"><span class="t">${title}</span><span class="s">${sub}</span></span>
+    <button class="hub-card" data-go="${route}">
+      <span class="hub-ic">${icon(ic)}</span>
+      <span class="hub-t">${title}</span>
+      <span class="hub-s">${sub}</span>
     </button>`;
   const m = modal({
     title: 'المزيد',
     body: `
-      <div class="list">
-        ${item('invoices', 'sell', 'الفواتير', 'أرشيف كل الفواتير والبحث فيها')}
-        ${item('movements', 'transfer', 'آخر الحركات', 'كل دخول وخروج بضاعة بالتاريخ')}
-        ${item('profits', 'chart', 'الأرباح', 'كسبت كام بعد التكلفة والمصاريف')}
-        ${item('expenses', 'wallet', 'المصاريف', 'مصاريف عادية ودورية')}
-        ${item('reports', 'chart', 'التقارير', 'التقرير الشهري، المواسم، الديون، المخزون، إكسل')}
-        ${item('seasons', 'calendar', 'المواسم', 'إنتاج وإيراد ومصروف كل موسم ومقارنتها')}
-        ${item('prices', 'money', 'قايمة الأسعار', 'أسعار قطاعي وجملة جاهزة للإرسال')}
-        ${item('priceadjust', 'money', 'تعديل الأسعار', 'زوّد كل الأسعار بنسبة واحدة')}
-        ${item('orders', 'sell', 'الطلبيات', 'طلبات العملاء لحد التسليم')}
-        ${item('qrcards', 'barcode', 'كروت المنتجات', 'ورقة كروت فيها QR بتفتح موقع المنحل')}
-        ${item('hives', 'box', 'الخلايا', 'تغذية وعلاج وضم — وتذكير بالمعاد')}
-        ${item('count', 'box', 'جرد', 'عدّ البضاعة وتسوية الفرق')}
-        ${item('backup', 'download', 'نسخة احتياطية', 'احفظ أو رجّع نسخة من بياناتك')}
-        ${item('settings', 'settings', 'الإعدادات', 'الأصناف والمخازن')}
-        <button class="list-row" id="themeRow" style="width:100%;text-align:right;cursor:pointer">
-          <span class="ico-box">${icon(dark ? 'sun' : 'moon')}</span>
-          <span class="grow"><span class="t">${dark ? 'الوضع النهاري' : 'الوضع الليلي'}</span><span class="s">تغيير شكل البرنامج</span></span>
+      <div class="hub-grid">
+        ${item('invoices', 'sell', 'الفواتير', 'أرشيف كل الفواتير')}
+        ${item('movements', 'transfer', 'الحركات', 'دخول وخروج البضاعة')}
+        ${item('expenses', 'wallet', 'المصاريف', 'عادية ودورية')}
+        ${item('profits', 'chart', 'الأرباح', 'الربح لكل صنف')}
+        ${item('seasons', 'calendar', 'المواسم', 'إنتاج ومقارنة')}
+        ${item('prices', 'money', 'قايمة الأسعار', 'قطاعي وجملة')}
+        ${item('priceadjust', 'money', 'تعديل الأسعار', 'بنسخة واحدة')}
+        ${item('orders', 'sell', 'الطلبيات', 'لحد التسليم')}
+        ${item('qrcards', 'barcode', 'كروت المنتجات', 'QR للمنحل')}
+        ${item('hives', 'box', 'الخلايا', 'تغذية وعلاج')}
+        ${item('count', 'box', 'جرد', 'عدّ وتسوية')}
+        ${item('backup', 'download', 'نسخة احتياطية', 'حفظ واسترجاع')}
+        ${item('settings', 'settings', 'الإعدادات', 'أصناف ومخازن')}
+        <button class="hub-card" id="themeRow">
+          <span class="hub-ic">${icon(dark ? 'sun' : 'moon')}</span>
+          <span class="hub-t">${dark ? 'الوضع النهاري' : 'الوضع الليلي'}</span>
+          <span class="hub-s">تغيير شكل البرنامج</span>
         </button>
       </div>`,
     actions: [{ label: 'إغلاق', cls: 'btn-ghost' }],
+  });
+  m.el.querySelectorAll('[data-go]').forEach((b) => {
+    b.onclick = () => { location.hash = '#/' + b.dataset.go; m.close(); };
   });
   const row = m.el.querySelector('#themeRow');
   if (row) row.onclick = () => { window.appToggleTheme && window.appToggleTheme(); m.close(); setTimeout(() => window.appGo && window.appGo(location.hash.replace('#/', '') || 'home'), 30); };
