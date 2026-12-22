@@ -1,11 +1,11 @@
 // التقارير
-import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg } from '../state.js?v=1797955256';
-import { esc, EGP, num, qtyTxt, fmtDate, dayKey, monthStart, toDate, toast } from '../util.js?v=1797955256';
-import { icon } from '../icons.js?v=1797955256';
-import { printReport } from '../ui.js?v=1797955256';
-import { sendWhatsApp } from '../messages.js?v=1797955256';
-import { exportMonthReport } from '../excel.js?v=1797955256';
-import { showWeekly, currentWeeklyReport, buildWeeklyReport, weekKeyOf } from '../weekly.js?v=1797955256';
+import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg } from '../state.js?v=1797957834';
+import { esc, EGP, num, qtyTxt, fmtDate, dayKey, monthStart, toDate, toast } from '../util.js?v=1797957834';
+import { icon } from '../icons.js?v=1797957834';
+import { printReport } from '../ui.js?v=1797957834';
+import { sendWhatsApp } from '../messages.js?v=1797957834';
+import { exportMonthReport } from '../excel.js?v=1797957834';
+import { showWeekly, currentWeeklyReport, buildWeeklyReport, weekKeyOf } from '../weekly.js?v=1797957834';
 
 let period = 'month';
 let repMonth = monthStart(new Date());

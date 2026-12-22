@@ -433,3 +433,57 @@ input,select,textarea{max-width:100%;box-sizing:border-box}
 .price-sheet th{background:#f4efe6}
 .price-sheet .ip-foot{margin-top:14px;text-align:center;font-size:11px;color:#444;border-top:1px dashed #999;padding-top:8px}
 .jrd-in{padding:0 6px}
+
+/* ===== لمسة حركة عند المرور (ماوس) واللمس ===== */
+:root{
+  --lift:-2px;
+  --lift-shadow:0 12px 26px rgba(122,90,32,.16);
+  --lift-border:color-mix(in srgb, var(--honey) 42%, var(--line));
+  --ease-lift:cubic-bezier(.2,.7,.3,1);
+}
+[data-theme="dark"]{
+  --lift-shadow:0 12px 26px rgba(0,0,0,.55);
+  --lift-border:color-mix(in srgb, var(--honey) 58%, var(--line));
+}
+
+.card,.list-row,.stat,.item-card,.btn,.chip,.quick,.hero-sell,.icon-btn,.profit-hero,.wk-card{
+  transition:transform .18s var(--ease-lift), box-shadow .18s var(--ease-lift),
+    border-color .18s var(--ease-lift), background-color .18s var(--ease-lift), filter .18s var(--ease-lift);
+}
+.ico-box,.btn svg,.quick svg,.icon-btn svg,.hero-sell svg,.item-card svg{
+  transition:transform .18s var(--ease-lift), box-shadow .18s var(--ease-lift);
+}
+
+@media (hover:hover) and (pointer:fine){
+  .card:hover,.list-row:hover,.stat:hover,.profit-hero:hover,.wk-card:hover{
+    transform:translateY(var(--lift));
+    box-shadow:var(--lift-shadow);
+    border-color:var(--lift-border);
+  }
+  .btn:hover,.quick:hover,.chip:hover,.icon-btn:hover{
+    transform:translateY(var(--lift));
+    box-shadow:var(--lift-shadow);
+    border-color:var(--lift-border);
+  }
+  .item-card:hover{
+    transform:translateY(var(--lift));
+    box-shadow:var(--lift-shadow);
+    border-color:var(--honey);
+  }
+  .hero-sell:hover{
+    transform:translateY(var(--lift));
+    box-shadow:0 16px 34px color-mix(in srgb,var(--honey) 42%, transparent), inset 0 1px 0 rgba(255,255,255,.4);
+  }
+  .list-row:hover .ico-box,.quick:hover svg,.btn:hover svg,.icon-btn:hover svg,.hero-sell:hover svg,.item-card:hover svg{
+    transform:translateY(-1px) scale(1.07);
+  }
+  .list-row:hover .ico-box{box-shadow:0 5px 12px color-mix(in srgb,var(--honey) 22%, transparent)}
+}
+
+.card:active,.stat:active,.btn:active,.quick:active,.chip:active,.icon-btn:active,.profit-hero:active,.wk-card:active{
+  transform:translateY(0) scale(.985);
+  box-shadow:0 4px 12px rgba(122,90,32,.12);
+}
+[data-theme="dark"] .card:active,[data-theme="dark"] .stat:active,[data-theme="dark"] .btn:active,[data-theme="dark"] .quick:active{
+  box-shadow:0 4px 12px rgba(0,0,0,.45);
+}

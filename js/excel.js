@@ -1,6 +1,6 @@
 // تصدير إكسيل (.xlsx) — ملفات حقيقية، عربي RTL، أرقام كأرقام
-import { S, stockOf, activeItems, costPerUnitOf, mainWarehouse } from './state.js?v=1797955256';
-import { num } from './util.js?v=1797955256';
+import { S, stockOf, activeItems, costPerUnitOf, mainWarehouse } from './state.js?v=1797957834';
+import { num } from './util.js?v=1797957834';
 
 let loading = null;
 
