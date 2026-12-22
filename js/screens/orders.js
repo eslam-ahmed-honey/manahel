@@ -1,10 +1,10 @@
 // الطلبيات: طلبية مفتوحة لحد التسليم، وبضغطة واحدة تتحول فاتورة
-import { S, activeItems, stockOf, mainWarehouse, nextInvoiceNumber, costPerUnitOf, openOrders } from '../state.js?v=1797959758';
-import { add, update } from '../db.js?v=1797959758';
-import { esc, EGP, num, qtyTxt, toast, modal, vibrate, uid, dayKey, todayKey, fmtDate, fmtDateShort } from '../util.js?v=1797959758';
-import { showInvoice } from '../ui.js?v=1797959758';
-import { icon } from '../icons.js?v=1797959758';
-import { exportOrders } from '../excel.js?v=1797959758';
+import { S, activeItems, stockOf, mainWarehouse, nextInvoiceNumber, costPerUnitOf, openOrders } from '../state.js?v=1797960391';
+import { add, update } from '../db.js?v=1797960391';
+import { esc, EGP, num, qtyTxt, toast, modal, vibrate, uid, dayKey, todayKey, fmtDate, fmtDateShort } from '../util.js?v=1797960391';
+import { showInvoice } from '../ui.js?v=1797960391';
+import { icon } from '../icons.js?v=1797960391';
+import { exportOrders } from '../excel.js?v=1797960391';
 
 let filter = 'open'; // open | done | all
 
