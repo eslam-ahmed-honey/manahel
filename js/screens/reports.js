@@ -1,11 +1,11 @@
 // التقارير
-import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg, hiveExpensesIn, hiveExpensesTotal } from '../state.js?v=1797958488';
-import { esc, EGP, num, qtyTxt, fmtDate, dayKey, monthStart, toDate, toast } from '../util.js?v=1797958488';
-import { icon } from '../icons.js?v=1797958488';
-import { printReport } from '../ui.js?v=1797958488';
-import { sendWhatsApp } from '../messages.js?v=1797958488';
-import { exportMonthReport } from '../excel.js?v=1797958488';
-import { showWeekly, currentWeeklyReport, buildWeeklyReport, weekKeyOf } from '../weekly.js?v=1797958488';
+import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg, hiveExpensesIn, hiveExpensesTotal, seasonsOverlapping, seasonReport, agedDebt } from '../state.js?v=1797958775';
+import { esc, EGP, num, qtyTxt, fmtDate, dayKey, monthStart, toDate, toast } from '../util.js?v=1797958775';
+import { icon } from '../icons.js?v=1797958775';
+import { printReport } from '../ui.js?v=1797958775';
+import { sendWhatsApp } from '../messages.js?v=1797958775';
+import { exportMonthReport } from '../excel.js?v=1797958775';
+import { showWeekly, currentWeeklyReport, buildWeeklyReport, weekKeyOf } from '../weekly.js?v=1797958775';
 
 let period = 'month';
 let repMonth = monthStart(new Date());
@@ -34,7 +34,20 @@ function reportData() {
     byItem[k].total += num(l.total);
   }
   const top = Object.entries(byItem).sort((a, b) => b[1].total - a[1].total).slice(0, 5).map((x) => x[1]);
-  return { label: repLabel(repMonth), from, to, sales, cogs, exp, hiveExp, net, margin, count: invs.length, cash, credit, top, estimated: costInfo.estimated };
+  // الموسم اللي واقع جوه الشهر (لو فيه أكتر من واحد، بناخد أكبر تداخل)
+  let season = null;
+  const ov = seasonsOverlapping(from, to);
+  if (ov.length) {
+    const overlapDays = (s) => {
+      const a = Math.max(from.getTime(), new Date(s.start + 'T00:00:00').getTime());
+      const b = Math.min(to.getTime(), new Date(s.end + 'T23:59:59').getTime());
+      return Math.max(0, b - a);
+    };
+    const pick = ov.slice().sort((x, y) => overlapDays(y) - overlapDays(x))[0];
+    const r = seasonReport(pick);
+    if (r) season = { name: pick.name, start: pick.start, end: pick.end, sales: r.sales, exp: r.exp, net: r.net, count: r.count };
+  }
+  return { label: repLabel(repMonth), from, to, sales, cogs, exp, hiveExp, net, margin, count: invs.length, cash, credit, top, estimated: costInfo.estimated, season, seasonName: season ? season.name : '', seasonNet: season ? season.net : 0 };
 }
 function reportWaText(d) {
   const lines = [
@@ -45,6 +58,7 @@ function reportWaText(d) {
     'صافي الربح: ' + EGP(d.net) + (d.margin === null ? '' : ' (هامش ' + d.margin + '%)'),
     'عدد الفواتير: ' + d.count,
   ];
+  if (d.season) lines.push('موسم ' + d.season.name + ': إيراد ' + EGP(d.season.sales) + ' — صافي ' + EGP(d.season.net) + ' (حساب الموسم كامل)');
   if (d.top.length) lines.push('أعلى الأصناف: ' + d.top.slice(0, 3).map((t) => t.name + ' ' + qtyTxt(t.qty)).join('، '));
   return lines.join('\n');
 }
@@ -93,6 +107,7 @@ export function render(el) {
   const maxDay = Math.max(1, ...dayRows.map((d) => d[1]));
 
   const debtors = S.customers.map((c) => ({ c, d: customerDebt(c.id) })).filter((x) => x.d > 0).sort((a, b) => b.d - a.d);
+  const aged = agedDebt();
   const stockRows = activeItems().map((it) => ({ it, q: stockOf(it.id) }));
 
   const wk = currentWeeklyReport();
@@ -119,7 +134,7 @@ export function render(el) {
           <button class="btn btn-ghost btn-sm" id="repNext" aria-label="الشهر اللي جاي" style="min-width:44px">›</button>
         </span>
       </div>
-      <div class="s" id="repLine" style="margin:8px 0 10px;color:var(--muted);font-size:12.5px">${EGP(rd.sales)} مبيعات • صافي ${EGP(rd.net)} • ${rd.count === 1 ? 'فاتورة واحدة' : rd.count === 2 ? 'فاتورتين' : rd.count <= 10 ? rd.count + ' فواتير' : rd.count + ' فاتورة'}</div>
+      <div class="s" id="repLine" style="margin:8px 0 10px;color:var(--muted);font-size:12.5px">${EGP(rd.sales)} مبيعات • صافي ${EGP(rd.net)} • ${rd.count === 1 ? 'فاتورة واحدة' : rd.count === 2 ? 'فاتورتين' : rd.count <= 10 ? rd.count + ' فواتير' : rd.count + ' فاتورة'}${rd.season ? '<br>موسم ' + esc(rd.season.name) + ': صافي ' + EGP(rd.season.net) + ' (الموسم كامل)' : ''}</div>
       <div class="row" style="gap:8px">
         <button class="btn btn-primary" id="repPdf" style="flex:1.6">${icon('print', 'ic-sm')} PDF</button>
         <button class="btn btn-ghost" id="repXls" style="flex:1.3">${icon('download', 'ic-sm')} إكسيل</button>
@@ -182,6 +197,21 @@ export function render(el) {
         <span class="grow"><span class="t">${esc(c.name)}</span><span class="s">${esc(c.phone || '')}</span></span>
         <span class="end" style="color:#C0392B">${EGP(d)}</span>
       </div>`).join('')}</div>` : '<div class="empty">مفيش ديون 👍</div>'}
+
+    <div class="sec-title"><h2>أعمار الديون</h2><span class="hint">${EGP(aged.total)}</span></div>
+    <div class="stats stats3" style="margin-bottom:10px">
+      ${aged.rows.map((b, i) => `<div class="stat ${i === 0 ? 'ok' : i === 1 ? 'amber' : 'danger'}">
+        <div class="k">${esc(b.label)}</div><div class="v">${EGP(b.amount)}</div>
+        <div class="s" style="font-size:11px;color:var(--muted);margin-top:2px">${b.count ? b.count + (b.count === 1 ? ' عميل' : ' عميل') : 'مفيش'}${b.invoices ? ' • ' + b.invoices + (b.invoices === 1 ? ' فاتورة' : ' فاتورة') : ''}</div>
+      </div>`).join('')}
+    </div>
+    ${aged.oldList.length ? `<div class="list">
+      ${aged.oldList.map((r) => `<div class="list-row" style="cursor:default">
+        <span class="ico-box">${icon('alert')}</span>
+        <span class="grow"><span class="t">${esc(r.name)}</span><span class="s">متأخر ${r.days} يوم • ${r.invoices} فاتورة</span></span>
+        <span class="end" style="color:#C0392B">${EGP(r.amount)}</span>
+      </div>`).join('')}
+    </div>` : '<div class="empty">مفيش ديون أقدم من ٦٠ يوم 👍</div>'}
 
     <div class="sec-title"><h2>المخزون الحالي</h2><span class="hint">${qtyTxt(Math.round(totalStockKg() * 100) / 100)} كيلو وزن</span></div>
     <div class="list">

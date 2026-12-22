@@ -1,6 +1,6 @@
 // تصدير إكسيل (.xlsx) — ملفات حقيقية، عربي RTL، أرقام كأرقام
-import { S, stockOf, activeItems, costPerUnitOf, mainWarehouse } from './state.js?v=1797958488';
-import { num } from './util.js?v=1797958488';
+import { S, stockOf, activeItems, costPerUnitOf, mainWarehouse } from './state.js?v=1797958775';
+import { num } from './util.js?v=1797958775';
 
 let loading = null;
 
@@ -79,6 +79,7 @@ export function exportMonthReport(d) {
     ['صافي الربح', money(d.net)],
     ['هامش الربح %', d.margin === null ? '' : d.margin],
     ['عدد الفواتير', d.count],
+    ...(d.seasonName ? [['الموسم', d.seasonName + ' — صافي ' + money(d.seasonNet) + ' ج']] : []),
     ['كاش', money(d.cash)],
     ['آجل', money(d.credit)],
   ];
@@ -155,5 +156,26 @@ export function exportOrders() {
   rows.push(['', 'مفتوحة', open, 'متسلمة', done]);
   return saveXlsx('الطلبيات-' + dateStamp() + '.xlsx', [{
     name: 'الطلبيات', rows, cols: [12, 20, 46, 12, 10], dateCols: [0], moneyCols: [3],
+  }]);
+}
+
+/* ---------- المواسم ---------- */
+export function exportSeasons(reports) {
+  const rows = [
+    ['تقرير المواسم'],
+    ['الموسم', 'من', 'إلى', 'الإنتاج (كجم)', 'الإيراد', 'المصروف', 'منها مصاريف خلايا', 'صافي الربح', 'عدد الفواتير', 'الهامش %'],
+  ];
+  for (const r of reports) {
+    rows.push([r.name, d2(r.from), d2(r.to), qty(r.prodKg), money(r.sales), money(r.exp), money(r.hiveExp), money(r.net), r.count, r.margin === null ? '' : r.margin]);
+  }
+  const sum = (k) => money(reports.reduce((a, r) => a + (Number(r[k]) || 0), 0));
+  rows.push([]);
+  rows.push(['الإجمالي', '', '', qty(reports.reduce((a, r) => a + (Number(r.prodKg) || 0), 0)), sum('sales'), sum('exp'), sum('hiveExp'), sum('net'), reports.reduce((a, r) => a + r.count, 0), '']);
+  rows.push([], ['الإنتاج بالأصناف'], ['الموسم', 'الصنف', 'الكمية', 'الوحدة', 'كجم']);
+  for (const r of reports) {
+    for (const p of r.prod || []) rows.push([r.name, String(p.name || '').split('—')[0].trim(), qty(p.qty), p.unit || '', qty(p.kg)]);
+  }
+  return saveXlsx('المواسم-' + dateStamp() + '.xlsx', [{
+    name: 'المواسم', rows, cols: [24, 12, 12, 14, 13, 12, 18, 13, 12, 10], dateCols: [1, 2], moneyCols: [4, 5, 6, 7], qtyCols: [3],
   }]);
 }

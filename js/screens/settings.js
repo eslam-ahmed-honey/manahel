@@ -1,9 +1,9 @@
 // الإعدادات
-import { S, stockOf, costPerUnitOf } from '../state.js?v=1797958488';
-import { add, update, remove, isCloud, signOutNow } from '../db.js?v=1797958488';
-import { esc, EGP, num, qtyTxt, toast, modal, confirmBox, downloadJson, dayKey, UNIT_OPTIONS, unitOptionsHtml, resolveUnit } from '../util.js?v=1797958488';
-import { icon } from '../icons.js?v=1797958488';
-import { makeInternalBarcode, showBarcode } from '../barcode.js?v=1797958488';
+import { S, stockOf, costPerUnitOf, seasonsSorted, seasonStatus } from '../state.js?v=1797958775';
+import { add, update, remove, isCloud, signOutNow } from '../db.js?v=1797958775';
+import { esc, EGP, num, qtyTxt, fmtDate, toast, modal, confirmBox, downloadJson, dayKey, UNIT_OPTIONS, unitOptionsHtml, resolveUnit } from '../util.js?v=1797958775';
+import { icon } from '../icons.js?v=1797958775';
+import { makeInternalBarcode, showBarcode } from '../barcode.js?v=1797958775';
 
 export function render(el) {
   const st = S.settings || {};
@@ -39,6 +39,21 @@ export function render(el) {
       </div>`).join('')}
     </div>
 
+    <div class="sec-title"><h2>المواسم</h2><span class="hint">${S.seasons.length}</span></div>
+    <div class="list" style="margin-bottom:10px">
+      ${seasonsSorted().map((s) => {
+        const st = seasonStatus(s);
+        const b = st === 'جاري' ? '<span class="badge ok" style="font-size:10px">جاري</span>' : st === 'جاي' ? '<span class="badge" style="font-size:10px">جاي</span>' : '';
+        return `<div class="list-row" data-sid="${esc(s.id)}" style="cursor:pointer">
+          <span class="ico-box">${icon('calendar')}</span>
+          <span class="grow"><span class="t">${esc(s.name)} ${b}</span><span class="s">${fmtDate(s.start)} — ${fmtDate(s.end)}</span></span>
+        </div>`;
+      }).join('')}
+    </div>
+    ${S.seasons.length === 0 ? '<div class="empty" style="margin-bottom:10px">مفيش مواسم — ضيف موسم بالاسم وتاريخ البداية والنهاية</div>' : ''}
+    <button class="btn btn-ghost btn-block" id="addSeason" style="margin-bottom:10px">+ موسم جديد</button>
+    <button class="btn btn-primary btn-block" id="seasonsReport" style="margin-bottom:10px">${icon('chart', 'ic-sm')} تقرير المواسم والمقارنة</button>
+
     <div class="sec-title"><h2>نسخة احتياطية</h2></div>
     <button class="btn btn-ghost btn-block" id="exportBtn" style="margin-bottom:10px">${icon('download', 'ic-sm')} النسخة الاحتياطية والاسترجاع</button>
 
@@ -72,6 +87,12 @@ export function render(el) {
   el.querySelectorAll('[data-wid]').forEach((row) => {
     row.onclick = () => warehouseModal(S.warehouses.find((w) => w.id === row.dataset.wid), () => render(el));
   });
+
+  el.querySelector('#addSeason').onclick = () => seasonModal(null, () => render(el));
+  el.querySelectorAll('[data-sid]').forEach((row) => {
+    row.onclick = () => seasonModal(S.seasons.find((x) => x.id === row.dataset.sid), () => render(el));
+  });
+  el.querySelector('#seasonsReport').onclick = () => { location.hash = '#/seasons'; };
 
   el.querySelector('#exportBtn').onclick = () => { location.hash = '#/backup'; };
 
@@ -187,4 +208,48 @@ function warehouseModal(existing, after) {
       },
     ],
   });
+}
+
+/* ---------- موسم: إضافة/تعديل/حذف ---------- */
+function seasonModal(existing, after) {
+  const s = existing || {};
+  const m = modal({
+    title: existing ? 'تعديل موسم' : 'موسم جديد',
+    body: `
+      <label class="field"><span>اسم الموسم</span><input class="input" id="snName" value="${esc(s.name || '')}" placeholder="موسم البرسيم" /></label>
+      <div class="grid2">
+        <label class="field"><span>من تاريخ</span><input class="input" id="snStart" type="date" value="${s.start ? dayKey(s.start) : dayKey(new Date())}" /></label>
+        <label class="field"><span>إلى تاريخ</span><input class="input" id="snEnd" type="date" value="${s.end ? dayKey(s.end) : dayKey(new Date())}" /></label>
+      </div>
+      <div class="s" style="font-size:12.5px;color:var(--muted)">التقرير بيجمع كل الفواتير والمصاريف والإنتاج اللي واقع بين التاريخين.</div>
+      ${existing ? '<button class="btn btn-danger btn-block" id="delSeason" style="margin-top:10px">حذف الموسم</button>' : ''}`,
+    actions: [
+      { label: 'إلغاء', cls: 'btn-ghost' },
+      { label: 'حفظ', cls: 'btn-primary', onClick: () => { saveSeason(); return false; } },
+    ],
+  });
+
+  async function saveSeason() {
+    const name = m.el.querySelector('#snName').value.trim();
+    const start = m.el.querySelector('#snStart').value;
+    const end = m.el.querySelector('#snEnd').value;
+    if (!name) { toast('اكتب اسم الموسم', 'err'); return; }
+    if (!start || !end) { toast('اكتب تاريخ البداية والنهاية', 'err'); return; }
+    if (end < start) { toast('تاريخ النهاية لازم يكون بعد البداية', 'err'); return; }
+    try {
+      if (existing) await update('seasons', existing.id, { name, start, end });
+      else await add('seasons', { name, start, end });
+      toast('اتحفظ', 'ok');
+      m.close();
+      after && after();
+    } catch (e) { console.error(e); toast('مش قادر أحفظ', 'err'); }
+  }
+
+  const del = m.el.querySelector('#delSeason');
+  if (del) del.onclick = async () => {
+    m.close();
+    if (!(await confirmBox('حذف الموسم', 'هيتشال من القايمة، وتقاريره تختفي. الفواتير والمصاريف نفسها مش هتتأثر. متأكد؟', 'احذف', true))) return;
+    try { await remove('seasons', existing.id); toast('اتحذف', 'ok'); after && after(); }
+    catch (e) { console.error(e); toast('مش قادر أحذف', 'err'); }
+  };
 }

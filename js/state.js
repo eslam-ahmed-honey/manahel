@@ -1,13 +1,13 @@
 // حالة التطبيق والحسابات المشتقة
-import { watch, add, update, isCloud, dbState } from './db.js?v=1797958488';
-import { num, dayKey, toDate, todayKey, uid } from './util.js?v=1797958488';
+import { watch, add, update, isCloud, dbState } from './db.js?v=1797958775';
+import { num, dayKey, toDate, todayKey, uid } from './util.js?v=1797958775';
 
 export const S = {
   items: [], warehouses: [], movements: [], invoices: [], customers: [],
-  payments: [], expenses: [], recurring: [], weeklyReports: [], hiveLogs: [], orders: [], settings: null, ready: false,
+  payments: [], expenses: [], recurring: [], weeklyReports: [], hiveLogs: [], orders: [], seasons: [], settings: null, ready: false,
 };
 
-const COLLS = ['items', 'warehouses', 'movements', 'invoices', 'customers', 'payments', 'expenses', 'recurring', 'weeklyReports', 'hiveLogs', 'orders', 'settings'];
+const COLLS = ['items', 'warehouses', 'movements', 'invoices', 'customers', 'payments', 'expenses', 'recurring', 'weeklyReports', 'hiveLogs', 'orders', 'seasons', 'settings'];
 const loaded = new Set();
 let onChange = () => {};
 
@@ -24,7 +24,10 @@ export function startState(cb) {
       loaded.add(coll);
       if (loaded.size === COLLS.length) {
         S.ready = true;
-        ensureSeed().then(() => { onChange(); postDueRecurring(); });
+        ensureSeed()
+          .then(() => { onChange(); postDueRecurring(); return ensureSeasons(); })
+          .then(() => onChange())
+          .catch((e) => console.error(e));
       } else {
         onChange();
       }
@@ -390,3 +393,134 @@ export const lastHiveOf = (type) => {
 
 /* ---------- الطلبيات ---------- */
 export const openOrders = () => (S.orders || []).filter((o) => o.status !== 'done');
+
+/* ---------- المواسم ---------- */
+/* افتراضي تقريبي لموسم النحل في مصر — كله قابل للتعديل والإضافة والحذف من الإعدادات */
+export const DEFAULT_SEASONS = [
+  { name: 'موسم الراحة والتغذية', start: '2026-11-01', end: '2027-01-31' },
+  { name: 'موسم الموالح', start: '2027-02-01', end: '2027-03-31' },
+  { name: 'موسم البرسيم', start: '2027-04-01', end: '2027-06-10' },
+  { name: 'موسم حبة البركة', start: '2027-06-11', end: '2027-08-10' },
+];
+export async function ensureSeasons() {
+  if (!S.settings) return;
+  if (S.settings.seasonsSeeded) return;
+  if ((S.seasons || []).length) { await update('settings', 'main', { seasonsSeeded: true }); return; }
+  for (const s of DEFAULT_SEASONS) await add('seasons', { ...s, auto: true });
+  await update('settings', 'main', { seasonsSeeded: true });
+}
+
+export const seasonsSorted = () => (S.seasons || []).slice().sort((a, b) => String(a.start || '').localeCompare(String(b.start || '')));
+export const seasonById = (id) => (S.seasons || []).find((s) => s.id === id) || null;
+export function seasonRange(s) {
+  const f = toDate(s && s.start);
+  const t = toDate(s && s.end);
+  if (!f || !t) return [null, null];
+  const end = new Date(t); end.setHours(23, 59, 59, 999);
+  return [f, end];
+}
+export function seasonAt(date = new Date()) {
+  const d = toDate(date) || new Date();
+  for (const s of seasonsSorted()) {
+    const [f, t] = seasonRange(s);
+    if (f && t && d >= f && d <= t) return s;
+  }
+  return null;
+}
+export function seasonsOverlapping(from, to) {
+  if (!from || !to) return [];
+  return seasonsSorted().filter((s) => {
+    const [f, t] = seasonRange(s);
+    return f && t && f <= to && t >= from;
+  });
+}
+export function seasonStatus(s, today = new Date()) {
+  const [f, t] = seasonRange(s);
+  if (!f || !t) return '';
+  if (today < f) return 'جاي';
+  if (today > t) return 'خلص';
+  return 'جاري';
+}
+/* نفس الموسم في سنة تانية (للمقارنة) */
+export function shiftSeasonYear(s, delta) {
+  const [f, t] = seasonRange(s);
+  if (!f || !t) return null;
+  const f2 = new Date(f); f2.setFullYear(f2.getFullYear() + delta);
+  const t2 = new Date(t); t2.setFullYear(t2.getFullYear() + delta);
+  return { start: dayKey(f2), end: dayKey(t2) };
+}
+
+/* الإنتاج المسجل في الفترة (حركات «إنتاج») */
+export function productionIn(from, to) {
+  const map = new Map();
+  for (const m of S.movements) {
+    if (m.canceled || m.dir !== 'in' || m.reason !== 'production') continue;
+    const d = toDate(m.date);
+    if (!d || (from && d < from) || (to && d > to)) continue;
+    const it = itemById(m.itemId);
+    const w = num(it && it.weightKg);
+    const r = map.get(m.itemId) || { itemId: m.itemId, name: it ? it.name : 'صنف محذوف', unit: (it && it.unitLabel) || '', qty: 0, kg: 0 };
+    r.qty += num(m.qty);
+    r.kg += num(m.qty) * (w > 0 ? w : 0);
+    map.set(m.itemId, r);
+  }
+  return [...map.values()].map((r) => ({ ...r, qty: Math.round(r.qty * 1000) / 1000, kg: Math.round(r.kg * 1000) / 1000 }));
+}
+
+/* تقرير موسم: إنتاج وإيراد ومصروف وصافي ربح وعدد فواتير */
+export function seasonReport(s) {
+  const [from, to] = seasonRange(s);
+  if (!from || !to) return null;
+  const invs = invoicesIn(from, to).filter((i) => !i.canceled);
+  const sales = Math.round(salesTotal(invs) * 100) / 100;
+  const costInfo = cogsFor(invs);
+  const cogs = Math.round(costInfo.cogs * 100) / 100;
+  const exp = Math.round(expensesTotal(expensesIn(from, to)) * 100) / 100;
+  const hiveExp = hiveExpensesTotal(hiveExpensesIn(from, to));
+  const net = Math.round((sales - cogs - exp) * 100) / 100;
+  const prod = productionIn(from, to);
+  const prodKg = Math.round(prod.reduce((a, r) => a + r.kg, 0) * 1000) / 1000;
+  const cash = invs.filter((i) => i.payment !== 'credit').reduce((a, i) => a + num(i.total), 0);
+  const credit = invs.filter((i) => i.payment === 'credit').reduce((a, i) => a + num(i.total), 0);
+  return {
+    id: s.id, name: s.name, start: s.start, end: s.end, from, to,
+    sales, cogs, estimated: costInfo.estimated, exp, hiveExp, net,
+    count: invs.length, prod, prodKg, cash, credit,
+    margin: sales > 0 ? Math.round((net / sales) * 1000) / 10 : null,
+  };
+}
+export const seasonHasData = (r) => !!(r && (r.count > 0 || r.exp > 0 || r.prod.length > 0));
+
+/* ---------- أعمار الديون ---------- */
+export function agedDebt(today = new Date()) {
+  const buckets = [
+    { key: 'b0', label: '0 — 30 يوم', amount: 0, customers: new Set(), invoices: 0 },
+    { key: 'b30', label: '31 — 60 يوم', amount: 0, customers: new Set(), invoices: 0 },
+    { key: 'b60', label: 'أكتر من 60 يوم', amount: 0, customers: new Set(), invoices: 0 },
+  ];
+  const old = [];
+  for (const inv of S.invoices) {
+    if (inv.canceled) continue;
+    const rem = invoiceRemaining(inv);
+    if (rem <= 0.5) continue;
+    const d = toDate(inv.date);
+    if (!d) continue;
+    const days = Math.max(0, Math.floor((today.getTime() - d.getTime()) / 86400000));
+    const b = days <= 30 ? buckets[0] : days <= 60 ? buckets[1] : buckets[2];
+    b.amount += rem;
+    b.invoices += 1;
+    if (inv.customerId) b.customers.add(inv.customerId);
+    if (days > 60) old.push({ name: inv.customerName || (customerById(inv.customerId) || {}).name || 'عميل', amount: rem, days, number: inv.number || '' });
+  }
+  const rows = buckets.map((b) => ({ key: b.key, label: b.label, amount: Math.round(b.amount * 100) / 100, count: b.customers.size, invoices: b.invoices }));
+  const oldList = old
+    .sort((a, b) => b.amount - a.amount)
+    .reduce((acc, r) => {
+      const found = acc.find((x) => x.name === r.name);
+      if (found) { found.amount = Math.round((found.amount + r.amount) * 100) / 100; found.days = Math.max(found.days, r.days); found.invoices += 1; }
+      else acc.push({ ...r, invoices: 1 });
+      return acc;
+    }, []);
+  const total = Math.round(rows.reduce((a, r) => a + r.amount, 0) * 100) / 100;
+  return { rows, oldList, total };
+}

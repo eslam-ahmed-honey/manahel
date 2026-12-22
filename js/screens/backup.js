@@ -1,14 +1,14 @@
 // النسخة الاحتياطية: حفظ كل البيانات في ملف، واسترجاعها
-import { S } from '../state.js?v=1797958488';
-import { add, remove, update } from '../db.js?v=1797958488';
-import { esc, toast, modal, fmtDate, fmtTime, downloadJson } from '../util.js?v=1797958488';
+import { S } from '../state.js?v=1797958775';
+import { add, remove, update } from '../db.js?v=1797958775';
+import { esc, toast, modal, fmtDate, fmtTime, downloadJson } from '../util.js?v=1797958775';
 
 const LAST_KEY = 'manahel-last-backup';
 const lastBackupAt = () => { try { return localStorage.getItem(LAST_KEY) || ''; } catch (e) { return ''; } };
 const setLastBackupAt = (v) => { try { localStorage.setItem(LAST_KEY, v); } catch (e) {} };
-import { icon } from '../icons.js?v=1797958488';
+import { icon } from '../icons.js?v=1797958775';
 
-const COLLS = ['items', 'warehouses', 'movements', 'invoices', 'customers', 'payments', 'expenses', 'recurring', 'weeklyReports', 'hiveLogs', 'orders'];
+const COLLS = ['items', 'warehouses', 'movements', 'invoices', 'customers', 'payments', 'expenses', 'recurring', 'weeklyReports', 'hiveLogs', 'orders', 'seasons'];
 
 const two = (n) => String(n).padStart(2, '0');
 function stamp() {
