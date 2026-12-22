@@ -1,12 +1,12 @@
 // النسخة الاحتياطية: حفظ كل البيانات في ملف، واسترجاعها
-import { S } from '../state.js?v=1797928473';
-import { add, remove, update } from '../db.js?v=1797928473';
-import { esc, toast, modal, fmtDate, fmtTime, downloadJson } from '../util.js?v=1797928473';
+import { S } from '../state.js?v=1797928708';
+import { add, remove, update } from '../db.js?v=1797928708';
+import { esc, toast, modal, fmtDate, fmtTime, downloadJson } from '../util.js?v=1797928708';
 
 const LAST_KEY = 'manahel-last-backup';
 const lastBackupAt = () => { try { return localStorage.getItem(LAST_KEY) || ''; } catch (e) { return ''; } };
 const setLastBackupAt = (v) => { try { localStorage.setItem(LAST_KEY, v); } catch (e) {} };
-import { icon } from '../icons.js?v=1797928473';
+import { icon } from '../icons.js?v=1797928708';
 
 const COLLS = ['items', 'warehouses', 'movements', 'invoices', 'customers', 'payments', 'expenses', 'recurring', 'weeklyReports'];
 
@@ -128,7 +128,7 @@ function askRestore(cols, raw, name, el, done) {
   const m = modal({
     title: 'رجّع من نسخة',
     body: `
-      <div class="s" style="color:#5A4A33;margin-bottom:10px">${esc(name || '')}</div>
+      <div class="s" style="color:#5A4A33;margin-bottom:10px"><span dir="ltr" style="unicode-bidi:isolate">${esc(name || '')}</span></div>
       <div class="list" style="margin-bottom:10px">
         <div class="list-row"><span class="grow"><span class="t">تاريخ النسخة</span></span><span class="end">${esc(whenTxt)}</span></div>
         <div class="list-row"><span class="grow"><span class="t">أصناف</span></span><span class="end">${c.items}</span></div>
