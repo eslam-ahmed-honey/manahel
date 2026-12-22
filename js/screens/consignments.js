@@ -1,10 +1,10 @@
 // بضاعة أمانة — بضاعة بتسلمها لمحل، بتخرج من المخزن من غير ما تتحسب بيع
-import { S, activeItems, activeWarehouses, mainWarehouse, itemById, customerById, nextInvoiceNumber, stockOf } from '../state.js?v=1797968981';
-import { add, update } from '../db.js?v=1797968981';
-import { esc, EGP, num, qtyTxt, toast, modal, fmtDate, fmtDateShort, dayKey, todayKey, confirmBox, uid } from '../util.js?v=1797968981';
-import { icon } from '../icons.js?v=1797968981';
-import { whatsappPreview, money, businessName, dateTimeText } from '../messages.js?v=1797968981';
-import { showInvoice } from '../ui.js?v=1797968981';
+import { S, activeItems, activeWarehouses, mainWarehouse, itemById, customerById, nextInvoiceNumber, stockOf } from '../state.js?v=1797969031';
+import { add, update } from '../db.js?v=1797969031';
+import { esc, EGP, num, qtyTxt, toast, modal, fmtDate, fmtDateShort, dayKey, todayKey, confirmBox, uid } from '../util.js?v=1797969031';
+import { icon } from '../icons.js?v=1797969031';
+import { whatsappPreview, money, businessName, dateTimeText } from '../messages.js?v=1797969031';
+import { showInvoice } from '../ui.js?v=1797969031';
 
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const r3 = (n) => Math.round((Number(n) || 0) * 1000) / 1000;
@@ -132,7 +132,9 @@ export function newConsModal(after) {
   };
   refresh();
 
+  let saving = false;
   async function save() {
+    if (saving) return;
     const shopName = el.querySelector('#cShop').value.trim();
     if (!shopName) { toast('اكتب اسم المحل', 'err'); return; }
     if (!draft.lines.size) { toast('ضيف صنف واحد على الأقل', 'err'); return; }
@@ -150,6 +152,7 @@ export function newConsModal(after) {
         unitLabel: (it && it.unitLabel) || '', soldQty: 0, returnedQty: 0,
       };
     });
+    saving = true;
     try {
       await add('consignments', {
         id, date: now, shopName, phone: el.querySelector('#cPhone').value.trim(),
@@ -166,7 +169,7 @@ export function newConsModal(after) {
       m.close();
       toast('اتسلمت البضاعة أمانة', 'ok');
       after && after();
-    } catch (e) { console.error(e); toast('مش قادر أحفظ', 'err'); }
+    } catch (e) { console.error(e); saving = false; toast('مش قادر أحفظ', 'err'); }
   }
   return m;
 }
@@ -253,10 +256,13 @@ function sellFromCons(c, after) {
     b.onclick = () => { payment = b.dataset.p; el.querySelectorAll('#csPay button').forEach((x) => x.classList.toggle('on', x === b)); };
   });
 
+  let saving = false;
   async function save() {
+    if (saving) return;
     const out = [];
     lines.forEach((l, i) => { if (qty[i] > 0) out.push({ l, q: qty[i] }); });
     if (!out.length) { toast('اختار كمية', 'err'); return; }
+    saving = true;
     const totalVal = r2(out.reduce((a, x) => a + x.q * num(x.l.price), 0));
     const invId = uid('inv');
     const now = new Date().toISOString();
@@ -286,7 +292,7 @@ function sellFromCons(c, after) {
       m.close();
       toast('اتعملت الفاتورة', 'ok');
       after && after();
-    } catch (e) { console.error(e); toast('مش قادر أعمل الفاتورة', 'err'); }
+    } catch (e) { console.error(e); saving = false; toast('مش قادر أعمل الفاتورة', 'err'); }
   }
   return m;
 }
@@ -316,10 +322,13 @@ function returnFromCons(c, after) {
     inp.oninput = () => { qty[i] = r3(Math.min(lineLeft(lines[i]), Math.max(0, num(inp.value)))); };
     inp.onchange = () => { qty[i] = r3(Math.min(lineLeft(lines[i]), Math.max(0, num(inp.value)))); inp.value = qtyTxt(qty[i]); };
   });
+  let saving = false;
   async function save() {
+    if (saving) return;
     const out = [];
     lines.forEach((l, i) => { if (qty[i] > 0) out.push({ l, q: qty[i] }); });
     if (!out.length) { toast('اختار كمية', 'err'); return; }
+    saving = true;
     const now = new Date().toISOString();
     try {
       for (const x of out) {
@@ -339,7 +348,7 @@ function returnFromCons(c, after) {
       m.close();
       toast('رجعت للمخزن', 'ok');
       after && after();
-    } catch (e) { console.error(e); toast('مش قادر أرجّع', 'err'); }
+    } catch (e) { console.error(e); saving = false; toast('مش قادر أرجّع', 'err'); }
   }
   return m;
 }

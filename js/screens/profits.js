@@ -1,9 +1,9 @@
 // الأرباح: صافي الربح وتفصيل بالأصناف والفواتير والشهور
-import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, costPerUnitOf, itemById, realCostByType } from '../state.js?v=1797968981';
-import { add } from '../db.js?v=1797968981';
-import { esc, EGP, num, qtyTxt, fmtDate, dayKey, monthStart, toDate, modal, toast } from '../util.js?v=1797968981';
-import { icon } from '../icons.js?v=1797968981';
-import { showInvoice } from '../ui.js?v=1797968981';
+import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, costPerUnitOf, itemById, realCostByType } from '../state.js?v=1797969031';
+import { add } from '../db.js?v=1797969031';
+import { esc, EGP, num, qtyTxt, fmtDate, dayKey, monthStart, toDate, modal, toast } from '../util.js?v=1797969031';
+import { icon } from '../icons.js?v=1797969031';
+import { showInvoice } from '../ui.js?v=1797969031';
 
 let period = 'month';
 let monthOffset = 0; // 0 = الشهر ده، 1 = الشهر اللي فات …
@@ -57,7 +57,7 @@ export function render(el) {
     const c = lineCost(l);
     const k = l.itemId || l.name;
     const itm = itemById(l.itemId) || {};
-    byItem[k] = byItem[k] || { name: c.name, unit: itm.unitLabel || '', type: itm.type || '', kg: 0, qty: 0, sales: 0, cost: 0, est: false };
+    byItem[k] = byItem[k] || { itemId: l.itemId, name: c.name, unit: itm.unitLabel || '', type: itm.type || '', kg: 0, qty: 0, sales: 0, cost: 0, est: false };
     byItem[k].kg += num(l.qty) * (num(itm.weightKg) || 0);
     byItem[k].qty += num(l.qty);
     byItem[k].sales += num(l.total);
@@ -69,10 +69,13 @@ export function render(el) {
     .map((r) => {
       const rt = realByType.get(r.type);
       const salePerKg = r.kg > 0 ? money2(r.sales / r.kg) : null;
+      const itm = itemById(r.itemId);
+      const w = num(itm && itm.weightKg) || 0;
+      const buyPerKg = w > 0 && costPerUnitOf(itm) !== null ? money2(costPerUnitOf(itm) / w) : null;
       const realPerKg = rt && rt.costPerKg ? rt.costPerKg : null;
       return {
         ...r, sales: money2(r.sales), cost: money2(r.cost), profit: money2(r.sales - r.cost),
-        salePerKg, realPerKg,
+        salePerKg, realPerKg, buyPerKg,
         profitPerKg: salePerKg !== null && realPerKg !== null ? money2(salePerKg - realPerKg) : null,
       };
     })
@@ -135,7 +138,7 @@ export function render(el) {
         <span class="grow">
           <span class="t">${esc(r.name)}</span>
           <span class="s">${qtyTxt(r.qty)} ${esc(r.unit || '')} • مبيعات ${EGP(r.sales)} • تكلفة ${EGP(r.cost)}${r.est ? ' • تقديري' : ''}</span>
-          ${r.salePerKg !== null ? `<span class="s" style="font-size:12px">الكيلو: بيع ${EGP(r.salePerKg)}${r.realPerKg !== null ? ' • تكلفة حقيقية ' + EGP(r.realPerKg) + ' • ربح ' + EGP(r.profitPerKg) : ' • التكلفة الحقيقية لسه (سجّل الإنتاج والمصاريف)'}</span>` : ''}
+          ${r.salePerKg !== null ? `<span class="s" style="font-size:12px">بيع الكيلو ${EGP(r.salePerKg)}${r.buyPerKg !== null ? ' • سعر شراء الكيلو ' + EGP(r.buyPerKg) : ''}${r.realPerKg !== null ? ' • التكلفة الحقيقية ' + EGP(r.realPerKg) + ' • ربح الكيلو ' + EGP(r.profitPerKg) : ' • التكلفة الحقيقية لسه (سجّل الإنتاج والمصاريف)'}</span>` : ''}
         </span>
         <span class="end" style="color:${r.profit >= 0 ? '#1F7A4D' : '#C0392B'};font-weight:800" lang="en">${EGP(r.profit)}</span>
       </div>`).join('')}</div>` : '<div class="empty">مفيش مبيعات في الفترة دي</div>'}

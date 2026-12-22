@@ -1,11 +1,11 @@
 // التقارير — شاشات جوه شاشة «التقارير»
-import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg, hiveExpensesIn, hiveExpensesTotal, seasonsOverlapping, seasonReport, agedDebt, returnsIn, returnsTotal, realCostOfSeason, realCostByType, seasonAt, productionKg, productionsIn } from '../state.js?v=1797968981';
-import { esc, EGP, num, qtyTxt, fmtDate, dayKey, monthStart, toDate, toast, seasonLabel } from '../util.js?v=1797968981';
-import { icon } from '../icons.js?v=1797968981';
-import { printReport } from '../ui.js?v=1797968981';
-import { sendWhatsApp } from '../messages.js?v=1797968981';
-import { exportMonthReport, exportInvoices, exportStock, exportOrders } from '../excel.js?v=1797968981';
-import { showWeekly, currentWeeklyReport, buildWeeklyReport, weekKeyOf } from '../weekly.js?v=1797968981';
+import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg, hiveExpensesIn, hiveExpensesTotal, seasonsOverlapping, seasonReport, agedDebt, returnsIn, returnsTotal, realCostOfSeason, realCostByType, seasonAt, productionKg, productionsIn } from '../state.js?v=1797969031';
+import { esc, EGP, num, qtyTxt, fmtDate, dayKey, monthStart, toDate, toast, seasonLabel } from '../util.js?v=1797969031';
+import { icon } from '../icons.js?v=1797969031';
+import { printReport } from '../ui.js?v=1797969031';
+import { sendWhatsApp } from '../messages.js?v=1797969031';
+import { exportMonthReport, exportInvoices, exportStock, exportOrders } from '../excel.js?v=1797969031';
+import { showWeekly, currentWeeklyReport, buildWeeklyReport, weekKeyOf } from '../weekly.js?v=1797969031';
 
 let period = 'month';
 let repMonth = monthStart(new Date());
@@ -142,16 +142,21 @@ function realCostCard() {
   const rc = season ? realCostOfSeason(season) : null;
   const types = realCostByType().filter((t) => t.kg > 0);
   if (!rc) return '';
-  const rows = types.slice(0, 4).map((t) => `<div class="cart-line"><span class="nm" style="font-size:14px">${esc(t.type)} <span style="color:var(--muted);font-size:12px">(${qtyTxt(t.kg)} ك)</span></span><span class="end" style="font-size:14px">${t.costPerKg === null ? '—' : EGP(t.costPerKg)}</span></div>`).join('');
+  const rows = types.slice(0, 6).map((t) => `<div class="cart-line">
+      <span class="nm" style="font-size:14px">${esc(t.type)} <span style="color:var(--muted);font-size:12px">(${qtyTxt(t.kg)} ك)</span></span>
+      <span class="end" style="font-size:14px">${t.costPerKg === null ? '—' : EGP(t.costPerKg)}<span style="display:block;font-size:11px;color:var(--muted);font-weight:600">نصيبه من المشترك ${EGP(t.shared)}</span></span>
+    </div>`).join('');
   return `
     <div class="card" style="margin-top:10px">
       <div class="sec-title" style="margin:0 0 6px"><h2 style="font-size:15px">التكلفة الحقيقية للكيلو</h2><span class="hint">${esc(seasonLabel(rc.name))}</span></div>
       <div class="cart-line"><span class="nm">مصاريف الموسم</span><span class="end">${EGP(rc.expenses)}</span></div>
       <div class="cart-line"><span class="nm">مشتريات الموسم</span><span class="end">${EGP(rc.purchases)}</span></div>
+      <div class="cart-line"><span class="nm">إجمالي المشترك</span><span class="end">${EGP(rc.total)}</span></div>
       <div class="cart-line"><span class="nm">الإنتاج</span><span class="end">${qtyTxt(rc.kg)} كيلو</span></div>
-      <div class="cart-line" style="border-top:2px solid var(--line)"><span class="nm"><b>تكلفة الكيلو الحقيقية</b></span><span class="end" style="font-size:19px;color:${rc.costPerKg === null ? '#C0392B' : 'var(--honey)'}">${rc.costPerKg === null ? 'لسه' : EGP(rc.costPerKg)}</span></div>
-      ${rows ? `<div class="sec-title" style="margin:10px 2px 4px"><h2 style="font-size:14px">لكل نوع عسل</h2></div>${rows}` : ''}
-      ${rc.estimated ? '<div class="s" style="color:#8A5A08;background:var(--amber-soft);border-radius:12px;padding:8px 10px;margin-top:6px;font-size:12.5px">تقديري — مفيش إنتاج مسجل في الموسم ده، فالتكلفة على الكيلو مش محسوبة. سجّل العصرات من «إنتاج / عصرة».</div>' : '<div class="s" style="color:var(--muted);font-size:12px;margin-top:6px">دي تكلفة الإنتاج الحقيقية (مصاريف المناحل والمشتريات ÷ الإنتاج). وتكلفة الصنف اللي في شاشة الأرباح حاجة تانية: سعر الشراء المسجل على الصنف.</div>'}
+      <div class="cart-line" style="border-top:2px solid var(--line)"><span class="nm"><b>متوسط تكلفة الكيلو</b></span><span class="end" style="font-size:19px;color:${rc.costPerKg === null ? '#C0392B' : 'var(--honey)'}">${rc.costPerKg === null ? 'لسه' : EGP(rc.costPerKg)}</span></div>
+      ${rows ? `<div class="sec-title" style="margin:10px 2px 4px"><h2 style="font-size:14px">نصيب كل نوع عسل</h2></div>${rows}` : ''}
+      <div class="s" style="color:var(--muted);font-size:12px;margin-top:6px">المصاريف المشتركة بتتوزع مرة واحدة بس على الإنتاج حسب الكيلو — فمجموع نصيب الأنواع = إجمالي المشترك. ودي تكلفة إنتاج حقيقية، مختلفة عن «سعر شراء الكيلو» اللي جاي من المشتريات (بيظهر في شاشة الأرباح).</div>
+      ${rc.estimated ? '<div class="s" style="color:#8A5A08;background:var(--amber-soft);border-radius:12px;padding:8px 10px;margin-top:6px;font-size:12.5px">تقديري — مفيش إنتاج مسجل في الموسم ده، فمفيش تكلفة للكيلو. سجّل العصرات من «إنتاج / عصرة».</div>' : ''}
     </div>`;
 }
 

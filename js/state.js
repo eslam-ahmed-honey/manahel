@@ -1,6 +1,6 @@
 // حالة التطبيق والحسابات المشتقة
-import { watch, add, update, isCloud, dbState } from './db.js?v=1797968981';
-import { num, dayKey, toDate, todayKey, uid } from './util.js?v=1797968981';
+import { watch, add, update, isCloud, dbState } from './db.js?v=1797969031';
+import { num, dayKey, toDate, todayKey, uid } from './util.js?v=1797969031';
 
 export const S = {
   items: [], warehouses: [], movements: [], invoices: [], customers: [],
@@ -807,29 +807,44 @@ export function realCostOfSeason(season) {
   };
 }
 
-/* التكلفة الحقيقية لكل نوع عسل: مصاريف المواسم اللي النوع ده اتنتج فيها ÷ انتاجه */
+/* التكلفة الحقيقية لكل نوع عسل — من غير تكرار المصاريف المشتركة:
+   متوسط الموسم = (المصاريف + المشتريات) ÷ إجمالي إنتاج الموسم.
+   وكل نوع بياخد نصيبه من المشترك حسب كيلوه (مرة واحدة بس)، + مصاريفه المباشرة لو فيه. */
 export function realCostByType() {
-  const out = new Map();
+  const seasonKg = new Map(); // seasonId -> kg
+  const typeSeason = new Map(); // type -> Map(seasonId -> kg)
   for (const p of S.productions || []) {
     if (p.canceled) continue;
     const type = String(p.type || '').trim() || 'غير محدد';
-    const season = seasonById(p.seasonId) || seasonAt(p.date);
-    const key = type;
-    const cur = out.get(key) || { type, kg: 0, seasons: new Set(), expenses: 0 };
-    cur.kg = r2n(cur.kg + num(p.qtyKg));
-    if (season) cur.seasons.add(season.id);
-    out.set(key, cur);
+    const sid = p.seasonId || ((seasonAt(p.date) || {}).id) || 'none';
+    seasonKg.set(sid, r2n((seasonKg.get(sid) || 0) + num(p.qtyKg)));
+    if (!typeSeason.has(type)) typeSeason.set(type, new Map());
+    const m = typeSeason.get(type);
+    m.set(sid, r2n((m.get(sid) || 0) + num(p.qtyKg)));
   }
-  for (const row of out.values()) {
-    let exp = 0;
-    for (const sid of row.seasons) {
-      const s = seasonById(sid);
-      const se = s ? seasonExpenses(s) : null;
-      if (se && se.total) exp += se.total;
+  const seasonShared = new Map(); // seasonId -> مصاريف مشتركة
+  for (const sid of seasonKg.keys()) {
+    if (sid === 'none') continue;
+    const s = seasonById(sid);
+    const se = s ? seasonExpenses(s) : null;
+    seasonShared.set(sid, se ? se.total : 0);
+  }
+  const rows = [];
+  for (const [type, m] of typeSeason.entries()) {
+    let kg = 0, share = 0, direct = 0;
+    for (const [sid, kgT] of m.entries()) {
+      kg += kgT;
+      const tot = seasonKg.get(sid) || 0;
+      const shared = seasonShared.get(sid) || 0;
+      if (tot > 0 && shared > 0) share += shared * (kgT / tot);
     }
-    row.expenses = r2n(exp);
-    row.costPerKg = row.kg > 0 && exp > 0 ? r2n(exp / row.kg) : null;
-    row.seasonCount = row.seasons.size;
+    kg = r2n(kg); share = r2n(share);
+    rows.push({
+      type, kg, direct: r2n(direct), shared: share,
+      total: r2n(share + direct),
+      costPerKg: kg > 0 && (share + direct) > 0 ? r2n((share + direct) / kg) : null,
+      estimated: kg <= 0 || (share + direct) <= 0,
+    });
   }
-  return [...out.values()].sort((a, b) => b.kg - a.kg);
+  return rows.sort((a, b) => b.kg - a.kg);
 }
