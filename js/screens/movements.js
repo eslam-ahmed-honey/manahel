@@ -1,9 +1,9 @@
 // آخر الحركات — كل دخول وخروج بضاعة في مكان واحد
-import { S, itemById, stockOf } from '../state.js?v=1797930546';
-import { esc, num, qtyTxt, fmtDateShort, fmtTime, toDate, toast, modal } from '../util.js?v=1797930546';
-import { icon } from '../icons.js?v=1797930546';
-import { update } from '../db.js?v=1797930546';
-import { reasonLabel } from './stock.js?v=1797930546';
+import { S, itemById, stockOf } from '../state.js?v=1797931791';
+import { esc, num, qtyTxt, fmtDateShort, fmtTime, toDate, toast, modal } from '../util.js?v=1797931791';
+import { icon } from '../icons.js?v=1797931791';
+import { update } from '../db.js?v=1797931791';
+import { reasonLabel } from './stock.js?v=1797931791';
 
 let filter = 'all';
 let fromDate = '';
@@ -15,10 +15,12 @@ const typeLabel = (m) => {
     if (m.reason === 'production') return 'إنتاج';
     if (m.reason === 'purchase') return 'شراء بضاعة';
     if (m.reason === 'sale_return') return 'مرتجع بيع';
+    if (m.reason === 'sale_edit') return 'تعديل فاتورة';
     if (m.reason === 'adjust_in') return 'تسوية زيادة';
     return 'إضافة بضاعة';
   }
   if (m.reason === 'sale') return 'بيع';
+  if (m.reason === 'sale_edit') return 'تعديل فاتورة';
   return 'خروج — ' + (reasonLabel(m.reason) || 'خروج');
 };
 

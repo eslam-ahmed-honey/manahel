@@ -1,11 +1,11 @@
 // المخزن
-import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, itemById, minStockOf } from '../state.js?v=1797930546';
-import { add } from '../db.js?v=1797930546';
-import { esc, EGP, num, qtyTxt, toast, modal, fmtDate, fmtTime, uid, dayKey, unitOptionsHtml, resolveUnit } from '../util.js?v=1797930546';
-import { icon } from '../icons.js?v=1797930546';
+import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, itemById, minStockOf } from '../state.js?v=1797931791';
+import { add } from '../db.js?v=1797931791';
+import { esc, EGP, num, qtyTxt, toast, modal, fmtDate, fmtTime, uid, dayKey, unitOptionsHtml, resolveUnit } from '../util.js?v=1797931791';
+import { icon } from '../icons.js?v=1797931791';
 
-const IN_REASONS = { production: 'إنتاج', purchase: 'شراء', sale_return: 'مرتجع بيع', adjust_in: 'تسوية زيادة', count_in: 'تسوية جرد', sale_cancel: 'إلغاء بيعة' };
-const OUT_REASONS = { damage: 'تالف', gift: 'هدية', personal: 'استهلاك شخصي', adjust_out: 'تسوية نقص', count_out: 'تسوية جرد', sample: 'عينة' };
+const IN_REASONS = { production: 'إنتاج', purchase: 'شراء', sale_return: 'مرتجع بيع', adjust_in: 'تسوية زيادة', count_in: 'تسوية جرد', sale_cancel: 'إلغاء بيعة', sale_edit: 'تعديل فاتورة' };
+const OUT_REASONS = { damage: 'تالف', gift: 'هدية', personal: 'استهلاك شخصي', adjust_out: 'تسوية نقص', count_out: 'تسوية جرد', sample: 'عينة', sale_edit: 'تعديل فاتورة' };
 export const reasonLabel = (r) => IN_REASONS[r] || OUT_REASONS[r] || r || '';
 
 let whId = null;

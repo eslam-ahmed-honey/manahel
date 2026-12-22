@@ -1,9 +1,9 @@
 // عناصر مشتركة: القائمة، الفاتورة، الطباعة، واتساب
-import { S, itemById, customerById, stockOf, invoicePaid, invoiceRemaining } from './state.js?v=1797930546';
-import { esc, EGP, fmtDate, fmtTime, num, qtyTxt, modal, toast, confirmBox, vibrate } from './util.js?v=1797930546';
-import { remove, update, add } from './db.js?v=1797930546';
-import { icon } from './icons.js?v=1797930546';
-import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1797930546';
+import { S, itemById, customerById, stockOf, invoicePaid, invoiceRemaining, allocationsOf } from './state.js?v=1797931791';
+import { esc, EGP, fmtDate, fmtTime, num, qtyTxt, modal, toast, confirmBox, vibrate } from './util.js?v=1797931791';
+import { remove, update, add } from './db.js?v=1797931791';
+import { icon } from './icons.js?v=1797931791';
+import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1797931791';
 
 export function showMoreMenu() {
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -126,6 +126,9 @@ export function showInvoice(inv) {
       : null,
     inv.canceled
       ? { label: 'الفاتورة ملغية بالفعل', cls: 'btn-ghost', onClick: () => { toast('الفاتورة ملغية بالفعل', 'err'); return false; } }
+      : { label: 'تعديل', cls: 'btn-primary', onClick: () => { setTimeout(() => editInvoice(inv), 60); } },
+    inv.canceled
+      ? null
       : { label: 'إلغاء الفاتورة', cls: 'btn-danger', onClick: () => { setTimeout(() => cancelInvoice(inv), 60); } },
   ].filter(Boolean);
 
@@ -134,6 +137,182 @@ export function showInvoice(inv) {
     body: `<div class="paper-wrap">${invoicePaper(inv)}</div>`,
     actions: actionsList,
   });
+  return m;
+}
+
+
+/* ---------- تعديل فاتورة محفوظة (كميات/حذف سطر) ----------
+   المخزون بيتظبط بالفرق: قللت الكمية → الباقي يرجع للمخزن، زودت → ينقص من المخزن.
+   الاستثناء المبرر الوحيد لقاعدة «مفيش زيادة رصيد إلا من زرار إضافة بضاعة»:
+   بضاعة خرجت بفاتورة واتعدلت — بترجع بنفس الكمية بالظبط. */
+const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+const r3 = (n) => Math.round((Number(n) || 0) * 1000) / 1000;
+
+export function editInvoice(inv) {
+  if (!inv) return null;
+  if (inv.canceled) { toast('الفاتورة ملغية — مينفعش تتعدل', 'err'); return null; }
+  const orig = (inv.lines || []).map((l) => ({ ...l }));
+  if (!orig.length) { toast('الفاتورة ملهاش أصناف', 'err'); return null; }
+  const qty = orig.map((l) => num(l.qty));
+  const gone = orig.map(() => false);
+  const wh = inv.warehouseId;
+
+  const row = (l, i) => {
+    const it = itemById(l.itemId);
+    const unit = (it && it.unitLabel) || '';
+    return `<div class="cart-line cart-edit" data-i="${i}">
+      <span class="nm">${esc(String(l.name || '').split('—')[0].trim())}<span class="unit-sm">${esc(unit)} • ${EGP(l.price)}</span></span>
+      <span class="stepper">
+        <button data-act="minus" aria-label="أنقص">−</button>
+        <input class="qty-in" data-qty inputmode="decimal" value="${qtyTxt(l.qty)}" aria-label="الكمية" />
+        <button data-act="plus" aria-label="زود">+</button>
+      </span>
+      <span class="end" data-line="${i}" style="min-width:70px;text-align:left">${EGP(l.total)}</span>
+      <button class="line-del" data-del="${i}" aria-label="مسح">${icon('trash', 'ic-sm')}</button>
+    </div>`;
+  };
+
+  const m = modal({
+    title: 'تعديل فاتورة ' + (inv.number || ''),
+    body: `
+      <div class="s" style="color:#7A6E5F;font-size:13px;margin-bottom:8px">غيّر الكمية بالسهمين أو اكتب الرقم. المخزون والإجمالي بيتظبطوا لوحدهم.</div>
+      <div id="edLines">${orig.map(row).join('')}</div>
+      <div class="cart-line" style="border-top:2px solid var(--line);margin-top:8px">
+        <span class="nm" style="font-weight:800">الإجمالي الجديد</span>
+        <span class="end" id="edTotal" style="font-size:20px;font-weight:900">${EGP(inv.total)}</span>
+      </div>
+      <div id="edHint" class="s" style="color:#7A6E5F;font-size:12px"></div>`,
+    actions: [
+      { label: 'إلغاء', cls: 'btn-ghost' },
+      {
+        label: 'حفظ التعديل', cls: 'btn-primary', onClick: async () => {
+          const lines = [];
+          const moves = [];
+          orig.forEach((l, i) => {
+            if (gone[i]) {
+              if (num(l.qty) > 0) moves.push({ itemId: l.itemId, dir: 'in', qty: num(l.qty) });
+              return;
+            }
+            const q = r3(num(qty[i]));
+            if (q <= 0) {
+              if (num(l.qty) > 0) moves.push({ itemId: l.itemId, dir: 'in', qty: num(l.qty) });
+              return;
+            }
+            lines.push({ ...l, qty: q, total: r2(q * num(l.price)) });
+            const d = r3(q - num(l.qty));
+            if (Math.abs(d) > 0.0001) moves.push({ itemId: l.itemId, dir: d > 0 ? 'out' : 'in', qty: Math.abs(d) });
+          });
+          if (!lines.length) { toast('لازم يفضل صنف واحد على الأقل — للإلغاء الكامل اضغط «إلغاء الفاتورة»', 'err'); return false; }
+          for (const mv of moves.filter((x) => x.dir === 'out')) {
+            const have = stockOf(mv.itemId, wh);
+            if (mv.qty > have + 0.0001) {
+              const it = itemById(mv.itemId);
+              toast('الرصيد مش كفاية لـ ' + ((it && it.name) || 'الصنف'), 'err');
+              return false;
+            }
+          }
+          try {
+            const now = new Date().toISOString();
+            const newTotal = r2(lines.reduce((a, l) => a + l.total, 0) - num(inv.discount));
+            // المدفوع: مندفوع وقت البيع + الدفعات المخصصة — لازم يفضل مظبوط
+            let paid = r2(num(inv.paidAmount));
+            let notes = [];
+            const alloc = allocatedTo(inv.id);
+            if (r2(paid + alloc) > newTotal) {
+              paid = r2(Math.min(paid, newTotal));
+              let cap = r2(newTotal - paid);
+              for (const p of S.payments) {
+                const allocs = allocationsOf(p);
+                if (!allocs.some((a) => a.invoiceId === inv.id)) continue;
+                let changed = false;
+                const next = allocs.map((a) => {
+                  if (a.invoiceId !== inv.id) return a;
+                  const allowed = r2(Math.min(num(a.amount), Math.max(0, cap)));
+                  cap = r2(cap - allowed);
+                  if (allowed !== num(a.amount)) changed = true;
+                  return { ...a, amount: allowed };
+                }).filter((a) => num(a.amount) > 0 || a.invoiceId !== inv.id);
+                if (changed) await update('payments', p.id, { allocations: next });
+              }
+              notes.push('اتخصم من المدفوع فرق ' + EGP(r2(inv.total - newTotal)) + ' عشان الفاتورة بقت أصغر');
+            }
+            for (const mv of moves) {
+              await add('movements', {
+                id: 'mve-' + inv.id + '-' + mv.itemId + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+                itemId: mv.itemId,
+                warehouseId: wh,
+                dir: mv.dir,
+                reason: 'sale_edit',
+                qty: mv.qty,
+                date: now,
+                refType: 'invoice',
+                refId: inv.id,
+                note: 'تعديل فاتورة ' + (inv.number || ''),
+              });
+            }
+            await update('invoices', inv.id, { lines, total: newTotal, paidAmount: paid, editedAt: now });
+            toast('اتعدلت الفاتورة', 'ok');
+            if (notes.length) setTimeout(() => toast(notes[0], 'err'), 400);
+            return true;
+          } catch (e) {
+            console.error(e);
+            toast('مش قادر أعدّل الفاتورة', 'err');
+            return false;
+          }
+        }
+      },
+    ],
+  });
+
+  const el = m.el;
+  const refresh = () => {
+    let total = 0;
+    let back = 0;
+    let take = 0;
+    orig.forEach((l, i) => {
+      const cell = el.querySelector('[data-line="' + i + '"]');
+      const q = gone[i] ? 0 : num(qty[i]);
+      const lineTotal = r2(q * num(l.price));
+      if (cell) cell.textContent = gone[i] ? '—' : EGP(lineTotal);
+      total += lineTotal;
+      const d = r3(q - num(l.qty));
+      if (d < 0) back += Math.abs(d); else take += d;
+    });
+    const t = r2(total - num(inv.discount));
+    const tEl = el.querySelector('#edTotal');
+    if (tEl) tEl.textContent = EGP(t);
+    const h = el.querySelector('#edHint');
+    if (h) {
+      const parts = [];
+      if (back > 0) parts.push('يرجع للمخزن ' + qtyTxt(r3(back)));
+      if (take > 0) parts.push('يتخصم من المخزن ' + qtyTxt(r3(take)));
+      if (r2(num(inv.total)) !== t) parts.push('الإجمالي كان ' + EGP(inv.total));
+      h.textContent = parts.join(' • ');
+    }
+  };
+
+  orig.forEach((l, i) => {
+    const rowEl = el.querySelector('[data-i="' + i + '"]');
+    const inp = rowEl.querySelector('[data-qty]');
+    rowEl.querySelectorAll('.stepper button').forEach((b) => {
+      b.onclick = () => {
+        const cur = num(qty[i]);
+        const next = b.dataset.act === 'plus' ? r3(cur + 1) : r3(cur - 1);
+        qty[i] = Math.max(0, next);
+        inp.value = qtyTxt(qty[i]);
+        refresh();
+      };
+    });
+    inp.oninput = () => { qty[i] = num(inp.value); refresh(); };
+    rowEl.querySelector('[data-del]').onclick = () => {
+      gone[i] = true;
+      rowEl.style.opacity = '.45';
+      inp.disabled = true;
+      rowEl.querySelectorAll('.stepper button').forEach((b) => { b.disabled = true; });
+      refresh();
+    };
+  });
+  refresh();
   return m;
 }
 
