@@ -1,8 +1,8 @@
 // قايمة الأسعار
-import { S, activeItems, stockOf } from '../state.js?v=1797929414';
-import { esc, EGP, num, fmtDate } from '../util.js?v=1797929414';
-import { icon } from '../icons.js?v=1797929414';
-import { whatsappPreview, businessName, businessPhone, money } from '../messages.js?v=1797929414';
+import { S, activeItems, stockOf } from '../state.js?v=1797929646';
+import { esc, EGP, num, fmtDate } from '../util.js?v=1797929646';
+import { icon } from '../icons.js?v=1797929646';
+import { whatsappPreview, businessName, businessPhone, money } from '../messages.js?v=1797929646';
 
 const isHoney = (it) => {
   const n = String(it.name || '');
@@ -11,7 +11,6 @@ const isHoney = (it) => {
 
 export function priceRows() {
   return activeItems()
-    .filter((it) => stockOf(it.id) > 0)
     .filter((it) => num(it.retailPrice) > 0 || num(it.wholesalePrice) > 0)
     .map((it) => ({
       it,
@@ -48,7 +47,7 @@ export function priceSheetHtml() {
   const st = S.settings || {};
   const table = (list) => `<table>
       <thead><tr><th>الصنف</th><th>الوحدة</th><th>قطاعي</th><th>جملة</th></tr></thead>
-      <tbody>${list.map((r) => `<tr><td>${esc(r.name)}</td><td>${esc(r.unit)}</td><td>${r.retail > 0 ? EGP(r.retail) : '—'}</td><td>${r.wholesale > 0 ? EGP(r.wholesale) : '—'}</td></tr>`).join('')}</tbody>
+      <tbody>${list.map((r) => `<tr><td>${esc(r.name)}</td><td>${esc(r.unit)}</td><td lang="en">${r.retail > 0 ? EGP(r.retail) : '—'}</td><td lang="en">${r.wholesale > 0 ? EGP(r.wholesale) : '—'}</td></tr>`).join('')}</tbody>
     </table>`;
   return `<div class="price-sheet">
     <div class="ip-head">
@@ -57,8 +56,8 @@ export function priceSheetHtml() {
       <div class="ip-tag">قايمة الأسعار — ${esc(fmtDate(new Date()))}</div>
       <div class="ip-phone">واتساب: ${esc(st.phone || '01066247193')}${st.address ? ' — ' + esc(st.address) : ''}</div>
     </div>
-    ${honey.length ? `<div class="ps-group">عسل</div>${table(honey)}` : ''}
-    ${other.length ? `<div class="ps-group">منتجات المنحل</div>${table(other)}` : ''}
+    ${honey.length ? `<div class="ps-group"><span lang="en">1</span> عسل</div>${table(honey)}` : ''}
+    ${other.length ? `<div class="ps-group"><span lang="en">2</span> منتجات المنحل</div>${table(other)}` : ''}
     <div class="ip-foot">الأسعار سارية بتاريخ ${esc(fmtDate(new Date()))} — ${esc(st.businessName || 'مناحل عزة الاسلام')}</div>
   </div>`;
 }
@@ -74,7 +73,7 @@ export function render(el) {
   const other = rows.filter((r) => !r.honey);
   const line = (r) => `<div class="list-row">
       <span class="grow"><span class="t">${esc(r.name)}</span><span class="s">${esc(r.unit)}${r.wholesale > 0 ? ' • جملة ' + EGP(r.wholesale) : ''}</span></span>
-      <span class="end">${r.retail > 0 ? EGP(r.retail) : '—'}</span>
+      <span class="end" lang="en">${r.retail > 0 ? EGP(r.retail) : '—'}</span>
     </div>`;
 
   el.innerHTML = `
@@ -88,9 +87,9 @@ export function render(el) {
       <button class="btn btn-ghost" id="pdfBtn" style="flex:1">${icon('print', 'ic-sm')} حفظ PDF</button>
     </div>
     ${rows.length ? `
-      ${honey.length ? `<div class="sec-title"><h2>عسل</h2><span class="hint">${honey.length}</span></div><div class="list">${honey.map(line).join('')}</div>` : ''}
-      ${other.length ? `<div class="sec-title"><h2>منتجات المنحل</h2><span class="hint">${other.length}</span></div><div class="list">${other.map(line).join('')}</div>` : ''}
-    ` : '<div class="empty">مفيش أصناف بسعر ورصيد — ضيف أسعار من الإعدادات</div>'}
+      ${honey.length ? `<div class="sec-title"><h2><span class="sec-num" lang="en">1</span> عسل</h2></div><div class="list">${honey.map(line).join('')}</div>` : ''}
+      ${other.length ? `<div class="sec-title"><h2><span class="sec-num" lang="en">2</span> منتجات المنحل</h2></div><div class="list">${other.map(line).join('')}</div>` : ''}
+    ` : '<div class="empty">مفيش أصناف مسعّرة — ضيف أسعار من الإعدادات</div>'}
     <div style="height:20px"></div>
   `;
 

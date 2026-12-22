@@ -71,6 +71,8 @@ a{color:inherit;text-decoration:none}
 .sec-title{display:flex;align-items:center;justify-content:space-between;gap:var(--s2);margin:var(--s4) 2px var(--s2)}
 .sec-title h2{font-size:18px;margin:0;font-weight:800;letter-spacing:-.2px}
 .sec-title .hint{font-size:13px;color:var(--muted)}
+.sec-num{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;margin-inline-end:6px;border-radius:7px;background:var(--honey-soft,#F7EFDD);color:#7A5A20;font-size:13px;font-weight:800;font-feature-settings:"locl" 0;font-variant-numeric:lining-nums tabular-nums}
+[lang="en"]{font-feature-settings:"locl" 0}
 
 /* ===== cards ===== */
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow-sm);padding:var(--s3)}
