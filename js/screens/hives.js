@@ -1,8 +1,8 @@
 // الخلايا: تغذية وعلاج وضم وفحص وملكات — وتسجيل سريع وتذكير بالمعاد
-import { S, hiveDue, lastHiveOf } from '../state.js?v=1797937920';
-import { add, update } from '../db.js?v=1797937920';
-import { esc, num, toast, vibrate, dayKey, todayKey, toDate } from '../util.js?v=1797937920';
-import { icon } from '../icons.js?v=1797937920';
+import { S, hiveDue, lastHiveOf } from '../state.js?v=1797938037';
+import { add, update } from '../db.js?v=1797938037';
+import { esc, num, toast, vibrate, dayKey, todayKey, toDate } from '../util.js?v=1797938037';
+import { icon } from '../icons.js?v=1797938037';
 
 const TYPES = [
   { id: 'feed', label: 'تغذية', ic: 'arrowIn', ph: 'سكر / شراب' },
@@ -15,6 +15,16 @@ const REMIND = [{ d: 0, label: 'بدون' }, { d: 3, label: '3 أيام' }, { d:
 
 let type = 'feed';
 let remindDays = 0;
+let countDraft = null;
+let noteDraft = '';
+
+/* بنحفظ اللي المستخدم كتبه قبل أي إعادة رسم (تغيير النوع أو التذكير) */
+function capture(el) {
+  const c = el.querySelector('#hCount');
+  const n = el.querySelector('#hNote');
+  if (c) countDraft = c.value;
+  if (n) noteDraft = n.value;
+}
 
 const typeOf = (id) => TYPES.find((t) => t.id === id) || TYPES[0];
 const dm = (v) => {
@@ -53,14 +63,14 @@ export function render(el) {
       </div>
       <div class="row" style="gap:8px;margin-top:12px">
         <label class="field" style="flex:1;margin:0"><span>عدد الخلايا</span>
-          <input class="input" id="hCount" type="number" inputmode="numeric" min="0" step="1" value="${prevCount || ''}" placeholder="٠" style="text-align:center;font-weight:800" />
+          <input class="input" id="hCount" type="number" inputmode="numeric" min="0" step="1" value="${esc(countDraft !== null ? countDraft : (prevCount || ''))}" placeholder="0" style="text-align:center;font-weight:800" />
         </label>
         <label class="field" style="flex:1;margin:0"><span>التاريخ</span>
           <input class="input" id="hDate" type="date" value="${todayKey()}" />
         </label>
       </div>
       <label class="field"><span>ملاحظة (اختياري)</span>
-        <input class="input" id="hNote" placeholder="${esc(t.ph)}" />
+        <input class="input" id="hNote" placeholder="${esc(t.ph)}" value="${esc(noteDraft)}" />
       </label>
       ${(type === 'treat' || type === 'feed') ? `
         <div style="font-size:13px;color:var(--muted);font-weight:700;margin:2px 0 8px">فكّرني بعد</div>
@@ -98,12 +108,22 @@ export function render(el) {
   `;
 
   el.querySelectorAll('#typeSeg button').forEach((b) => {
-    b.onclick = () => { type = b.dataset.t; if (type !== 'treat' && type !== 'feed') remindDays = 0; render(el); };
+    b.onclick = () => {
+      capture(el);
+      if (b.dataset.t !== type) countDraft = null;
+      type = b.dataset.t;
+      if (type !== 'treat' && type !== 'feed') remindDays = 0;
+      render(el);
+    };
   });
   const remSeg = el.querySelector('#remSeg');
   if (remSeg) remSeg.querySelectorAll('button').forEach((b) => {
-    b.onclick = () => { remindDays = num(b.dataset.d); render(el); };
+    b.onclick = () => { capture(el); remindDays = num(b.dataset.d); render(el); };
   });
+  const cIn = el.querySelector('#hCount');
+  if (cIn) cIn.oninput = () => { countDraft = cIn.value; };
+  const nIn = el.querySelector('#hNote');
+  if (nIn) nIn.oninput = () => { noteDraft = nIn.value; };
   el.querySelectorAll('[data-done]').forEach((b) => {
     b.onclick = async () => {
       try { await update('hiveLogs', b.dataset.done, { remindDone: true }); vibrate(10); toast('تمام', 'ok'); }
@@ -141,6 +161,8 @@ async function save(el) {
     vibrate(14);
     toast('اتسجل: ' + t.label + ' ' + count + ' خلية', 'ok');
     remindDays = 0;
+    countDraft = null;
+    noteDraft = '';
   } catch (e) {
     console.error(e);
     toast('مش قادر أسجل', 'err');
