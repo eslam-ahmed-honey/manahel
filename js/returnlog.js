@@ -1,9 +1,9 @@
 // المرتجعات — إنشاء مرتجع من فاتورة بيع وإلغاؤه
-import { S, itemById, returnedQtyOf, nextReturnNumber, mainWarehouse } from './state.js?v=1797973539';
-import { add, update } from './db.js?v=1797973539';
-import { esc, EGP, num, qtyTxt, toast, modal, confirmBox, uid } from './util.js?v=1797973539';
-import { icon } from './icons.js?v=1797973539';
-import { logEvent } from './audit.js?v=1797973539';
+import { S, itemById, returnedQtyOf, nextReturnNumber, mainWarehouse } from './state.js?v=1797973826';
+import { add, update } from './db.js?v=1797973826';
+import { esc, EGP, num, qtyTxt, toast, modal, confirmBox, uid } from './util.js?v=1797973826';
+import { icon } from './icons.js?v=1797973826';
+import { logEvent } from './audit.js?v=1797973826';
 
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const r3 = (n) => Math.round((Number(n) || 0) * 1000) / 1000;

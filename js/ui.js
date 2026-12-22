@@ -1,13 +1,13 @@
 // عناصر مشتركة: القائمة، الفاتورة، الطباعة، واتساب
-import { S, itemById, customerById, stockOf, invoicePaid, invoiceRemaining, allocationsOf, allocatedTo } from './state.js?v=1797973539';
-import { runDelete } from './purge.js?v=1797973539';
-import { esc, EGP, fmtDate, fmtTime, num, qtyTxt, modal, toast, confirmBox, vibrate, seasonLabel } from './util.js?v=1797973539';
-import { remove, update, add } from './db.js?v=1797973539';
-import { icon } from './icons.js?v=1797973539';
-import { logEvent } from './audit.js?v=1797973539';
-import { MORE_ITEMS } from './menu.js?v=1797973539';
-import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1797973539';
-import { openReturnModal } from './returnlog.js?v=1797973539';
+import { S, itemById, customerById, stockOf, invoicePaid, invoiceRemaining, allocationsOf, allocatedTo } from './state.js?v=1797973826';
+import { runDelete } from './purge.js?v=1797973826';
+import { esc, EGP, fmtDate, fmtTime, num, qtyTxt, modal, toast, confirmBox, vibrate, seasonLabel } from './util.js?v=1797973826';
+import { remove, update, add } from './db.js?v=1797973826';
+import { icon } from './icons.js?v=1797973826';
+import { logEvent } from './audit.js?v=1797973826';
+import { MORE_ITEMS } from './menu.js?v=1797973826';
+import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1797973826';
+import { openReturnModal } from './returnlog.js?v=1797973826';
 
 export function showMoreMenu() {
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -394,6 +394,20 @@ export async function cancelInvoice(inv) {
         refId: inv.id,
         note: 'إلغاء فاتورة ' + (inv.number || ''),
       });
+    }
+    // المرتجعات المربوطة بالفاتورة تتشال معاها (بترجع cancelled + حركاتها تتلغي)
+    const linkedRets = (S.returns || []).filter((r) => r.invoiceId === inv.id && !r.canceled);
+    for (const r of linkedRets) {
+      for (const m of (S.movements || []).filter((x) => x.refType === 'return' && x.refId === r.id && !x.canceled)) {
+        await update('movements', m.id, { canceled: true, canceledAt: now });
+      }
+      await update('returns', r.id, {
+        canceled: true,
+        canceledAt: now,
+        canceledWith: inv.id,
+        note: ((r.note || '') ? r.note + ' — ' : '') + 'اتشال مع إلغاء الفاتورة ' + (inv.number || ''),
+      });
+      logEvent('return_cancel', r.number || '', 'مع إلغاء فاتورة ' + (inv.number || ''));
     }
     await update('invoices', inv.id, { canceled: true, canceledAt: now });
     // لو الفاتورة كانت من بضاعة أمانة: الكميات ترجع لرصيد الأمانة عند المحل

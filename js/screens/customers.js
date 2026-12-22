@@ -1,11 +1,11 @@
 // العملاء والآجل
-import { S, customerDebt, customerById, daysSinceLastPayment, openInvoicesOf, invoiceRemaining, customerCredit, returnsOfInvoice } from '../state.js?v=1797973539';
-import { add, update } from '../db.js?v=1797973539';
-import { esc, EGP, num, toast, modal, fmtDate, fmtTime, confirmBox } from '../util.js?v=1797973539';
-import { showInvoice } from '../ui.js?v=1797973539';
-import { icon } from '../icons.js?v=1797973539';
-import { logEvent } from '../audit.js?v=1797973539';
-import { paymentText, statementText, whatsappPreview, sendWhatsApp, money, businessName, dateTimeText } from '../messages.js?v=1797973539';
+import { S, customerDebt, customerById, daysSinceLastPayment, openInvoicesOf, invoiceRemaining, customerCredit, returnsOfInvoice } from '../state.js?v=1797973826';
+import { add, update } from '../db.js?v=1797973826';
+import { esc, EGP, num, toast, modal, fmtDate, fmtTime, confirmBox } from '../util.js?v=1797973826';
+import { showInvoice } from '../ui.js?v=1797973826';
+import { icon } from '../icons.js?v=1797973826';
+import { logEvent } from '../audit.js?v=1797973826';
+import { paymentText, statementText, whatsappPreview, sendWhatsApp, money, businessName, dateTimeText } from '../messages.js?v=1797973826';
 
 export function render(el) {
   const custs = S.customers.slice().sort((a, b) => customerDebt(b.id) - customerDebt(a.id));
