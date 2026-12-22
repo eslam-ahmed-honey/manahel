@@ -1,10 +1,51 @@
 // التقارير
-import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg } from '../state.js?v=1797949241';
-import { esc, EGP, num, qtyTxt, fmtDate, dayKey, monthStart, toDate } from '../util.js?v=1797949241';
-import { icon } from '../icons.js?v=1797949241';
-import { showWeekly, currentWeeklyReport, buildWeeklyReport, weekKeyOf } from '../weekly.js?v=1797949241';
+import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg } from '../state.js?v=1797949416';
+import { esc, EGP, num, qtyTxt, fmtDate, dayKey, monthStart, toDate } from '../util.js?v=1797949416';
+import { icon } from '../icons.js?v=1797949416';
+import { printReport } from '../ui.js?v=1797949416';
+import { sendWhatsApp } from '../messages.js?v=1797949416';
+import { showWeekly, currentWeeklyReport, buildWeeklyReport, weekKeyOf } from '../weekly.js?v=1797949416';
 
 let period = 'month';
+let repMonth = monthStart(new Date());
+const repLabel = (d) => d.toLocaleDateString('ar-EG-u-nu-latn', { month: 'long', year: 'numeric' });
+function repRange(d) {
+  return [new Date(d.getFullYear(), d.getMonth(), 1), new Date(d.getFullYear(), d.getMonth() + 1, 0, 23, 59, 59)];
+}
+function reportData() {
+  const [from, to] = repRange(repMonth);
+  const invs = invoicesIn(from, to).filter((i) => !i.canceled);
+  const sales = salesTotal(invs);
+  const costInfo = cogsFor(invs);
+  const cogs = costInfo.cogs;
+  const exp = expensesTotal(expensesIn(from, to));
+  const net = sales - cogs - exp;
+  const margin = sales > 0 ? Math.round((net / sales) * 1000) / 10 : null;
+  const cash = invs.filter((i) => i.payment !== 'credit').reduce((a, i) => a + num(i.total), 0);
+  const credit = invs.filter((i) => i.payment === 'credit').reduce((a, i) => a + num(i.total), 0);
+  const byItem = {};
+  for (const inv of invs) for (const l of inv.lines || []) {
+    const k = String(l.name || l.itemId || '');
+    const it = S.items.find((i) => i.id === l.itemId);
+    byItem[k] = byItem[k] || { name: String(l.name || '').split('—')[0].trim(), qty: 0, total: 0, unit: (it && it.unitLabel) || '' };
+    byItem[k].qty += num(l.qty);
+    byItem[k].total += num(l.total);
+  }
+  const top = Object.entries(byItem).sort((a, b) => b[1].total - a[1].total).slice(0, 5).map((x) => x[1]);
+  return { label: repLabel(repMonth), from, to, sales, cogs, exp, net, margin, count: invs.length, cash, credit, top, estimated: costInfo.estimated };
+}
+function reportWaText(d) {
+  const lines = [
+    'تقرير شهر ' + d.label,
+    'المبيعات: ' + EGP(d.sales),
+    'تكلفة البضاعة: ' + EGP(d.cogs),
+    'المصاريف: ' + EGP(d.exp),
+    'صافي الربح: ' + EGP(d.net) + (d.margin === null ? '' : ' (هامش ' + d.margin + '%)'),
+    'عدد الفواتير: ' + d.count,
+  ];
+  if (d.top.length) lines.push('أعلى الأصناف: ' + d.top.slice(0, 3).map((t) => t.name + ' ' + qtyTxt(t.qty)).join('، '));
+  return lines.join('\n');
+}
 
 function range() {
   const now = new Date();
@@ -62,6 +103,21 @@ export function render(el) {
           <div class="wk-s">مبيعات ${EGP(wk.sales)} • ربح ${EGP(wk.profit)}${wk.estimated ? ' (تقديري)' : ''}</div>
         </div>
         <button class="btn btn-primary btn-sm" id="wkOpen">افتح التقرير</button>
+      </div>
+    </div>
+    <div class="card" style="padding:12px;margin-bottom:12px">
+      <div class="row" style="justify-content:space-between;align-items:center;gap:8px">
+        <b style="font-size:15px">تقرير شهري PDF</b>
+        <span class="row" style="gap:6px;align-items:center">
+          <button class="btn btn-ghost btn-sm" id="repPrev" aria-label="الشهر اللي فات" style="min-width:44px">‹</button>
+          <b id="repMonth" style="font-size:14px;white-space:nowrap">${esc(repLabel(repMonth))}</b>
+          <button class="btn btn-ghost btn-sm" id="repNext" aria-label="الشهر اللي جاي" style="min-width:44px">›</button>
+        </span>
+      </div>
+      <div class="s" id="repLine" style="margin:8px 0 10px;color:var(--muted);font-size:12.5px">${EGP(repData().sales)} مبيعات • صافي ${EGP(repData().net)} • ${repData().count} فاتورة</div>
+      <div class="row" style="gap:8px">
+        <button class="btn btn-primary" id="repPdf" style="flex:2">${icon('print', 'ic-sm')} تقرير PDF</button>
+        <button class="btn btn-ok" id="repWa" style="flex:1">${icon('chat', 'ic-sm')} واتساب</button>
       </div>
     </div>
     ${pastWeeks.length ? `<div class="list" style="margin-bottom:12px">${pastWeeks.map((r) => `
@@ -131,6 +187,19 @@ export function render(el) {
   `;
 
   el.querySelectorAll('.seg button').forEach((b) => { b.onclick = () => { period = b.dataset.p; render(el); }; });
+
+  const thisMonth = monthStart(new Date());
+  el.querySelector('#repPrev').onclick = () => { repMonth = new Date(repMonth.getFullYear(), repMonth.getMonth() - 1, 1); render(el); };
+  const nextBtn = el.querySelector('#repNext');
+  const canNext = repMonth.getFullYear() < thisMonth.getFullYear() || repMonth.getMonth() < thisMonth.getMonth();
+  nextBtn.disabled = !canNext;
+  if (nextBtn) nextBtn.onclick = () => {
+    if (!canNext) return;
+    repMonth = new Date(repMonth.getFullYear(), repMonth.getMonth() + 1, 1);
+    render(el);
+  };
+  el.querySelector('#repPdf').onclick = () => { setTimeout(() => printReport(reportData()), 60); };
+  el.querySelector('#repWa').onclick = () => { const d = reportData(); sendWhatsApp('', reportWaText(d)); };
   const wkOpen = el.querySelector('#wkOpen');
   if (wkOpen) wkOpen.onclick = () => showWeekly(wk);
   el.querySelectorAll('[data-wk]').forEach((row) => {

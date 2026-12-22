@@ -1,9 +1,9 @@
 // عناصر مشتركة: القائمة، الفاتورة، الطباعة، واتساب
-import { S, itemById, customerById, stockOf, invoicePaid, invoiceRemaining, allocationsOf, allocatedTo } from './state.js?v=1797949241';
-import { esc, EGP, fmtDate, fmtTime, num, qtyTxt, modal, toast, confirmBox, vibrate } from './util.js?v=1797949241';
-import { remove, update, add } from './db.js?v=1797949241';
-import { icon } from './icons.js?v=1797949241';
-import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1797949241';
+import { S, itemById, customerById, stockOf, invoicePaid, invoiceRemaining, allocationsOf, allocatedTo } from './state.js?v=1797949416';
+import { esc, EGP, fmtDate, fmtTime, num, qtyTxt, modal, toast, confirmBox, vibrate } from './util.js?v=1797949416';
+import { remove, update, add } from './db.js?v=1797949416';
+import { icon } from './icons.js?v=1797949416';
+import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1797949416';
 
 export function showMoreMenu() {
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -111,6 +111,45 @@ export function invoicePaper(inv) {
 
 export function printInvoice(inv) {
   document.getElementById('printRoot').innerHTML = invoicePaper(inv);
+  window.print();
+}
+
+/* ---------- تقرير شهري PDF ---------- */
+export function reportPaper(d) {
+  const st = S.settings || {};
+  const name = st.businessName || 'مناحل عزة الاسلام';
+  const phone = st.phone || '01066247193';
+  const kpi = (k, v, cls) => `<div class="rp-kpi ${cls || ''}"><div class="k">${k}</div><div class="v">${v}</div></div>`;
+  const rows = (d.top || []).map((t, i) => `<tr><td style="width:26px">${i + 1}</td><td>${esc(t.name)}${t.unit ? ' — ' + esc(t.unit) : ''}</td><td style="width:70px">${qtyTxt(t.qty)}</td><td style="width:90px">${EGP(t.total)}</td></tr>`).join('');
+  return `<div class="report-paper">
+    <div class="rp-head">
+      <div class="ip-logo">🐝</div>
+      <h1>${esc(name)}</h1>
+      <div class="ip-tag">عسل طبيعي — جملة وقطاعي</div>
+      <div class="ip-phone">واتساب: ${esc(phone)}</div>
+      <div class="rp-month">تقرير شهر ${esc(d.label)}</div>
+    </div>
+    <div class="rp-kpis">
+      ${kpi('المبيعات', EGP(d.sales))}
+      ${kpi('تكلفة البضاعة', EGP(d.cogs))}
+      ${kpi('المصاريف', EGP(d.exp))}
+      ${kpi('صافي الربح', EGP(d.net), 'big')}
+      ${kpi('هامش الربح', d.margin === null ? '—' : d.margin + '%')}
+      ${kpi('عدد الفواتير', String(d.count))}
+    </div>
+    <div class="ip-box">
+      <div><span>كاش</span><b>${EGP(d.cash)}</b></div>
+      <div><span>آجل</span><b>${EGP(d.credit)}</b></div>
+      <div><span>الفترة</span><b>${fmtDate(d.from)} — ${fmtDate(d.to)}</b></div>
+    </div>
+    <div class="rp-sec">أعلى ٥ أصناف مبيعًا</div>
+    ${rows ? `<table><thead><tr><th>#</th><th>الصنف</th><th>الكمية</th><th>القيمة</th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="ip-note">مفيش مبيعات في الشهر ده</div>'}
+    <div class="rp-foot">${esc(name)} — ${esc(phone)}<br>اتطبع في ${fmtDate(new Date().toISOString())} — برنامج التجارة</div>
+  </div>`;
+}
+
+export function printReport(d) {
+  document.getElementById('printRoot').innerHTML = reportPaper(d);
   window.print();
 }
 
