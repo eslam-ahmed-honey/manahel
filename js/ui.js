@@ -1,24 +1,24 @@
 // عناصر مشتركة: القائمة، الفاتورة، الطباعة، واتساب
-import { S, itemById, customerById, stockOf, invoicePaid, invoiceRemaining, allocationsOf, allocatedTo } from './state.js?v=1797964038';
-import { esc, EGP, fmtDate, fmtTime, num, qtyTxt, modal, toast, confirmBox, vibrate, seasonLabel } from './util.js?v=1797964038';
-import { remove, update, add } from './db.js?v=1797964038';
-import { icon } from './icons.js?v=1797964038';
-import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1797964038';
+import { S, itemById, customerById, stockOf, invoicePaid, invoiceRemaining, allocationsOf, allocatedTo } from './state.js?v=1797965010';
+import { esc, EGP, fmtDate, fmtTime, num, qtyTxt, modal, toast, confirmBox, vibrate, seasonLabel } from './util.js?v=1797965010';
+import { remove, update, add } from './db.js?v=1797965010';
+import { icon } from './icons.js?v=1797965010';
+import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1797965010';
 
 export function showMoreMenu() {
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
   const item = (route, ic, title, sub) => `
-    <button class="hub-card" data-go="${route}">
-      <span class="hub-ic">${icon(ic)}</span>
-      <span class="hub-t">${title}</span>
-      <span class="hub-s">${sub}</span>
+    <button class="list-row more-row" data-go="${route}">
+      <span class="ico-box">${icon(ic)}</span>
+      <span class="grow"><span class="t">${title}</span>${sub ? `<span class="s">${sub}</span>` : ''}</span>
+      <span class="chev">‹</span>
     </button>`;
   const m = modal({
     title: 'المزيد',
     body: `
-      <div class="hub-grid">
+      <div class="list more-list">
         ${item('invoices', 'sell', 'الفواتير', 'أرشيف كل الفواتير')}
-        ${item('movements', 'transfer', 'الحركات', 'دخول وخروج البضاعة')}
+        ${item('movements', 'transfer', 'آخر الحركات', 'دخول وخروج البضاعة')}
         ${item('expenses', 'wallet', 'المصاريف', 'عادية ودورية')}
         ${item('profits', 'chart', 'الأرباح', 'الربح لكل صنف')}
         ${item('seasons', 'calendar', 'المواسم', 'إنتاج ومقارنة')}
@@ -30,10 +30,10 @@ export function showMoreMenu() {
         ${item('count', 'box', 'جرد', 'عدّ وتسوية')}
         ${item('backup', 'download', 'نسخة احتياطية', 'حفظ واسترجاع')}
         ${item('settings', 'settings', 'الإعدادات', 'أصناف ومخازن')}
-        <button class="hub-card" id="themeRow">
-          <span class="hub-ic">${icon(dark ? 'sun' : 'moon')}</span>
-          <span class="hub-t">${dark ? 'الوضع النهاري' : 'الوضع الليلي'}</span>
-          <span class="hub-s">تغيير شكل البرنامج</span>
+        <button class="list-row more-row" id="themeRow">
+          <span class="ico-box">${icon(dark ? 'sun' : 'moon')}</span>
+          <span class="grow"><span class="t">${dark ? 'الوضع النهاري' : 'الوضع الليلي'}</span><span class="s">تغيير شكل البرنامج</span></span>
+          <span class="chev">‹</span>
         </button>
       </div>`,
     actions: [{ label: 'إغلاق', cls: 'btn-ghost' }],

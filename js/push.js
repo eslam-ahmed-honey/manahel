@@ -1,7 +1,7 @@
 // الإشعارات على الموبايل (Web Push) — تسجيل الجهاز وإدارة الأنواع
-import { S } from './state.js?v=1797964038';
-import { add, update, remove, isCloud } from './db.js?v=1797964038';
-import { toast } from './util.js?v=1797964038';
+import { S } from './state.js?v=1797965010';
+import { add, update, remove, isCloud } from './db.js?v=1797965010';
+import { toast } from './util.js?v=1797965010';
 
 /* المُرسل التلقائي لسه متفعّلش على السيرفر — لحد ما يتفعّل، بنقول للمستخدم الحقيقة */
 export const SENDER_READY = true;
