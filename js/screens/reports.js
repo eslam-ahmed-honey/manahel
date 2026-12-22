@@ -1,14 +1,17 @@
-// التقارير
-import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg, hiveExpensesIn, hiveExpensesTotal, seasonsOverlapping, seasonReport, agedDebt } from '../state.js?v=1797960722';
-import { esc, EGP, num, qtyTxt, fmtDate, dayKey, monthStart, toDate, toast, seasonLabel } from '../util.js?v=1797960722';
-import { icon } from '../icons.js?v=1797960722';
-import { printReport } from '../ui.js?v=1797960722';
-import { sendWhatsApp } from '../messages.js?v=1797960722';
-import { exportMonthReport } from '../excel.js?v=1797960722';
-import { showWeekly, currentWeeklyReport, buildWeeklyReport, weekKeyOf } from '../weekly.js?v=1797960722';
+// التقارير — شاشات جوه شاشة «التقارير»
+import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg, hiveExpensesIn, hiveExpensesTotal, seasonsOverlapping, seasonReport, agedDebt } from '../state.js?v=1797963945';
+import { esc, EGP, num, qtyTxt, fmtDate, dayKey, monthStart, toDate, toast, seasonLabel } from '../util.js?v=1797963945';
+import { icon } from '../icons.js?v=1797963945';
+import { printReport } from '../ui.js?v=1797963945';
+import { sendWhatsApp } from '../messages.js?v=1797963945';
+import { exportMonthReport, exportInvoices, exportStock, exportOrders } from '../excel.js?v=1797963945';
+import { showWeekly, currentWeeklyReport, buildWeeklyReport, weekKeyOf } from '../weekly.js?v=1797963945';
 
 let period = 'month';
 let repMonth = monthStart(new Date());
+const TITLES = { month: 'التقرير الشهري', sales: 'تقرير المبيعات', debts: 'أعمار الديون', stock: 'تقرير المخزون', excel: 'تصدير إكسل' };
+const SUBS = { month: 'مبيعات وربح ومصاريف الشهر', sales: 'مبيعات الفترة وأفضل الأصناف', debts: '0-30 و31-60 وأكتر من 60 يوم', stock: 'الكميات والرصيد القليل', excel: 'نزّل التقارير ملف Excel' };
+
 const repLabel = (d) => d.toLocaleDateString('ar-EG-u-nu-latn', { month: 'long', year: 'numeric' });
 function repRange(d) {
   return [new Date(d.getFullYear(), d.getMonth(), 1), new Date(d.getFullYear(), d.getMonth() + 1, 0, 23, 59, 59)];
@@ -22,41 +25,24 @@ function reportData() {
   const exp = expensesTotal(expensesIn(from, to));
   const hiveExp = hiveExpensesTotal(hiveExpensesIn(from, to));
   const net = sales - cogs - exp;
-  const margin = sales > 0 ? Math.round((net / sales) * 1000) / 10 : null;
-  const cash = invs.filter((i) => i.payment !== 'credit').reduce((a, i) => a + num(i.total), 0);
-  const credit = invs.filter((i) => i.payment === 'credit').reduce((a, i) => a + num(i.total), 0);
+  const season = seasonsOverlapping(from, to).map((s) => seasonReport(s)).sort((a, b) => b.sales - a.sales)[0] || null;
   const byItem = {};
   for (const inv of invs) for (const l of inv.lines || []) {
-    const k = String(l.name || l.itemId || '');
-    const it = S.items.find((i) => i.id === l.itemId);
-    byItem[k] = byItem[k] || { name: String(l.name || '').split('—')[0].trim(), qty: 0, total: 0, unit: (it && it.unitLabel) || '' };
+    const k = l.name || l.itemId;
+    byItem[k] = byItem[k] || { qty: 0, total: 0 };
     byItem[k].qty += num(l.qty);
     byItem[k].total += num(l.total);
   }
-  const top = Object.entries(byItem).sort((a, b) => b[1].total - a[1].total).slice(0, 5).map((x) => x[1]);
-  // الموسم اللي واقع جوه الشهر (لو فيه أكتر من واحد، بناخد أكبر تداخل)
-  let season = null;
-  const ov = seasonsOverlapping(from, to);
-  if (ov.length) {
-    const overlapDays = (s) => {
-      const a = Math.max(from.getTime(), new Date(s.start + 'T00:00:00').getTime());
-      const b = Math.min(to.getTime(), new Date(s.end + 'T23:59:59').getTime());
-      return Math.max(0, b - a);
-    };
-    const pick = ov.slice().sort((x, y) => overlapDays(y) - overlapDays(x))[0];
-    const r = seasonReport(pick);
-    if (r) season = { name: pick.name, start: pick.start, end: pick.end, sales: r.sales, exp: r.exp, net: r.net, count: r.count };
-  }
-  return { label: repLabel(repMonth), from, to, sales, cogs, exp, hiveExp, net, margin, count: invs.length, cash, credit, top, estimated: costInfo.estimated, season, seasonName: season ? season.name : '', seasonNet: season ? season.net : 0 };
+  const top = Object.entries(byItem).map(([name, v]) => ({ name, ...v })).sort((a, b) => b.total - a.total).slice(0, 5);
+  return { from, to, invs, sales, cogs, estimated: costInfo.estimated, missingNames: costInfo.missingNames, exp, hiveExp, net, season, top, count: invs.length };
 }
+
 function reportWaText(d) {
   const lines = [
-    'تقرير شهر ' + d.label,
+    'تقرير ' + repLabel(repMonth) + ' — ' + ((S.settings && S.settings.businessName) || 'مناحل عزة الاسلام'),
     'المبيعات: ' + EGP(d.sales),
-    'تكلفة البضاعة: ' + EGP(d.cogs),
-    'المصاريف: ' + EGP(d.exp) + (d.hiveExp > 0 ? ' (منها خلايا ' + EGP(d.hiveExp) + ')' : ''),
-    'صافي الربح: ' + EGP(d.net) + (d.margin === null ? '' : ' (هامش ' + d.margin + '%)'),
-    'عدد الفواتير: ' + d.count,
+    'المصاريف: ' + EGP(d.exp),
+    'صافي الربح: ' + EGP(d.net) + (d.estimated ? ' (تقديري)' : ''),
   ];
   if (d.season) lines.push(seasonLabel(d.season.name) + ': إيراد ' + EGP(d.season.sales) + ' — صافي ' + EGP(d.season.net) + ' (حساب الموسم كامل)');
   if (d.top.length) lines.push('أعلى الأصناف: ' + d.top.slice(0, 3).map((t) => t.name + ' ' + qtyTxt(t.qty)).join('، '));
@@ -76,20 +62,13 @@ function range() {
   return [null, to, 'كل الفترة'];
 }
 
-export function render(el) {
+/* تفاصيل الفترة: مبيعات، أيام، أفضل الأصناف */
+function periodData() {
   const [from, to, label] = range();
   const invs = invoicesIn(from, to).filter((i) => !i.canceled);
   const sales = salesTotal(invs);
-  const costInfo = cogsFor(invs);
-  const cogs = costInfo.cogs;
-  const exp = expensesTotal(expensesIn(from, to));
-  const periodHiveExp = hiveExpensesTotal(hiveExpensesIn(from, to));
-  const gross = sales - cogs;
-  const net = gross - exp;
   const cash = invs.filter((i) => i.payment !== 'credit').reduce((a, i) => a + num(i.total), 0);
   const credit = invs.filter((i) => i.payment === 'credit').reduce((a, i) => a + num(i.total), 0);
-
-  // أفضل الأصناف
   const byItem = {};
   for (const inv of invs) for (const l of inv.lines || []) {
     const k = l.name || l.itemId;
@@ -99,23 +78,72 @@ export function render(el) {
     byItem[k].total += num(l.total);
   }
   const top = Object.entries(byItem).sort((a, b) => b[1].total - a[1].total).slice(0, 5);
-
-  // المبيعات اليومية (آخر 7)
   const days = {};
   for (const inv of invs) { const k = dayKey(inv.date); days[k] = (days[k] || 0) + num(inv.total); }
   const dayRows = Object.entries(days).sort((a, b) => (a[0] < b[0] ? 1 : -1)).slice(0, 7);
   const maxDay = Math.max(1, ...dayRows.map((d) => d[1]));
+  return { label, invs, sales, cash, credit, top, dayRows, maxDay };
+}
 
-  const debtors = S.customers.map((c) => ({ c, d: customerDebt(c.id) })).filter((x) => x.d > 0).sort((a, b) => b.d - a.d);
-  const aged = agedDebt();
-  const stockRows = activeItems().map((it) => ({ it, q: stockOf(it.id) }));
+const segHtml = () => `
+  <div class="seg" style="margin-bottom:12px">
+    <button data-p="today" class="${period === 'today' ? 'on' : ''}">اليوم</button>
+    <button data-p="week" class="${period === 'week' ? 'on' : ''}">7 أيام</button>
+    <button data-p="month" class="${period === 'month' ? 'on' : ''}">الشهر</button>
+    <button data-p="season" class="${period === 'season' ? 'on' : ''}">الموسم</button>
+  </div>`;
 
+const daysHtml = (pd) => `
+  <div class="sec-title"><h2>المبيعات بالأيام</h2></div>
+  <div class="card">
+    ${pd.dayRows.length ? pd.dayRows.map(([k, v]) => `
+      <div style="margin-bottom:8px">
+        <div class="row" style="justify-content:space-between;font-size:13px;color:#7A6E5F"><span>${k}</span><span>${EGP(v)}</span></div>
+        <div style="height:10px;background:#F2EADC;border-radius:6px;overflow:hidden">
+          <div style="height:100%;width:${Math.round((v / pd.maxDay) * 100)}%;background:linear-gradient(90deg,#E8A62A,#C77E12)"></div>
+        </div>
+      </div>`).join('') : '<div class="empty">مفيش مبيعات في الفترة دي</div>'}
+  </div>`;
+
+const topHtml = (pd) => `
+  <div class="sec-title"><h2>أفضل الأصناف</h2></div>
+  ${pd.top.length ? `<div class="list">${pd.top.map(([name, v]) => `
+    <div class="list-row">
+      <span class="grow"><span class="t">${esc(name)}</span><span class="s">${qtyTxt(v.qty)} ${esc(v.unit || 'وحدة')}</span></span>
+      <span class="end">${EGP(v.total)}</span>
+    </div>`).join('')}</div>` : '<div class="empty">مفيش بيانات</div>'}`;
+
+export function render(el, section) {
+  const sec = TITLES[section] ? section : 'month';
+  const head = `
+    <div class="hub-back">
+      <button id="backHub">‹ التقارير</button>
+      <h2>${TITLES[sec]}</h2>
+    </div>`;
+
+  if (sec === 'excel') { renderExcel(el, head); return; }
+  if (sec === 'debts') { renderDebts(el, head); return; }
+  if (sec === 'stock') { renderStock(el, head); return; }
+  if (sec === 'sales') { renderSales(el, head); return; }
+  renderMonth(el, head);
+}
+
+function wireBack(el) {
+  const b = el.querySelector('#backHub');
+  if (b) b.onclick = () => { location.hash = '#/reports'; };
+  el.querySelectorAll('.seg button').forEach((x) => { x.onclick = () => { period = x.dataset.p; render(el, location.hash.split('/')[2] || 'month'); }; });
+}
+
+function renderMonth(el, head) {
+  const pd = periodData();
+  const d = reportData();
   const wk = currentWeeklyReport();
   const pastWeeks = (S.weeklyReports || []).filter((r) => r.id !== weekKeyOf()).sort((a, b) => (a.id < b.id ? 1 : -1)).slice(0, 4);
-
-  const rd = reportData();
+  const exp = d.exp;
+  const gross = d.sales - d.cogs;
 
   el.innerHTML = `
+    ${head}
     <div class="card wk-card" style="margin-bottom:12px">
       <div class="row" style="justify-content:space-between;align-items:center;gap:10px">
         <div class="grow">
@@ -134,7 +162,7 @@ export function render(el) {
           <button class="btn btn-ghost btn-sm" id="repNext" aria-label="الشهر اللي جاي" style="min-width:44px">›</button>
         </span>
       </div>
-      <div class="s" id="repLine" style="margin:8px 0 10px;color:var(--muted);font-size:12.5px">${EGP(rd.sales)} مبيعات • صافي ${EGP(rd.net)} • ${rd.count === 1 ? 'فاتورة واحدة' : rd.count === 2 ? 'فاتورتين' : rd.count <= 10 ? rd.count + ' فواتير' : rd.count + ' فاتورة'}${rd.season ? '<br>' + esc(seasonLabel(rd.season.name)) + ': صافي ' + EGP(rd.season.net) + ' (الموسم كامل)' : ''}</div>
+      <div class="s" id="repLine" style="margin:8px 0 10px;color:var(--muted);font-size:12.5px">${EGP(d.sales)} مبيعات • صافي ${EGP(d.net)} • ${d.count === 1 ? 'فاتورة واحدة' : d.count === 2 ? 'فاتورتين' : d.count <= 10 ? d.count + ' فواتير' : d.count + ' فاتورة'}${d.season ? '<br>' + esc(seasonLabel(d.season.name)) + ': صافي ' + EGP(d.season.net) + ' (الموسم كامل)' : ''}</div>
       <div class="row" style="gap:8px">
         <button class="btn btn-primary" id="repPdf" style="flex:1.6">${icon('print', 'ic-sm')} PDF</button>
         <button class="btn btn-ghost" id="repXls" style="flex:1.3">${icon('download', 'ic-sm')} إكسيل</button>
@@ -148,49 +176,77 @@ export function render(el) {
         <span class="end">${EGP(r.sales)}</span>
       </div>`).join('')}</div>` : ''}
 
-    <div class="seg" style="margin-bottom:12px">
-      <button data-p="today" class="${period === 'today' ? 'on' : ''}">اليوم</button>
-      <button data-p="week" class="${period === 'week' ? 'on' : ''}">7 أيام</button>
-      <button data-p="month" class="${period === 'month' ? 'on' : ''}">الشهر</button>
-      <button data-p="season" class="${period === 'season' ? 'on' : ''}">الموسم</button>
-    </div>
+    ${segHtml()}
 
-    <div class="sec-title"><h2>${label}</h2><span class="hint">${invs.length} فاتورة</span></div>
+    <div class="sec-title"><h2>${pd.label}</h2><span class="hint">${pd.invs.length} فاتورة</span></div>
     <div class="stats">
-      <div class="stat amber"><div class="k">المبيعات</div><div class="v">${EGP(sales)}</div></div>
-      <div class="stat"><div class="k">كاش</div><div class="v">${EGP(cash)}</div></div>
-      <div class="stat blue"><div class="k">آجل</div><div class="v">${EGP(credit)}</div></div>
+      <div class="stat amber"><div class="k">المبيعات</div><div class="v">${EGP(pd.sales)}</div></div>
+      <div class="stat"><div class="k">كاش</div><div class="v">${EGP(pd.cash)}</div></div>
+      <div class="stat blue"><div class="k">آجل</div><div class="v">${EGP(pd.credit)}</div></div>
       <div class="stat"><div class="k">المصاريف</div><div class="v">${EGP(exp)}</div></div>
     </div>
 
     <div class="card" style="margin-top:10px">
-      <div class="cart-line"><span class="nm">إجمالي المبيعات</span><span class="end">${EGP(sales)}</span></div>
-      <div class="cart-line"><span class="nm">تكلفة البضاعة المباعة${costInfo.estimated ? ' <span class="badge amber" style="font-size:11px">تقديري</span>' : ''}</span><span class="end">${EGP(cogs)}</span></div>
+      <div class="cart-line"><span class="nm">إجمالي المبيعات</span><span class="end">${EGP(d.sales)}</span></div>
+      <div class="cart-line"><span class="nm">تكلفة البضاعة المباعة${d.estimated ? ' <span class="badge amber" style="font-size:11px">تقديري</span>' : ''}</span><span class="end">${EGP(d.cogs)}</span></div>
       <div class="cart-line"><span class="nm">مجمل الربح</span><span class="end" style="color:#1F7A4D">${EGP(gross)}</span></div>
       <div class="cart-line"><span class="nm">المصاريف</span><span class="end" style="color:#C0392B">${exp > 0 ? '−' : ''}${EGP(exp)}</span></div>
-      ${periodHiveExp > 0 ? `<div class="cart-line" style="opacity:.9"><span class="nm" style="font-size:14px;color:var(--muted)">منها مصاريف خلايا</span><span class="end" style="font-size:14px;color:var(--muted)">${EGP(periodHiveExp)}</span></div>` : ''}
-      ${costInfo.estimated ? `<div class="s" style="color:#8A5A08;background:var(--amber-soft);border-radius:12px;padding:8px 10px;margin:6px 0;font-size:13px">الربح تقديري: تكلفة الكيلو مش مسجلة لـ ${esc(costInfo.missingNames.slice(0,3).join('، '))}${costInfo.missingNames.length > 3 ? ' وغيرها' : ''}. سجّل التكلفة من الإعدادات → الأصناف.</div>` : ''}
-      <div class="cart-line" style="border-top:2px solid var(--line)"><span class="nm" style="font-size:17px"><b>صافي الربح${costInfo.estimated ? ' (تقديري)' : ''}</b></span><span class="end" style="font-size:20px;color:${net >= 0 ? '#1F7A4D' : '#C0392B'}">${EGP(net)}</span></div>
+      ${d.hiveExp > 0 ? `<div class="cart-line" style="opacity:.9"><span class="nm" style="font-size:14px;color:var(--muted)">منها مصاريف خلايا</span><span class="end" style="font-size:14px;color:var(--muted)">${EGP(d.hiveExp)}</span></div>` : ''}
+      ${d.estimated ? `<div class="s" style="color:#8A5A08;background:var(--amber-soft);border-radius:12px;padding:8px 10px;margin:6px 0;font-size:13px">الربح تقديري: تكلفة الكيلو مش مسجلة لـ ${esc(d.missingNames.slice(0, 3).join('، '))}${d.missingNames.length > 3 ? ' وغيرها' : ''}. سجّل التكلفة من الإعدادات → الأصناف.</div>` : ''}
+      <div class="cart-line" style="border-top:2px solid var(--line)"><span class="nm" style="font-size:17px"><b>صافي الربح${d.estimated ? ' (تقديري)' : ''}</b></span><span class="end" style="font-size:20px;color:${d.net >= 0 ? '#1F7A4D' : '#C0392B'}">${EGP(d.net)}</span></div>
     </div>
 
-    <div class="sec-title"><h2>المبيعات بالأيام</h2></div>
-    <div class="card">
-      ${dayRows.length ? dayRows.map(([k, v]) => `
-        <div style="margin-bottom:8px">
-          <div class="row" style="justify-content:space-between;font-size:13px;color:#7A6E5F"><span>${k}</span><span>${EGP(v)}</span></div>
-          <div style="height:10px;background:#F2EADC;border-radius:6px;overflow:hidden">
-            <div style="height:100%;width:${Math.round((v / maxDay) * 100)}%;background:linear-gradient(90deg,#E8A62A,#C77E12)"></div>
-          </div>
-        </div>`).join('') : '<div class="empty">مفيش مبيعات في الفترة دي</div>'}
+    ${daysHtml(pd)}
+    ${topHtml(pd)}
+    <div style="height:20px"></div>
+  `;
+
+  wireBack(el);
+  const thisMonth = monthStart(new Date());
+  el.querySelector('#repPrev').onclick = () => { repMonth = new Date(repMonth.getFullYear(), repMonth.getMonth() - 1, 1); render(el, 'month'); };
+  const nextBtn = el.querySelector('#repNext');
+  const canNext = repMonth.getFullYear() < thisMonth.getFullYear() || repMonth.getMonth() < thisMonth.getMonth();
+  nextBtn.disabled = !canNext;
+  nextBtn.onclick = () => { if (!canNext) return; repMonth = new Date(repMonth.getFullYear(), repMonth.getMonth() + 1, 1); render(el, 'month'); };
+  el.querySelector('#repPdf').onclick = () => { setTimeout(() => printReport(reportData()), 60); };
+  el.querySelector('#repXls').onclick = async () => {
+    try { const r = await exportMonthReport(reportData()); toast('اتحمّل ' + r.filename, 'ok'); }
+    catch (e) { console.error(e); toast('مش قادر أصدّر الإكسيل', 'err'); }
+  };
+  el.querySelector('#repWa').onclick = () => { const dd = reportData(); sendWhatsApp('', reportWaText(dd)); };
+  const wkOpen = el.querySelector('#wkOpen');
+  if (wkOpen) wkOpen.onclick = () => showWeekly(wk);
+  el.querySelectorAll('[data-wk]').forEach((row) => {
+    row.onclick = () => {
+      const rep = (S.weeklyReports || []).find((r) => r.id === row.dataset.wk);
+      if (rep) showWeekly(rep);
+    };
+  });
+}
+
+function renderSales(el, head) {
+  const pd = periodData();
+  el.innerHTML = `
+    ${head}
+    ${segHtml()}
+    <div class="sec-title"><h2>${pd.label}</h2><span class="hint">${pd.invs.length} فاتورة</span></div>
+    <div class="stats stats3">
+      <div class="stat amber"><div class="k">المبيعات</div><div class="v">${EGP(pd.sales)}</div></div>
+      <div class="stat"><div class="k">كاش</div><div class="v">${EGP(pd.cash)}</div></div>
+      <div class="stat blue"><div class="k">آجل</div><div class="v">${EGP(pd.credit)}</div></div>
     </div>
+    ${daysHtml(pd)}
+    ${topHtml(pd)}
+    <div style="height:20px"></div>
+  `;
+  wireBack(el);
+}
 
-    <div class="sec-title"><h2>أفضل الأصناف</h2></div>
-    ${top.length ? `<div class="list">${top.map(([name, v]) => `
-      <div class="list-row">
-        <span class="grow"><span class="t">${esc(name)}</span><span class="s">${qtyTxt(v.qty)} ${esc(v.unit || 'وحدة')}</span></span>
-        <span class="end">${EGP(v.total)}</span>
-      </div>`).join('')}</div>` : '<div class="empty">مفيش بيانات</div>'}
-
+function renderDebts(el, head) {
+  const debtors = S.customers.map((c) => ({ c, d: customerDebt(c.id) })).filter((x) => x.d > 0).sort((a, b) => b.d - a.d);
+  const aged = agedDebt();
+  el.innerHTML = `
+    ${head}
     <div class="sec-title"><h2>الديون</h2><span class="hint">الإجمالي ${EGP(totalDebt())}</span></div>
     ${debtors.length ? `<div class="list">${debtors.map(({ c, d }) => `
       <div class="list-row">
@@ -202,7 +258,7 @@ export function render(el) {
     <div class="stats stats3" style="margin-bottom:10px">
       ${aged.rows.map((b, i) => `<div class="stat ${i === 0 ? 'ok' : i === 1 ? 'amber' : 'danger'}">
         <div class="k">${esc(b.label)}</div><div class="v">${EGP(b.amount)}</div>
-        <div class="s" style="font-size:11px;color:var(--muted);margin-top:2px">${b.count ? b.count + (b.count === 1 ? ' عميل' : ' عميل') : 'مفيش'}${b.invoices ? ' • ' + b.invoices + (b.invoices === 1 ? ' فاتورة' : ' فاتورة') : ''}</div>
+        <div class="s" style="font-size:11px;color:var(--muted);margin-top:2px">${b.count ? b.count + ' عميل' : 'مفيش'}${b.invoices ? ' • ' + b.invoices + ' فاتورة' : ''}</div>
       </div>`).join('')}
     </div>
     ${aged.oldList.length ? `<div class="list">
@@ -212,41 +268,73 @@ export function render(el) {
         <span class="end" style="color:#C0392B">${EGP(r.amount)}</span>
       </div>`).join('')}
     </div>` : '<div class="empty">مفيش ديون أقدم من ٦٠ يوم 👍</div>'}
+    <div style="height:20px"></div>
+  `;
+  wireBack(el);
+}
 
-    <div class="sec-title"><h2>المخزون الحالي</h2><span class="hint">${qtyTxt(Math.round(totalStockKg() * 100) / 100)} كيلو وزن</span></div>
+function renderStock(el, head) {
+  const rows = activeItems().map((it) => ({ it, q: stockOf(it.id), min: (it.minStock ?? 5) }));
+  const low = rows.filter((r) => r.q <= Number(r.min));
+  const kg = Math.round(totalStockKg() * 100) / 100;
+  el.innerHTML = `
+    ${head}
+    <div class="stats stats3" style="margin-bottom:10px">
+      <div class="stat amber"><div class="k">وزن المخزون</div><div class="v">${qtyTxt(kg)} كجم</div></div>
+      <div class="stat"><div class="k">عدد الأصناف</div><div class="v">${rows.length}</div></div>
+      <div class="stat ${low.length ? 'danger' : 'ok'}"><div class="k">رصيد قليل</div><div class="v">${low.length}</div></div>
+    </div>
+    <div class="row" style="gap:8px;margin-bottom:12px">
+      <button class="btn btn-ghost" id="stockXls" style="flex:1">${icon('download', 'ic-sm')} إكسيل المخزون</button>
+      <button class="btn btn-primary" id="stockGo" style="flex:1">${icon('box', 'ic-sm')} افتح المخزن</button>
+    </div>
+    <div class="sec-title"><h2>الأصناف</h2><span class="hint">${low.length ? low.length + ' محتاج تعبئة' : 'كله تمام'}</span></div>
     <div class="list">
-      ${stockRows.map(({ it, q }) => `<div class="list-row">
-        <span class="grow"><span class="t">${esc(it.name)}</span><span class="s">${it.unitLabel || ''}</span></span>
-        <span class="end">${qtyTxt(q)} ${esc(it.unitLabel || '')}</span>
+      ${rows.map(({ it, q, min }) => `<div class="list-row">
+        <span class="grow"><span class="t">${esc(it.name)}</span><span class="s">الحد الأدنى ${qtyTxt(min)} ${esc(it.unitLabel || '')}</span></span>
+        <span class="end" style="color:${q <= Number(min) ? '#C0392B' : 'inherit'}">${qtyTxt(q)} ${esc(it.unitLabel || '')}</span>
       </div>`).join('')}
     </div>
     <div style="height:20px"></div>
   `;
-
-  el.querySelectorAll('.seg button').forEach((b) => { b.onclick = () => { period = b.dataset.p; render(el); }; });
-
-  const thisMonth = monthStart(new Date());
-  el.querySelector('#repPrev').onclick = () => { repMonth = new Date(repMonth.getFullYear(), repMonth.getMonth() - 1, 1); render(el); };
-  const nextBtn = el.querySelector('#repNext');
-  const canNext = repMonth.getFullYear() < thisMonth.getFullYear() || repMonth.getMonth() < thisMonth.getMonth();
-  nextBtn.disabled = !canNext;
-  if (nextBtn) nextBtn.onclick = () => {
-    if (!canNext) return;
-    repMonth = new Date(repMonth.getFullYear(), repMonth.getMonth() + 1, 1);
-    render(el);
-  };
-  el.querySelector('#repPdf').onclick = () => { setTimeout(() => printReport(reportData()), 60); };
-  el.querySelector('#repXls').onclick = async () => {
-    try { const r = await exportMonthReport(reportData()); toast('اتحمّل ' + r.filename, 'ok'); }
+  wireBack(el);
+  el.querySelector('#stockGo').onclick = () => { location.hash = '#/stock'; };
+  el.querySelector('#stockXls').onclick = async () => {
+    try { const r = await exportStock(); toast('اتحمّل ' + r.filename, 'ok'); }
     catch (e) { console.error(e); toast('مش قادر أصدّر الإكسيل', 'err'); }
   };
-  el.querySelector('#repWa').onclick = () => { const d = reportData(); sendWhatsApp('', reportWaText(d)); };
-  const wkOpen = el.querySelector('#wkOpen');
-  if (wkOpen) wkOpen.onclick = () => showWeekly(wk);
-  el.querySelectorAll('[data-wk]').forEach((row) => {
-    row.onclick = () => {
-      const rep = (S.weeklyReports || []).find((r) => r.id === row.dataset.wk);
-      if (rep) showWeekly(rep);
+}
+
+function renderExcel(el, head) {
+  const btn = (id, t, s, ic) => `
+    <button class="list-row" id="${id}" style="width:100%;text-align:right;cursor:pointer">
+      <span class="ico-box">${icon(ic)}</span>
+      <span class="grow"><span class="t">${t}</span><span class="s">${s}</span></span>
+      <span class="end">${icon('download', 'ic-sm')}</span>
+    </button>`;
+  el.innerHTML = `
+    ${head}
+    <div class="card" style="padding:10px">
+      <div class="list">
+        ${btn('exMonth', 'التقرير الشهري', 'مبيعات ومصاريف وأرباح الشهر الحالي', 'chart')}
+        ${btn('exInvoices', 'الفواتير', 'كل الفواتير بالتفاصيل', 'sell')}
+        ${btn('exStock', 'المخزون', 'الكميات والأسعار والتكلفة', 'box')}
+        ${btn('exOrders', 'الطلبيات', 'الطلبيات وحالتها', 'transfer')}
+      </div>
+      <div class="s" style="font-size:12px;color:var(--muted);padding:8px 6px 2px">تصدير المواسم موجود جوه «تقرير المواسم».</div>
+    </div>
+    <div style="height:20px"></div>
+  `;
+  wireBack(el);
+  const run = (id, fn, label) => {
+    const b = el.querySelector('#' + id);
+    if (b) b.onclick = async () => {
+      try { const r = await fn(); toast('اتحمّل ' + (r && r.filename ? r.filename : label), 'ok'); }
+      catch (e) { console.error(e); toast('مش قادر أصدّر الإكسيل', 'err'); }
     };
-  });
+  };
+  run('exMonth', () => exportMonthReport(reportData()), 'التقرير الشهري');
+  run('exInvoices', () => exportInvoices(), 'الفواتير');
+  run('exStock', () => exportStock(), 'المخزون');
+  run('exOrders', () => exportOrders(), 'الطلبيات');
 }

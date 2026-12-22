@@ -1,8 +1,8 @@
 // الرئيسية
-import { S, salesTotal, totalDebt, stockOf, activeItems, recurringDue, lowStockItems, debtorsList, paymentsIn, paymentsTotal, hiveDue, openOrders } from '../state.js?v=1797960722';
-import { esc, EGP, num, todayKey, monthStart, dayKey } from '../util.js?v=1797960722';
-import { showInvoice } from '../ui.js?v=1797960722';
-import { icon } from '../icons.js?v=1797960722';
+import { S, salesTotal, totalDebt, stockOf, activeItems, recurringDue, lowStockItems, debtorsList, paymentsIn, paymentsTotal, hiveDue, openOrders } from '../state.js?v=1797963945';
+import { esc, EGP, num, todayKey, monthStart, dayKey } from '../util.js?v=1797963945';
+import { showInvoice } from '../ui.js?v=1797963945';
+import { icon } from '../icons.js?v=1797963945';
 
 export function render(el) {
   const today = new Date();
@@ -52,11 +52,16 @@ export function render(el) {
         <span class="badge amber">طلبيات</span>
       </button>` : ''}
 
-    <div class="quick-row">
+    <div class="quick-row two">
       <button class="quick" data-go="#/orders">${icon('sell', 'ic-sm')}<span>طلبيات</span>${oOpen.length ? `<i class="qdot">${oOpen.length}</i>` : ''}</button>
       <button class="quick" data-go="#/hives">${icon('box', 'ic-sm')}<span>خلايا</span>${hDue.length ? '<i class="qdot">!</i>' : ''}</button>
-      <button class="quick" data-go="#/reports">${icon('chart', 'ic-sm')}<span>تقرير</span></button>
     </div>
+
+    <button class="more-card" id="moreCard">
+      <span class="ico-box">${icon('menu')}</span>
+      <span class="grow"><span class="t">المزيد</span><span class="s">الفواتير، الحركات، المصاريف، المواسم، الإعدادات…</span></span>
+      <span class="chev">‹</span>
+    </button>
 
     ${debt > 0 ? `
       <button class="list-row" id="debtLine" style="width:100%;text-align:right;cursor:pointer;margin-top:8px">
@@ -84,6 +89,8 @@ export function render(el) {
   el.querySelectorAll('[data-go]').forEach((b) => {
     b.onclick = () => { location.hash = b.dataset.go; };
   });
+  const moreCard = el.querySelector('#moreCard');
+  if (moreCard) moreCard.onclick = () => { import('../ui.js').then(({ showMoreMenu }) => showMoreMenu()); };
   const ordStrip = el.querySelector('#ordersStrip');
   if (ordStrip) ordStrip.onclick = () => { location.hash = '#/orders'; };
   const debtLine = el.querySelector('#debtLine');

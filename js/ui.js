@@ -1,9 +1,9 @@
 // عناصر مشتركة: القائمة، الفاتورة، الطباعة، واتساب
-import { S, itemById, customerById, stockOf, invoicePaid, invoiceRemaining, allocationsOf, allocatedTo } from './state.js?v=1797960722';
-import { esc, EGP, fmtDate, fmtTime, num, qtyTxt, modal, toast, confirmBox, vibrate, seasonLabel } from './util.js?v=1797960722';
-import { remove, update, add } from './db.js?v=1797960722';
-import { icon } from './icons.js?v=1797960722';
-import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1797960722';
+import { S, itemById, customerById, stockOf, invoicePaid, invoiceRemaining, allocationsOf, allocatedTo } from './state.js?v=1797963945';
+import { esc, EGP, fmtDate, fmtTime, num, qtyTxt, modal, toast, confirmBox, vibrate, seasonLabel } from './util.js?v=1797963945';
+import { remove, update, add } from './db.js?v=1797963945';
+import { icon } from './icons.js?v=1797963945';
+import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1797963945';
 
 export function showMoreMenu() {
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -20,7 +20,7 @@ export function showMoreMenu() {
         ${item('movements', 'transfer', 'آخر الحركات', 'كل دخول وخروج بضاعة بالتاريخ')}
         ${item('profits', 'chart', 'الأرباح', 'كسبت كام بعد التكلفة والمصاريف')}
         ${item('expenses', 'wallet', 'المصاريف', 'مصاريف عادية ودورية')}
-        ${item('reports', 'chart', 'التقارير', 'مبيعات، ربح، ديون، مخزون')}
+        ${item('reports', 'chart', 'التقارير', 'التقرير الشهري، المواسم، الديون، المخزون، إكسل')}
         ${item('seasons', 'calendar', 'المواسم', 'إنتاج وإيراد ومصروف كل موسم ومقارنتها')}
         ${item('prices', 'money', 'قايمة الأسعار', 'أسعار قطاعي وجملة جاهزة للإرسال')}
         ${item('priceadjust', 'money', 'تعديل الأسعار', 'زوّد كل الأسعار بنسبة واحدة')}

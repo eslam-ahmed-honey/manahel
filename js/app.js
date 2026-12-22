@@ -1,30 +1,31 @@
 // نقطة البداية
-import { firebaseConfig } from './firebase-config.js?v=1797960722';
-import { initDb, onAuth, signIn, signOutNow, dbState, isCloud } from './db.js?v=1797960722';
-import { S, startState } from './state.js?v=1797960722';
-import { esc, toast } from './util.js?v=1797960722';
-import * as home from './screens/home.js?v=1797960722';
-import * as sell from './screens/sell.js?v=1797960722';
-import * as stock from './screens/stock.js?v=1797960722';
-import * as customers from './screens/customers.js?v=1797960722';
-import * as expenses from './screens/expenses.js?v=1797960722';
-import * as reports from './screens/reports.js?v=1797960722';
-import * as settings from './screens/settings.js?v=1797960722';
-import * as movements from './screens/movements.js?v=1797960722';
-import * as invoices from './screens/invoices.js?v=1797960722';
-import * as backup from './screens/backup.js?v=1797960722';
-import * as prices from './screens/prices.js?v=1797960722';
-import * as count from './screens/count.js?v=1797960722';
-import * as profits from './screens/profits.js?v=1797960722';
-import * as priceadjust from './screens/priceadjust.js?v=1797960722';
-import * as hives from './screens/hives.js?v=1797960722';
-import * as orders from './screens/orders.js?v=1797960722';
-import * as qrcards from './screens/qrcards.js?v=1797960722';
-import * as seasons from './screens/seasons.js?v=1797960722';
-import { ensureWeeklyReport } from './weekly.js?v=1797960722';
+import { firebaseConfig } from './firebase-config.js?v=1797963945';
+import { initDb, onAuth, signIn, signOutNow, dbState, isCloud } from './db.js?v=1797963945';
+import { S, startState } from './state.js?v=1797963945';
+import { esc, toast } from './util.js?v=1797963945';
+import * as home from './screens/home.js?v=1797963945';
+import * as sell from './screens/sell.js?v=1797963945';
+import * as stock from './screens/stock.js?v=1797963945';
+import * as customers from './screens/customers.js?v=1797963945';
+import * as expenses from './screens/expenses.js?v=1797963945';
+import * as reports from './screens/reports.js?v=1797963945';
+import * as reportsHub from './screens/reportsHub.js?v=1797963945';
+import * as settings from './screens/settings.js?v=1797963945';
+import * as movements from './screens/movements.js?v=1797963945';
+import * as invoices from './screens/invoices.js?v=1797963945';
+import * as backup from './screens/backup.js?v=1797963945';
+import * as prices from './screens/prices.js?v=1797963945';
+import * as count from './screens/count.js?v=1797963945';
+import * as profits from './screens/profits.js?v=1797963945';
+import * as priceadjust from './screens/priceadjust.js?v=1797963945';
+import * as hives from './screens/hives.js?v=1797963945';
+import * as orders from './screens/orders.js?v=1797963945';
+import * as qrcards from './screens/qrcards.js?v=1797963945';
+import * as seasons from './screens/seasons.js?v=1797963945';
+import { ensureWeeklyReport } from './weekly.js?v=1797963945';
 
-const SCREENS = { home, sell, stock, customers, expenses, reports, settings, movements, invoices, backup, prices, count, profits, priceadjust, hives, orders, qrcards, seasons };
-const NAV_MAP = { home: 'home', sell: 'sell', stock: 'stock', customers: 'customers', expenses: 'more', reports: 'more', settings: 'more', movements: 'more', invoices: 'more', backup: 'more', prices: 'more', count: 'more', profits: 'more', priceadjust: 'more', hives: 'more', orders: 'more', qrcards: 'more', seasons: 'more' };
+const SCREENS = { home, sell, stock, customers, expenses, reports: reportsHub, report: reports, settings, movements, invoices, backup, prices, count, profits, priceadjust, hives, orders, qrcards, seasons };
+const NAV_MAP = { home: 'home', sell: 'sell', stock: 'stock', customers: 'customers', reports: 'reports', report: 'reports', seasons: 'reports', profits: 'reports', expenses: 'reports', settings: '', movements: '', invoices: '', backup: '', prices: '', count: '', priceadjust: '', hives: '', orders: '', qrcards: '' };
 let currentRoute = 'home';
 
 const $ = (id) => document.getElementById(id);
@@ -97,9 +98,9 @@ function renderRoute() {
   const el = $('screen');
   if (!el) return;
   el.innerHTML = '';
-  const navKey = NAV_MAP[key] || 'home';
+  const navKey = NAV_MAP[key] ?? 'home';
   document.querySelectorAll('.nav-item').forEach((a) => {
-    a.classList.toggle('on', a.dataset.route === navKey);
+    a.classList.toggle('on', !!navKey && a.dataset.route === navKey);
   });
   try {
     SCREENS[key].render(el, param);

@@ -1,48 +1,49 @@
 // Service worker — تخزين مؤقت للبرنامج نفسه (يشتغل بدون نت) + إشعارات الموبايل
-const CACHE = 'manahel-v8';
+const CACHE = 'manahel-v9';
 const SHELL = [
-  './?v=1797960722',
-  './index.html?v=1797960722',
-  './css/fonts.css?v=1797960722',
-  './css/styles.css?v=1797960722',
-  './fonts/cairo-arabic.woff2?v=1797960722',
-  './fonts/cairo-latin.woff2?v=1797960722',
-  './fonts/cairo-latin-ext.woff2?v=1797960722',
-  './js/app.js?v=1797960722',
-  './js/util.js?v=1797960722',
-  './js/db.js?v=1797960722',
-  './js/state.js?v=1797960722',
-  './js/ui.js?v=1797960722',
-  './js/icons.js?v=1797960722',
-  './js/barcode.js?v=1797960722',
-  './js/scanner.js?v=1797960722',
-  './js/weekly.js?v=1797960722',
-  './js/messages.js?v=1797960722',
-  './js/excel.js?v=1797960722',
-  './js/push.js?v=1797960722',
-  './js/jsbarcode.min.js?v=1797960722',
-  './js/firebase-config.js?v=1797960722',
-  './js/screens/home.js?v=1797960722',
-  './js/screens/sell.js?v=1797960722',
-  './js/screens/stock.js?v=1797960722',
-  './js/screens/customers.js?v=1797960722',
-  './js/screens/expenses.js?v=1797960722',
-  './js/screens/reports.js?v=1797960722',
-  './js/screens/settings.js?v=1797960722',
-  './js/screens/movements.js?v=1797960722',
-  './js/screens/invoices.js?v=1797960722',
-  './js/screens/backup.js?v=1797960722',
-  './js/screens/prices.js?v=1797960722',
-  './js/screens/count.js?v=1797960722',
-  './js/screens/profits.js?v=1797960722',
-  './js/screens/priceadjust.js?v=1797960722',
-  './js/screens/hives.js?v=1797960722',
-  './js/screens/orders.js?v=1797960722',
-  './js/screens/qrcards.js?v=1797960722',
-  './js/screens/seasons.js?v=1797960722',
-  './manifest.webmanifest?v=1797960722',
-  './icons/icon-192.png?v=1797960722',
-  './icons/icon-512.png?v=1797960722',
+  './?v=1797963945',
+  './index.html?v=1797963945',
+  './css/fonts.css?v=1797963945',
+  './css/styles.css?v=1797963945',
+  './fonts/cairo-arabic.woff2?v=1797963945',
+  './fonts/cairo-latin.woff2?v=1797963945',
+  './fonts/cairo-latin-ext.woff2?v=1797963945',
+  './js/app.js?v=1797963945',
+  './js/util.js?v=1797963945',
+  './js/db.js?v=1797963945',
+  './js/state.js?v=1797963945',
+  './js/ui.js?v=1797963945',
+  './js/icons.js?v=1797963945',
+  './js/barcode.js?v=1797963945',
+  './js/scanner.js?v=1797963945',
+  './js/weekly.js?v=1797963945',
+  './js/messages.js?v=1797963945',
+  './js/excel.js?v=1797963945',
+  './js/push.js?v=1797963945',
+  './js/jsbarcode.min.js?v=1797963945',
+  './js/firebase-config.js?v=1797963945',
+  './js/screens/home.js?v=1797963945',
+  './js/screens/sell.js?v=1797963945',
+  './js/screens/stock.js?v=1797963945',
+  './js/screens/customers.js?v=1797963945',
+  './js/screens/expenses.js?v=1797963945',
+  './js/screens/reports.js?v=1797963945',
+  './js/screens/reportsHub.js?v=1797963945',
+  './js/screens/settings.js?v=1797963945',
+  './js/screens/movements.js?v=1797963945',
+  './js/screens/invoices.js?v=1797963945',
+  './js/screens/backup.js?v=1797963945',
+  './js/screens/prices.js?v=1797963945',
+  './js/screens/count.js?v=1797963945',
+  './js/screens/profits.js?v=1797963945',
+  './js/screens/priceadjust.js?v=1797963945',
+  './js/screens/hives.js?v=1797963945',
+  './js/screens/orders.js?v=1797963945',
+  './js/screens/qrcards.js?v=1797963945',
+  './js/screens/seasons.js?v=1797963945',
+  './manifest.webmanifest?v=1797963945',
+  './icons/icon-192.png?v=1797963945',
+  './icons/icon-512.png?v=1797963945',
 ];
 
 self.addEventListener('install', (e) => {
@@ -93,13 +94,13 @@ self.addEventListener('push', (e) => {
     try {
       await self.registration.showNotification(title, {
         body,
-        icon: './icons/icon-192.png?v=1797960722',
-        badge: './icons/icon-192.png?v=1797960722',
+        icon: './icons/icon-192.png?v=1797963945',
+        badge: './icons/icon-192.png?v=1797963945',
         dir: 'rtl',
         lang: 'ar',
         tag: d.tag || 'manahel',
         renotify: true,
-        data: { url: d.url || './index.html?v=1797960722', at: Date.now() },
+        data: { url: d.url || './index.html?v=1797963945', at: Date.now() },
       });
     } catch (err) { /* بعض المتصفحات بترفض الشكل ده — بنكمل عادي */ }
     try {
@@ -111,7 +112,7 @@ self.addEventListener('push', (e) => {
 
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  const target = (e.notification.data && e.notification.data.url) || './index.html?v=1797960722';
+  const target = (e.notification.data && e.notification.data.url) || './index.html?v=1797963945';
   e.waitUntil((async () => {
     const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const c of all) {
