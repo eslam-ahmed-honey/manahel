@@ -1,9 +1,9 @@
 // الطلبيات: طلبية مفتوحة لحد التسليم، وبضغطة واحدة تتحول فاتورة
-import { S, activeItems, stockOf, mainWarehouse, nextInvoiceNumber, costPerUnitOf, openOrders } from '../state.js?v=1797948674';
-import { add, update } from '../db.js?v=1797948674';
-import { esc, EGP, num, qtyTxt, toast, modal, vibrate, uid, dayKey, todayKey, fmtDate, fmtDateShort } from '../util.js?v=1797948674';
-import { showInvoice } from '../ui.js?v=1797948674';
-import { icon } from '../icons.js?v=1797948674';
+import { S, activeItems, stockOf, mainWarehouse, nextInvoiceNumber, costPerUnitOf, openOrders } from '../state.js?v=1797948810';
+import { add, update } from '../db.js?v=1797948810';
+import { esc, EGP, num, qtyTxt, toast, modal, vibrate, uid, dayKey, todayKey, fmtDate, fmtDateShort } from '../util.js?v=1797948810';
+import { showInvoice } from '../ui.js?v=1797948810';
+import { icon } from '../icons.js?v=1797948810';
 
 let filter = 'open'; // open | done | all
 
@@ -37,18 +37,21 @@ export function render(el) {
 
     ${shown.length ? `<div class="list">
       ${shown.map((o) => `
-        <div class="list-row ord-row" data-o="${esc(o.id)}" style="align-items:flex-start">
-          <span class="grow" style="min-width:0">
-            <span class="t">${esc(o.customerName || 'عميل')} ${statusBadge(o)}</span>
-            <span class="s" style="display:block;margin-top:4px;white-space:normal">${esc(linesSummary(o))}</span>
-            <span class="s" style="display:block;margin-top:2px">${esc(fmtDateShort(o.date))}${o.note ? ' • ' + esc(o.note) : ''}${o.invoiceNumber ? ' • فاتورة ' + esc(o.invoiceNumber) : ''}</span>
-          </span>
-          <span class="mv-nums" style="flex:0 0 auto">
-            <span class="q" style="color:var(--honey);font-weight:900">${EGP(o.total)}</span>
+        <div class="card ord-row" data-o="${esc(o.id)}" style="padding:12px;cursor:pointer">
+          <div class="row" style="align-items:center;gap:8px">
+            <span class="grow" style="min-width:0;display:flex;align-items:center;gap:6px">
+              <b style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(o.customerName || 'عميل')}</b>
+              ${statusBadge(o)}
+            </span>
+            <b style="color:var(--honey);font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap">${EGP(o.total)}</b>
+          </div>
+          <div style="font-size:12.5px;color:#5A4A33;margin-top:6px;line-height:1.6">${esc(linesSummary(o))}</div>
+          <div class="row" style="align-items:center;gap:8px;margin-top:8px">
+            <span class="s" style="flex:1;min-width:0;font-size:12px">${esc(fmtDateShort(o.date))}${o.note ? ' • ' + esc(o.note) : ''}${o.invoiceNumber ? ' • فاتورة ' + esc(o.invoiceNumber) : ''}</span>
             ${o.status !== 'done'
-              ? `<button class="btn btn-ok btn-sm" data-deliver="${esc(o.id)}" style="margin-top:6px">تم التسليم</button>`
-              : `<button class="btn btn-ghost btn-sm" data-open-inv="${esc(o.id)}" style="margin-top:6px">الفاتورة</button>`}
-          </span>
+              ? `<button class="btn btn-ok btn-sm" data-deliver="${esc(o.id)}" style="flex:0 0 auto">${icon('check', 'ic-sm')} تم التسليم</button>`
+              : `<button class="btn btn-ghost btn-sm" data-open-inv="${esc(o.id)}" style="flex:0 0 auto">الفاتورة</button>`}
+          </div>
         </div>`).join('')}
     </div>` : `<div class="empty">${filter === 'open' ? 'مفيش طلبيات مفتوحة' : 'مفيش طلبيات هنا'}</div>`}
     <div style="height:20px"></div>

@@ -1,8 +1,8 @@
 // تعديل الأسعار: زيادة كل الأسعار بنسبة واحدة مرة واحدة
-import { S, activeItems } from '../state.js?v=1797948674';
-import { add, update } from '../db.js?v=1797948674';
-import { esc, EGP, num, toast, vibrate, fmtDate, fmtTime } from '../util.js?v=1797948674';
-import { icon } from '../icons.js?v=1797948674';
+import { S, activeItems } from '../state.js?v=1797948810';
+import { add, update } from '../db.js?v=1797948810';
+import { esc, EGP, num, toast, vibrate, fmtDate, fmtTime } from '../util.js?v=1797948810';
+import { icon } from '../icons.js?v=1797948810';
 
 const KEY = 'priceUndo.v1';
 let pct = 10;
