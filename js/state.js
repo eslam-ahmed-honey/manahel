@@ -1,6 +1,6 @@
 // حالة التطبيق والحسابات المشتقة
-import { watch, add, update, isCloud, dbState } from './db.js?v=1797957834';
-import { num, dayKey, toDate, todayKey, uid } from './util.js?v=1797957834';
+import { watch, add, update, isCloud, dbState } from './db.js?v=1797958253';
+import { num, dayKey, toDate, todayKey, uid } from './util.js?v=1797958253';
 
 export const S = {
   items: [], warehouses: [], movements: [], invoices: [], customers: [],
@@ -354,6 +354,26 @@ export function oldestUnpaidDays(customerId) {
 }
 
 export const cycleLabel = (c) => (c === 'weekly' ? 'كل أسبوع' : c === 'yearly' ? 'كل سنة' : 'كل شهر');
+
+/* ---------- مصاريف الخلايا (مرتبطة بسجل الخلايا) ---------- */
+export const warehouseById = (id) => (S.warehouses || []).find((w) => w.id === id) || null;
+export const warehouseName = (id) => { const w = warehouseById(id); return w ? w.name : ''; };
+/* مصروف جاي من سجل خلايا (مش مصروف مكتوب لوحده) */
+export const isHiveExpense = (e) => !!(e && (e.source === 'hive' || e.hiveLogId));
+export const hiveCostOf = (log) => Math.max(0, Math.round(num(log && log.cost) * 100) / 100);
+export const hiveExpenseId = (logId) => 'hive-' + logId;
+export const hiveExpenses = (rows) => (rows || S.expenses || []).filter(isHiveExpense);
+export const hiveExpensesIn = (from, to) => hiveExpenses(expensesIn(from, to));
+export const hiveExpensesTotal = (rows) => Math.round(expensesTotal(hiveExpenses(rows)) * 100) / 100;
+/* متوسط تكلفة الخلية: على عدد الخلايا اللي في الإعدادات، وإلا متوسط العملية الواحدة */
+export function hiveAvgCost() {
+  const total = hiveExpensesTotal();
+  const hives = num(S.settings && S.settings.hiveCount);
+  const ops = (S.hiveLogs || []).filter((l) => hiveCostOf(l) > 0).length;
+  if (hives > 0) return { value: Math.round((total / hives) * 100) / 100, basis: 'hives', hives, ops, total };
+  if (ops > 0) return { value: Math.round((total / ops) * 100) / 100, basis: 'ops', hives: 0, ops, total };
+  return { value: 0, basis: 'none', hives: 0, ops, total };
+}
 
 /* ---------- الخلايا ---------- */
 export const hiveDue = () => {

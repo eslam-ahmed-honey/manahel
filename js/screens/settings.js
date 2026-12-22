@@ -1,9 +1,9 @@
 // الإعدادات
-import { S, stockOf, costPerUnitOf } from '../state.js?v=1797957834';
-import { add, update, remove, isCloud, signOutNow } from '../db.js?v=1797957834';
-import { esc, EGP, num, qtyTxt, toast, modal, confirmBox, downloadJson, dayKey, UNIT_OPTIONS, unitOptionsHtml, resolveUnit } from '../util.js?v=1797957834';
-import { icon } from '../icons.js?v=1797957834';
-import { makeInternalBarcode, showBarcode } from '../barcode.js?v=1797957834';
+import { S, stockOf, costPerUnitOf } from '../state.js?v=1797958253';
+import { add, update, remove, isCloud, signOutNow } from '../db.js?v=1797958253';
+import { esc, EGP, num, qtyTxt, toast, modal, confirmBox, downloadJson, dayKey, UNIT_OPTIONS, unitOptionsHtml, resolveUnit } from '../util.js?v=1797958253';
+import { icon } from '../icons.js?v=1797958253';
+import { makeInternalBarcode, showBarcode } from '../barcode.js?v=1797958253';
 
 export function render(el) {
   const st = S.settings || {};
@@ -14,6 +14,8 @@ export function render(el) {
       <label class="field"><span>التليفون</span><input class="input" id="sPhone" value="${esc(st.phone || '')}" inputmode="tel" /></label>
       <label class="field"><span>العنوان (يظهر في الفاتورة)</span><input class="input" id="sAddr" value="${esc(st.address || '')}" /></label>
       <label class="field"><span>بداية الموسم</span><input class="input" id="sSeason" type="date" value="${esc(dayKey(st.seasonStart || '2026-11-01'))}" /></label>
+      <label class="field"><span>عدد الخلايا (لحساب متوسط التكلفة)</span><input class="input" id="sHives" type="number" inputmode="numeric" min="0" step="1" value="${st.hiveCount != null ? st.hiveCount : ''}" placeholder="مثلاً 40" /></label>
+      <div class="s" style="font-size:12.5px;color:var(--muted);margin:-4px 0 10px">بيستخدم في شاشة الخلايا: متوسط تكلفة الخلية = إجمالي تكاليف الخلايا ÷ العدد ده. لو سِبته فاضي، المتوسط يبقى على العملية الواحدة.</div>
       <button class="btn btn-primary btn-block" id="saveBiz">حفظ البيانات</button>
     </div>
 
@@ -54,6 +56,7 @@ export function render(el) {
       phone: el.querySelector('#sPhone').value.trim(),
       address: el.querySelector('#sAddr').value.trim(),
       seasonStart: el.querySelector('#sSeason').value || '2026-11-01',
+      hiveCount: el.querySelector('#sHives').value.trim() === '' ? null : num(el.querySelector('#sHives').value),
     });
     const bn = document.getElementById('brandName');
     if (bn) bn.textContent = el.querySelector('#sName').value.trim() || 'مناحل عزة الاسلام';

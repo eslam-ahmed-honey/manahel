@@ -1,6 +1,6 @@
 // تصدير إكسيل (.xlsx) — ملفات حقيقية، عربي RTL، أرقام كأرقام
-import { S, stockOf, activeItems, costPerUnitOf, mainWarehouse } from './state.js?v=1797957834';
-import { num } from './util.js?v=1797957834';
+import { S, stockOf, activeItems, costPerUnitOf, mainWarehouse } from './state.js?v=1797958253';
+import { num } from './util.js?v=1797958253';
 
 let loading = null;
 
@@ -75,6 +75,7 @@ export function exportMonthReport(d) {
     ['المبيعات', money(d.sales)],
     ['تكلفة البضاعة', money(d.cogs)],
     ['المصاريف', money(d.exp)],
+    ['منها مصاريف خلايا', money(d.hiveExp || 0)],
     ['صافي الربح', money(d.net)],
     ['هامش الربح %', d.margin === null ? '' : d.margin],
     ['عدد الفواتير', d.count],

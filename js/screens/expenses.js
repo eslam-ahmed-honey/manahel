@@ -1,15 +1,21 @@
 // المصاريف (عادية + دورية)
-import { S, expensesTotal, cycleLabel, recurringDue, advanceDue, postDueRecurring } from '../state.js?v=1797957834';
-import { add, update, remove } from '../db.js?v=1797957834';
-import { esc, EGP, num, toast, modal, fmtDate, dayKey, confirmBox } from '../util.js?v=1797957834';
-import { icon } from '../icons.js?v=1797957834';
+import { S, expensesTotal, cycleLabel, recurringDue, advanceDue, postDueRecurring, activeWarehouses, isHiveExpense, warehouseName } from '../state.js?v=1797958253';
+import { add, update, remove } from '../db.js?v=1797958253';
+import { esc, EGP, num, toast, modal, fmtDate, dayKey, confirmBox } from '../util.js?v=1797958253';
+import { icon } from '../icons.js?v=1797958253';
 
 let tab = 'normal';
+let whFilter = 'all';
 const CATS = ['إيجار', 'كهربا', 'عمالة', 'نقل ومواصلات', 'علف وتغذية', 'علاج وخلايا', 'اشتراكات', 'صيانة', 'أخرى'];
 
 export function render(el) {
-  const rows = S.expenses.slice().sort((a, b) => new Date(b.date) - new Date(a.date));
+  const all = S.expenses.slice().sort((a, b) => new Date(b.date) - new Date(a.date));
+  const whs = activeWarehouses();
+  const rows = whFilter === 'all' ? all
+    : whFilter === '__none' ? all.filter((e) => !e.warehouseId)
+      : all.filter((e) => (e.warehouseId || '') === whFilter);
   const month = rows.filter((e) => dayKey(e.date).slice(0, 7) === dayKey(new Date()).slice(0, 7));
+  const hivePart = rows.filter(isHiveExpense);
   const due = S.recurring.filter((r) => recurringDue(r));
 
   el.innerHTML = `
@@ -22,12 +28,18 @@ export function render(el) {
       <div class="stats" style="margin-bottom:12px">
         <div class="stat amber"><div class="k">مصاريف الشهر</div><div class="v">${EGP(expensesTotal(month))}</div></div>
         <div class="stat"><div class="k">إجمالي المسجل</div><div class="v">${EGP(expensesTotal(rows))}</div></div>
+        <div class="stat blue"><div class="k">منها خلايا</div><div class="v">${EGP(expensesTotal(hivePart))}</div></div>
       </div>
+      ${whs.length ? `<div class="chips" id="whChips">
+        <button type="button" class="chip ${whFilter === 'all' ? 'on' : ''}" data-wh="all">كل المناحل</button>
+        ${whs.map((w) => `<button type="button" class="chip ${whFilter === w.id ? 'on' : ''}" data-wh="${esc(w.id)}">${esc(w.name)}</button>`).join('')}
+        <button type="button" class="chip ${whFilter === '__none' ? 'on' : ''}" data-wh="__none">بدون منحل</button>
+      </div>` : ''}
       <button class="btn btn-primary btn-block" id="addExp" style="margin-bottom:12px">+ مصروف جديد</button>
       <div class="list">
-        ${rows.map((e) => `<div class="list-row" data-eid="${e.id}" style="cursor:pointer">
-          <span class="ico-box">${icon('wallet')}</span>
-          <span class="grow"><span class="t">${esc(e.category || 'مصروف')}</span><span class="s">${fmtDate(e.date)}${e.note ? ' • ' + esc(e.note) : ''}${e.auto ? ' • تلقائي' : ''}</span></span>
+        ${rows.map((e) => `<div class="list-row" data-eid="${esc(e.id)}" style="cursor:pointer">
+          <span class="ico-box">${icon(isHiveExpense(e) ? 'box' : 'wallet')}</span>
+          <span class="grow"><span class="t">${esc(e.category || 'مصروف')}${isHiveExpense(e) ? ' <span class="badge" style="font-size:10px">من سجل الخلايا</span>' : ''}</span><span class="s">${fmtDate(e.date)}${e.note ? ' • ' + esc(e.note) : ''}${e.warehouseId ? ' • ' + esc(warehouseName(e.warehouseId)) : ''}${e.auto && !isHiveExpense(e) ? ' • تلقائي' : ''}</span></span>
           <span class="end">${EGP(e.amount)}</span>
         </div>`).join('')}
       </div>
@@ -64,8 +76,14 @@ export function render(el) {
   el.querySelectorAll('[data-eid]').forEach((row) => {
     row.onclick = () => {
       const e = S.expenses.find((x) => x.id === row.dataset.eid);
-      if (e) expenseModal(() => render(el), e);
+      if (!e) return;
+      if (isHiveExpense(e)) { hiveExpenseInfo(e); return; }
+      expenseModal(() => render(el), e);
     };
+  });
+  const chips = el.querySelector('#whChips');
+  if (chips) chips.querySelectorAll('.chip').forEach((b) => {
+    b.onclick = () => { whFilter = b.dataset.wh; render(el); };
   });
   el.querySelectorAll('[data-rid]').forEach((row) => {
     row.onclick = () => {
@@ -73,6 +91,20 @@ export function render(el) {
       if (r) recurringModal(r, () => render(el));
     };
   });
+}
+
+/* مصروف جاي من سجل خلايا: التعديل والمسح من شاشة الخلايا عشان ما يحصلش تكرار */
+function hiveExpenseInfo(e) {
+  const m = modal({
+    title: 'مصروف خلايا',
+    body: `<p style="margin:0 0 8px;color:#5A4A33;font-size:15px">المصروف ده اتسجل لوحده من سجل الخلايا${e.note ? ' (' + esc(e.note) + ')' : ''} بمبلغ ${EGP(e.amount)}.</p>
+      <p style="margin:0;color:#7A6E5F;font-size:13px">عشان يفضل مربوط بالسجل ومفيش صفوف مكررة، تعدّله أو تمسحه من شاشة الخلايا نفسها.</p>`,
+    actions: [
+      { label: 'إغلاق', cls: 'btn-ghost' },
+      { label: 'افتح الخلايا', cls: 'btn-primary', onClick: () => { m.close(); location.hash = '#/hives'; } },
+    ],
+  });
+  return m;
 }
 
 function expenseModal(after, existing) {
@@ -89,6 +121,11 @@ function expenseModal(after, existing) {
         <label class="field"><span>التاريخ</span><input class="input" id="eDate" type="date" value="${e.date ? dayKey(e.date) : dayKey(new Date())}" /></label>
       </div>
       <label class="field"><span>ملاحظة</span><input class="input" id="eNote" value="${esc(e.note || '')}" placeholder="اختياري" /></label>
+      ${activeWarehouses().length ? `<label class="field"><span>المنحل / المخزن (اختياري)</span>
+        <select class="input" id="eWh">
+          <option value="" ${!e.warehouseId ? 'selected' : ''}>بدون</option>
+          ${activeWarehouses().map((w) => `<option value="${esc(w.id)}" ${w.id === e.warehouseId ? 'selected' : ''}>${esc(w.name)}</option>`).join('')}
+        </select></label>` : ''}
       ${existing ? '<button class="btn btn-danger btn-block" id="delExp">حذف المصروف</button>' : ''}`,
     actions: [
       { label: 'إلغاء', cls: 'btn-ghost' },
@@ -97,10 +134,12 @@ function expenseModal(after, existing) {
           const amount = num(m.el.querySelector('#eAmt').value);
           const category = m.el.querySelector('#eCat').value.trim();
           if (amount <= 0) { toast('اكتب مبلغ', 'err'); return false; }
+          const whSel = m.el.querySelector('#eWh');
           const data = {
             category: category || 'مصروف', amount,
             date: (m.el.querySelector('#eDate').value || dayKey(new Date())) + 'T12:00:00',
             note: m.el.querySelector('#eNote').value.trim(),
+            warehouseId: whSel ? whSel.value : '',
           };
           if (existing) await update('expenses', existing.id, data);
           else await add('expenses', data);

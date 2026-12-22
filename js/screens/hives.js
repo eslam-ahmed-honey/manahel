@@ -1,8 +1,8 @@
-// الخلايا: تغذية وعلاج وضم وفحص وملكات — وتسجيل سريع وتذكير بالمعاد
-import { S, hiveDue, lastHiveOf } from '../state.js?v=1797957834';
-import { add, update } from '../db.js?v=1797957834';
-import { esc, num, toast, vibrate, dayKey, todayKey, toDate } from '../util.js?v=1797957834';
-import { icon } from '../icons.js?v=1797957834';
+// الخلايا: تغذية وعلاج وضم وفحص وملكات — وتسجيل سريع وتذكير بالمعاد وتكلفة مربوطة بالمصاريف
+import { S, hiveDue, lastHiveOf, activeWarehouses, mainWarehouse, hiveCostOf, hiveExpenseId, hiveExpensesTotal, hiveExpensesIn, hiveAvgCost, warehouseName, isHiveExpense } from '../state.js?v=1797958253';
+import { add, update, remove } from '../db.js?v=1797958253';
+import { esc, EGP, num, toast, vibrate, dayKey, todayKey, toDate, monthStart, modal, confirmBox, uid } from '../util.js?v=1797958253';
+import { icon } from '../icons.js?v=1797958253';
 
 const TYPES = [
   { id: 'feed', label: 'تغذية', ic: 'arrowIn', ph: 'سكر / شراب' },
@@ -17,13 +17,19 @@ let type = 'feed';
 let remindDays = 0;
 let countDraft = null;
 let noteDraft = '';
+let costDraft = '';
+let whDraft = '';
 
 /* بنحفظ اللي المستخدم كتبه قبل أي إعادة رسم (تغيير النوع أو التذكير) */
 function capture(el) {
   const c = el.querySelector('#hCount');
   const n = el.querySelector('#hNote');
+  const k = el.querySelector('#hCost');
+  const w = el.querySelector('#hWh');
   if (c) countDraft = c.value;
   if (n) noteDraft = n.value;
+  if (k) costDraft = k.value;
+  if (w) whDraft = w.value;
 }
 
 const typeOf = (id) => TYPES.find((t) => t.id === id) || TYPES[0];
@@ -31,6 +37,44 @@ const dm = (v) => {
   const d = toDate(v);
   return d ? String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') : '';
 };
+const whs = () => {
+  const list = activeWarehouses();
+  return list.length ? list : [mainWarehouse()];
+};
+/* وصف المصروف اللي بيتسجل لوحده من سجل الخلية */
+function expenseNote(log) {
+  const t = typeOf(log.type);
+  const parts = [t.label];
+  if (num(log.hives) > 0) parts.push(num(log.hives) + ' خلية');
+  const wn = warehouseName(log.warehouseId);
+  if (wn) parts.push(wn);
+  return parts.join(' • ');
+}
+
+/* المصروف بيتظبط مع سجل الخلية: يتعمل، يتعدل، أو يتشال — من غير تكرار */
+async function syncExpense(log) {
+  if (!log || !log.id) return;
+  const id = hiveExpenseId(log.id);
+  const cost = hiveCostOf(log);
+  const existing = (S.expenses || []).find((e) => e.id === id);
+  if (cost > 0) {
+    const data = {
+      id,
+      category: 'خلايا',
+      amount: cost,
+      date: (dayKey(log.date || todayKey())) + 'T12:00:00',
+      note: expenseNote(log),
+      source: 'hive',
+      hiveLogId: log.id,
+      warehouseId: log.warehouseId || '',
+      auto: true,
+    };
+    if (existing) await update('expenses', id, data);
+    else await add('expenses', data);
+  } else if (existing) {
+    await remove('expenses', id);
+  }
+}
 
 export function render(el) {
   const logs = (S.hiveLogs || []).slice().sort((a, b) => new Date(b.date || b.createdAt) - new Date(a.date || a.createdAt));
@@ -40,7 +84,27 @@ export function render(el) {
   const t = typeOf(type);
   const prevCount = (last[type] && num(last[type].hives)) || 0;
 
+  const now = new Date();
+  const seasonStart = toDate((S.settings && S.settings.seasonStart) || '2026-11-01') || monthStart(now);
+  const monthSpend = hiveExpensesTotal(hiveExpensesIn(monthStart(now), now));
+  const seasonSpend = hiveExpensesTotal(hiveExpensesIn(seasonStart, now));
+  const avg = hiveAvgCost();
+  const avgBasis = avg.basis === 'hives'
+    ? 'على ' + avg.hives + ' خلية'
+    : avg.basis === 'ops'
+      ? 'متوسط العملية (' + avg.ops + ' عملية)'
+      : 'لسه مفيش تكاليف';
+  const whList = whs();
+  const curWh = whDraft || (whList[0] && whList[0].id) || '';
+
   el.innerHTML = `
+    <div class="stats" style="margin-bottom:12px">
+      <div class="stat amber"><div class="k">صرفت الشهر ده</div><div class="v">${EGP(monthSpend)}</div></div>
+      <div class="stat"><div class="k">صرفت الموسم ده</div><div class="v">${EGP(seasonSpend)}</div></div>
+      <div class="stat blue"><div class="k">متوسط تكلفة الخلية</div><div class="v">${EGP(avg.value)}</div>
+        <div class="s" style="font-size:11px;color:var(--muted);margin-top:2px">${esc(avgBasis)}</div></div>
+    </div>
+
     ${due.length ? `
       <div class="card hive-due" style="background:#FFF4E0;border-color:#EFD6A8;padding:12px">
         ${due.map((d) => {
@@ -69,9 +133,20 @@ export function render(el) {
           <input class="input" id="hDate" type="date" value="${todayKey()}" />
         </label>
       </div>
+      <div class="row" style="gap:8px">
+        <label class="field" style="flex:1;margin:0"><span>التكلفة (اختياري)</span>
+          <input class="input" id="hCost" inputmode="decimal" value="${esc(costDraft)}" placeholder="0 ج" style="text-align:center;font-weight:800" />
+        </label>
+        <label class="field" style="flex:1;margin:0"><span>المنحل / المخزن</span>
+          <select class="input" id="hWh">
+            ${whList.map((w) => `<option value="${esc(w.id)}" ${w.id === curWh ? 'selected' : ''}>${esc(w.name)}</option>`).join('')}
+          </select>
+        </label>
+      </div>
       <label class="field"><span>ملاحظة (اختياري)</span>
         <input class="input" id="hNote" placeholder="${esc(t.ph)}" value="${esc(noteDraft)}" />
       </label>
+      <div class="s" style="font-size:12.5px;color:var(--muted);margin:-2px 0 10px">لو كتبت تكلفة، بتتسجل مصروف لوحده في شاشة المصاريف ببند «خلايا» — ولو عدّلت الرقم أو مسحت السجل، المصروف يتعدل أو يتشال معاه.</div>
       ${(type === 'treat' || type === 'feed') ? `
         <div style="font-size:13px;color:var(--muted);font-weight:700;margin:2px 0 8px">فكّرني بعد</div>
         <div class="seg" id="remSeg" style="margin-bottom:12px">
@@ -95,12 +170,14 @@ export function render(el) {
     ${logs.length ? `<div class="list">
       ${logs.slice(0, 60).map((l) => {
         const tt = typeOf(l.type);
-        return `<div class="list-row" style="cursor:default">
+        const c = hiveCostOf(l);
+        return `<div class="list-row" data-log="${esc(l.id)}" style="cursor:pointer">
           <span class="ico-box">${icon(tt.ic)}</span>
           <span class="grow">
             <span class="t">${tt.label}${l.note ? ' — ' + esc(l.note) : ''}</span>
-            <span class="s">${esc(dm(l.date))} • ${num(l.hives)} خلية${l.remindAt ? (l.remindDone ? ' • اتعمل التذكير' : ' • فكّرني ' + esc(dm(l.remindAt))) : ''}</span>
+            <span class="s">${esc(dm(l.date))} • ${num(l.hives)} خلية${l.warehouseId ? ' • ' + esc(warehouseName(l.warehouseId)) : ''}${l.remindAt ? (l.remindDone ? ' • اتعمل التذكير' : ' • فكّرني ' + esc(dm(l.remindAt))) : ''}</span>
           </span>
+          ${c > 0 ? `<span class="end">${EGP(c)}</span>` : ''}
         </div>`;
       }).join('')}
     </div>` : '<div class="empty">لسه مفيش حاجة متسجلة — سجّل أول تغذية أو علاج</div>'}
@@ -124,11 +201,21 @@ export function render(el) {
   if (cIn) cIn.oninput = () => { countDraft = cIn.value; };
   const nIn = el.querySelector('#hNote');
   if (nIn) nIn.oninput = () => { noteDraft = nIn.value; };
+  const kIn = el.querySelector('#hCost');
+  if (kIn) kIn.oninput = () => { costDraft = kIn.value; };
+  const wIn = el.querySelector('#hWh');
+  if (wIn) wIn.onchange = () => { whDraft = wIn.value; };
   el.querySelectorAll('[data-done]').forEach((b) => {
     b.onclick = async () => {
       try { await update('hiveLogs', b.dataset.done, { remindDone: true }); vibrate(10); toast('تمام', 'ok'); }
       catch (e) { console.error(e); toast('مش قادر أحدّث التذكير', 'err'); }
       render(el);
+    };
+  });
+  el.querySelectorAll('[data-log]').forEach((row) => {
+    row.onclick = () => {
+      const log = (S.hiveLogs || []).find((l) => l.id === row.dataset.log);
+      if (log) editModal(log, () => render(el));
     };
   });
   const saveBtn = el.querySelector('#saveBtn');
@@ -139,13 +226,19 @@ async function save(el) {
   const count = num(el.querySelector('#hCount').value);
   const dateKey = el.querySelector('#hDate').value || todayKey();
   const note = el.querySelector('#hNote').value.trim();
+  const cost = Math.max(0, num(el.querySelector('#hCost').value));
+  const warehouseId = el.querySelector('#hWh').value || '';
   const t = typeOf(type);
   if (!count || count <= 0) { toast('اكتب عدد الخلايا', 'err'); el.querySelector('#hCount').focus(); return; }
+  const logId = uid('hv');
   const doc = {
+    id: logId,
     type,
     hives: count,
     note,
     date: dateKey,
+    cost: cost > 0 ? Math.round(cost * 100) / 100 : null,
+    warehouseId,
     createdAt: new Date().toISOString(),
     remindAt: null,
     remindDone: false,
@@ -158,16 +251,91 @@ async function save(el) {
   saveBtnBusy(el, true);
   try {
     await add('hiveLogs', doc);
+    if (doc.cost) await syncExpense(doc);
     vibrate(14);
-    toast('اتسجل: ' + t.label + ' ' + count + ' خلية', 'ok');
+    toast('اتسجل: ' + t.label + ' ' + count + ' خلية' + (doc.cost ? ' — ومصروف ' + EGP(doc.cost) : ''), 'ok');
     remindDays = 0;
     countDraft = null;
     noteDraft = '';
+    costDraft = '';
   } catch (e) {
     console.error(e);
     toast('مش قادر أسجل', 'err');
   }
   render(el);
+}
+
+/* تعديل سجل خلية أو مسحه — والمصروف المرتبط بيتعدل أو يتشال معاه */
+function editModal(log, after) {
+  const t = typeOf(log.type);
+  const whList = whs();
+  const m = modal({
+    title: t.label + ' — ' + dm(log.date),
+    body: `
+      <div class="grid2">
+        <label class="field"><span>عدد الخلايا</span>
+          <input class="input" id="ehCount" type="number" inputmode="numeric" min="0" step="1" value="${num(log.hives)}" style="text-align:center;font-weight:800" />
+        </label>
+        <label class="field"><span>التاريخ</span>
+          <input class="input" id="ehDate" type="date" value="${dayKey(log.date || todayKey())}" />
+        </label>
+      </div>
+      <div class="grid2">
+        <label class="field"><span>التكلفة (ج)</span>
+          <input class="input" id="ehCost" inputmode="decimal" value="${log.cost != null ? log.cost : ''}" placeholder="فاضية = بدون تكلفة" style="text-align:center;font-weight:800" />
+        </label>
+        <label class="field"><span>المنحل / المخزن</span>
+          <select class="input" id="ehWh">
+            <option value="" ${!log.warehouseId ? 'selected' : ''}>بدون</option>
+            ${whList.map((w) => `<option value="${esc(w.id)}" ${w.id === log.warehouseId ? 'selected' : ''}>${esc(w.name)}</option>`).join('')}
+          </select>
+        </label>
+      </div>
+      <label class="field"><span>ملاحظة</span>
+        <input class="input" id="ehNote" value="${esc(log.note || '')}" placeholder="${esc(t.ph)}" />
+      </label>
+      <div class="s" style="font-size:12.5px;color:var(--muted)">${hiveCostOf(log) > 0 ? 'المصروف المسجل ' + EGP(hiveCostOf(log)) + ' — بيتعدل مع الرقم ده.' : 'مفيش مصروف مسجل على السجل ده.'}</div>
+      <button class="btn btn-danger btn-block" id="delHive" style="margin-top:10px">مسح السجل</button>`,
+    actions: [
+      { label: 'إلغاء', cls: 'btn-ghost' },
+      { label: 'حفظ', cls: 'btn-primary', onClick: () => { saveEdit(); return false; } },
+    ],
+  });
+  async function saveEdit() {
+    const count = num(m.el.querySelector('#ehCount').value);
+    if (count <= 0) { toast('اكتب عدد الخلايا', 'err'); m.el.querySelector('#ehCount').focus(); return; }
+    const costIn = m.el.querySelector('#ehCost').value.trim();
+    const cost = costIn === '' ? 0 : Math.max(0, num(costIn));
+    const patch = {
+      hives: count,
+      date: m.el.querySelector('#ehDate').value || todayKey(),
+      cost: cost > 0 ? Math.round(cost * 100) / 100 : null,
+      warehouseId: m.el.querySelector('#ehWh').value || '',
+      note: m.el.querySelector('#ehNote').value.trim(),
+    };
+    try {
+      await update('hiveLogs', log.id, patch);
+      await syncExpense({ ...log, ...patch });
+      toast('اتحفظ', 'ok');
+      m.close();
+      after && after();
+    } catch (e) { console.error(e); toast('مش قادر أحفظ', 'err'); }
+  }
+
+  const del = m.el.querySelector('#delHive');
+  if (del) del.onclick = async () => {
+    m.close();
+    const linked = hiveCostOf(log) > 0;
+    const ok = await confirmBox('مسح السجل', linked ? 'هيتشال معاه المصروف المرتبط (' + EGP(hiveCostOf(log)) + '). متأكد؟' : 'متأكد من مسح السجل ده؟', 'امسح', true);
+    if (!ok) return;
+    try {
+      const expId = hiveExpenseId(log.id);
+      if ((S.expenses || []).some((e) => e.id === expId)) await remove('expenses', expId);
+      await remove('hiveLogs', log.id);
+      toast('اتمسح', 'ok');
+      after && after();
+    } catch (e) { console.error(e); toast('مش قادر أمسح', 'err'); }
+  };
 }
 
 function saveBtnBusy(el, busy) {

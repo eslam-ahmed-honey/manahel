@@ -1,11 +1,11 @@
 // التقارير
-import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg } from '../state.js?v=1797957834';
-import { esc, EGP, num, qtyTxt, fmtDate, dayKey, monthStart, toDate, toast } from '../util.js?v=1797957834';
-import { icon } from '../icons.js?v=1797957834';
-import { printReport } from '../ui.js?v=1797957834';
-import { sendWhatsApp } from '../messages.js?v=1797957834';
-import { exportMonthReport } from '../excel.js?v=1797957834';
-import { showWeekly, currentWeeklyReport, buildWeeklyReport, weekKeyOf } from '../weekly.js?v=1797957834';
+import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg, hiveExpensesIn, hiveExpensesTotal } from '../state.js?v=1797958253';
+import { esc, EGP, num, qtyTxt, fmtDate, dayKey, monthStart, toDate, toast } from '../util.js?v=1797958253';
+import { icon } from '../icons.js?v=1797958253';
+import { printReport } from '../ui.js?v=1797958253';
+import { sendWhatsApp } from '../messages.js?v=1797958253';
+import { exportMonthReport } from '../excel.js?v=1797958253';
+import { showWeekly, currentWeeklyReport, buildWeeklyReport, weekKeyOf } from '../weekly.js?v=1797958253';
 
 let period = 'month';
 let repMonth = monthStart(new Date());
@@ -20,6 +20,7 @@ function reportData() {
   const costInfo = cogsFor(invs);
   const cogs = costInfo.cogs;
   const exp = expensesTotal(expensesIn(from, to));
+  const hiveExp = hiveExpensesTotal(hiveExpensesIn(from, to));
   const net = sales - cogs - exp;
   const margin = sales > 0 ? Math.round((net / sales) * 1000) / 10 : null;
   const cash = invs.filter((i) => i.payment !== 'credit').reduce((a, i) => a + num(i.total), 0);
@@ -33,14 +34,14 @@ function reportData() {
     byItem[k].total += num(l.total);
   }
   const top = Object.entries(byItem).sort((a, b) => b[1].total - a[1].total).slice(0, 5).map((x) => x[1]);
-  return { label: repLabel(repMonth), from, to, sales, cogs, exp, net, margin, count: invs.length, cash, credit, top, estimated: costInfo.estimated };
+  return { label: repLabel(repMonth), from, to, sales, cogs, exp, hiveExp, net, margin, count: invs.length, cash, credit, top, estimated: costInfo.estimated };
 }
 function reportWaText(d) {
   const lines = [
     'تقرير شهر ' + d.label,
     'المبيعات: ' + EGP(d.sales),
     'تكلفة البضاعة: ' + EGP(d.cogs),
-    'المصاريف: ' + EGP(d.exp),
+    'المصاريف: ' + EGP(d.exp) + (d.hiveExp > 0 ? ' (منها خلايا ' + EGP(d.hiveExp) + ')' : ''),
     'صافي الربح: ' + EGP(d.net) + (d.margin === null ? '' : ' (هامش ' + d.margin + '%)'),
     'عدد الفواتير: ' + d.count,
   ];
@@ -68,6 +69,7 @@ export function render(el) {
   const costInfo = cogsFor(invs);
   const cogs = costInfo.cogs;
   const exp = expensesTotal(expensesIn(from, to));
+  const periodHiveExp = hiveExpensesTotal(hiveExpensesIn(from, to));
   const gross = sales - cogs;
   const net = gross - exp;
   const cash = invs.filter((i) => i.payment !== 'credit').reduce((a, i) => a + num(i.total), 0);
@@ -151,6 +153,7 @@ export function render(el) {
       <div class="cart-line"><span class="nm">تكلفة البضاعة المباعة${costInfo.estimated ? ' <span class="badge amber" style="font-size:11px">تقديري</span>' : ''}</span><span class="end">${EGP(cogs)}</span></div>
       <div class="cart-line"><span class="nm">مجمل الربح</span><span class="end" style="color:#1F7A4D">${EGP(gross)}</span></div>
       <div class="cart-line"><span class="nm">المصاريف</span><span class="end" style="color:#C0392B">${exp > 0 ? '−' : ''}${EGP(exp)}</span></div>
+      ${periodHiveExp > 0 ? `<div class="cart-line" style="opacity:.9"><span class="nm" style="font-size:14px;color:var(--muted)">منها مصاريف خلايا</span><span class="end" style="font-size:14px;color:var(--muted)">${EGP(periodHiveExp)}</span></div>` : ''}
       ${costInfo.estimated ? `<div class="s" style="color:#8A5A08;background:var(--amber-soft);border-radius:12px;padding:8px 10px;margin:6px 0;font-size:13px">الربح تقديري: تكلفة الكيلو مش مسجلة لـ ${esc(costInfo.missingNames.slice(0,3).join('، '))}${costInfo.missingNames.length > 3 ? ' وغيرها' : ''}. سجّل التكلفة من الإعدادات → الأصناف.</div>` : ''}
       <div class="cart-line" style="border-top:2px solid var(--line)"><span class="nm" style="font-size:17px"><b>صافي الربح${costInfo.estimated ? ' (تقديري)' : ''}</b></span><span class="end" style="font-size:20px;color:${net >= 0 ? '#1F7A4D' : '#C0392B'}">${EGP(net)}</span></div>
     </div>
