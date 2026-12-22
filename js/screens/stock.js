@@ -1,8 +1,9 @@
 // المخزن
-import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, itemById, minStockOf } from '../state.js?v=1797955098';
-import { add } from '../db.js?v=1797955098';
-import { esc, EGP, num, qtyTxt, toast, modal, fmtDate, fmtTime, uid, dayKey, unitOptionsHtml, resolveUnit, vibrate } from '../util.js?v=1797955098';
-import { icon } from '../icons.js?v=1797955098';
+import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, itemById, minStockOf } from '../state.js?v=1797955138';
+import { add } from '../db.js?v=1797955138';
+import { esc, EGP, num, qtyTxt, toast, modal, fmtDate, fmtTime, uid, dayKey, unitOptionsHtml, resolveUnit, vibrate } from '../util.js?v=1797955138';
+import { icon } from '../icons.js?v=1797955138';
+import { exportStock } from '../excel.js?v=1797955138';
 
 const IN_REASONS = { production: 'إنتاج', purchase: 'شراء', sale_return: 'مرتجع بيع', adjust_in: 'تسوية زيادة', count_in: 'تسوية جرد', sale_cancel: 'إلغاء بيعة', sale_edit: 'تعديل فاتورة' };
 const OUT_REASONS = { damage: 'تالف', gift: 'هدية', personal: 'استهلاك شخصي', adjust_out: 'تسوية نقص', count_out: 'تسوية جرد', sample: 'عينة', sale_edit: 'تعديل فاتورة' };
@@ -31,6 +32,7 @@ export function render(el) {
     </div>
     <button class="btn btn-ghost btn-block" id="mvLink" style="margin-bottom:12px">${icon('transfer', 'ic-sm')} آخر الحركات</button>
     <button class="btn btn-ghost btn-block" id="priceAdjLink" style="margin-bottom:12px">${icon('money', 'ic-sm')} تعديل الأسعار بنسبة</button>
+    <button class="btn btn-ghost btn-block" id="stockXls" style="margin-bottom:12px">${icon('download', 'ic-sm')} تصدير جرد إكسيل</button>
 
     <div class="sec-title"><h2>الرصيد</h2><span class="hint">${qtyTxt(Math.round(totalKg * 100) / 100)} كيلو وزن إجمالي</span></div>
     ${negatives.length ? `<div class="card" style="background:var(--danger-soft);color:#C0392B;font-weight:800;font-size:13px;margin-bottom:10px">فيه رصيد بالسالب — راجعه${negatives.length > 1 ? ' (' + negatives.length + ' أصناف)' : ''}</div>` : ''}
@@ -58,6 +60,11 @@ export function render(el) {
   if (mvBtn) mvBtn.onclick = () => { location.hash = '#/movements'; };
   const paBtn = el.querySelector('#priceAdjLink');
   if (paBtn) paBtn.onclick = () => { location.hash = '#/priceadjust'; };
+  const stockXls = el.querySelector('#stockXls');
+  if (stockXls) stockXls.onclick = async () => {
+    try { const r = await exportStock(); toast('اتحمّل ' + r.filename, 'ok'); }
+    catch (e) { console.error(e); toast('مش قادر أصدّر الإكسيل', 'err'); }
+  };
   el.querySelector('#btnOut').onclick = () => movementModal('out', () => render(el));
 
 }

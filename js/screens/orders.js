@@ -1,9 +1,10 @@
 // الطلبيات: طلبية مفتوحة لحد التسليم، وبضغطة واحدة تتحول فاتورة
-import { S, activeItems, stockOf, mainWarehouse, nextInvoiceNumber, costPerUnitOf, openOrders } from '../state.js?v=1797955098';
-import { add, update } from '../db.js?v=1797955098';
-import { esc, EGP, num, qtyTxt, toast, modal, vibrate, uid, dayKey, todayKey, fmtDate, fmtDateShort } from '../util.js?v=1797955098';
-import { showInvoice } from '../ui.js?v=1797955098';
-import { icon } from '../icons.js?v=1797955098';
+import { S, activeItems, stockOf, mainWarehouse, nextInvoiceNumber, costPerUnitOf, openOrders } from '../state.js?v=1797955138';
+import { add, update } from '../db.js?v=1797955138';
+import { esc, EGP, num, qtyTxt, toast, modal, vibrate, uid, dayKey, todayKey, fmtDate, fmtDateShort } from '../util.js?v=1797955138';
+import { showInvoice } from '../ui.js?v=1797955138';
+import { icon } from '../icons.js?v=1797955138';
+import { exportOrders } from '../excel.js?v=1797955138';
 
 let filter = 'open'; // open | done | all
 
@@ -23,6 +24,8 @@ export function render(el) {
     <button class="btn btn-primary btn-xl btn-block" id="newOrder" style="margin-bottom:12px">
       ${icon('plus', 'ic-sm')} طلبية جديدة
     </button>
+
+    <button class="btn btn-ghost btn-block" id="ordXls" style="margin-bottom:12px">${icon('download', 'ic-sm')} تصدير إكسيل</button>
 
     <div class="seg" id="oFilter" style="margin-bottom:12px">
       <button data-f="open" class="${filter === 'open' ? 'on' : ''}">مفتوحة (${openCount})</button>
@@ -60,6 +63,11 @@ export function render(el) {
   el.querySelectorAll('#oFilter button').forEach((b) => {
     b.onclick = () => { filter = b.dataset.f; render(el); };
   });
+  const xls = el.querySelector('#ordXls');
+  if (xls) xls.onclick = async () => {
+    try { const r = await exportOrders(); toast('اتحمّل ' + r.filename, 'ok'); }
+    catch (e) { console.error(e); toast('مش قادر أصدّر الإكسيل', 'err'); }
+  };
   const nb = el.querySelector('#newOrder');
   if (nb) nb.onclick = () => orderModal(() => render(el));
   el.querySelectorAll('[data-deliver]').forEach((b) => {
