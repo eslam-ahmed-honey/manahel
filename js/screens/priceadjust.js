@@ -1,8 +1,8 @@
 // تعديل الأسعار: زيادة كل الأسعار بنسبة واحدة مرة واحدة
-import { S, activeItems } from '../state.js?v=1797934725';
-import { add, update } from '../db.js?v=1797934725';
-import { esc, EGP, num, toast, vibrate, fmtDate, fmtTime } from '../util.js?v=1797934725';
-import { icon } from '../icons.js?v=1797934725';
+import { S, activeItems } from '../state.js?v=1797934876';
+import { add, update } from '../db.js?v=1797934876';
+import { esc, EGP, num, toast, vibrate, fmtDate, fmtTime } from '../util.js?v=1797934876';
+import { icon } from '../icons.js?v=1797934876';
 
 const KEY = 'priceUndo.v1';
 let pct = 10;
@@ -126,14 +126,17 @@ async function doApply(el) {
       wholesalePrice: num(it.wholesalePrice),
     })),
   };
+  // النسخة الاحتياطية بتتحفظ قبل أي تعديل، عشان «تراجع» يشتغل حتى لو حصلت مشكلة في النص
+  snapshot = snap;
+  localStorage.setItem(KEY, JSON.stringify(snap));
   applyBtnBusy(el, true);
   try {
-    for (const r of list) {
+    await Promise.all(list.map((r) => {
       const patch = {};
       if (r.rChanged) patch.retailPrice = r.newR;
       if (r.wChanged) patch.wholesalePrice = r.newW;
-      await update('items', r.it.id, patch);
-    }
+      return update('items', r.it.id, patch);
+    }));
     await add('movements', {
       itemId: '',
       warehouseId: '',
@@ -143,8 +146,6 @@ async function doApply(el) {
       date: new Date().toISOString(),
       note: 'تعديل أسعار ' + pct + '%',
     });
-    snapshot = snap;
-    localStorage.setItem(KEY, JSON.stringify(snap));
     vibrate(16);
     toast('اتغيرت أسعار ' + list.length + ' صنف', 'ok');
     render(el);
@@ -159,9 +160,7 @@ async function doUndo(el) {
   const s = loadSnapshot();
   if (!s) return;
   try {
-    for (const p of s.prices) {
-      await update('items', p.id, { retailPrice: p.retailPrice, wholesalePrice: p.wholesalePrice });
-    }
+    await Promise.all(s.prices.map((p) => update('items', p.id, { retailPrice: p.retailPrice, wholesalePrice: p.wholesalePrice })));
     await add('movements', {
       itemId: '',
       warehouseId: '',
