@@ -1,10 +1,10 @@
 // بضاعة أمانة — بضاعة بتسلمها لمحل، بتخرج من المخزن من غير ما تتحسب بيع
-import { S, activeItems, activeWarehouses, mainWarehouse, itemById, customerById, nextInvoiceNumber, stockOf } from '../state.js?v=1797969861';
-import { add, update } from '../db.js?v=1797969861';
-import { esc, EGP, num, qtyTxt, toast, modal, fmtDate, fmtDateShort, dayKey, todayKey, confirmBox, uid } from '../util.js?v=1797969861';
-import { icon } from '../icons.js?v=1797969861';
-import { whatsappPreview, money, businessName, dateTimeText } from '../messages.js?v=1797969861';
-import { showInvoice } from '../ui.js?v=1797969861';
+import { S, activeItems, activeWarehouses, mainWarehouse, itemById, customerById, nextInvoiceNumber, stockOf } from '../state.js?v=1797969910';
+import { add, update } from '../db.js?v=1797969910';
+import { esc, EGP, num, qtyTxt, toast, modal, fmtDate, fmtDateShort, dayKey, todayKey, confirmBox, uid } from '../util.js?v=1797969910';
+import { icon } from '../icons.js?v=1797969910';
+import { whatsappPreview, money, businessName, dateTimeText } from '../messages.js?v=1797969910';
+import { showInvoice } from '../ui.js?v=1797969910';
 
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const r3 = (n) => Math.round((Number(n) || 0) * 1000) / 1000;
@@ -166,7 +166,7 @@ export function newConsModal(after) {
           note: 'أمانة — ' + shopName,
         });
       }
-      m.close();
+      setTimeout(() => m.close(), 400);
       toast('اتسلمت البضاعة أمانة', 'ok');
       after && after();
     } catch (e) { console.error(e); saving = false; toast('مش قادر أحفظ', 'err'); }
@@ -290,7 +290,7 @@ function sellFromCons(c, after) {
       });
       const cur2 = (S.consignments || []).find((x) => x.id === c.id) || c;
       await update('consignments', c.id, { lines: newLines, invoiceIds: [...(cur2.invoiceIds || []), invId] });
-      m.close();
+      setTimeout(() => m.close(), 400);
       toast('اتعملت الفاتورة', 'ok');
       after && after();
     } catch (e) { console.error(e); saving = false; toast('مش قادر أعمل الفاتورة', 'err'); }
@@ -346,7 +346,7 @@ function returnFromCons(c, after) {
         return hit ? { ...l, returnedQty: r3(lineReturned(l) + hit.q) } : l;
       });
       await update('consignments', c.id, { lines: newLines });
-      m.close();
+      setTimeout(() => m.close(), 400);
       toast('رجعت للمخزن', 'ok');
       after && after();
     } catch (e) { console.error(e); saving = false; toast('مش قادر أرجّع', 'err'); }

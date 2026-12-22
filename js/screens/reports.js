@@ -1,11 +1,11 @@
 // التقارير — شاشات جوه شاشة «التقارير»
-import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg, hiveExpensesIn, hiveExpensesTotal, seasonsOverlapping, seasonReport, agedDebt, returnsIn, returnsTotal, realCostOfSeason, realCostByType, seasonAt, productionKg, productionsIn } from '../state.js?v=1797969861';
-import { esc, EGP, num, qtyTxt, fmtDate, dayKey, monthStart, toDate, toast, seasonLabel } from '../util.js?v=1797969861';
-import { icon } from '../icons.js?v=1797969861';
-import { printReport } from '../ui.js?v=1797969861';
-import { sendWhatsApp } from '../messages.js?v=1797969861';
-import { exportMonthReport, exportInvoices, exportStock, exportOrders } from '../excel.js?v=1797969861';
-import { showWeekly, currentWeeklyReport, buildWeeklyReport, weekKeyOf } from '../weekly.js?v=1797969861';
+import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg, hiveExpensesIn, hiveExpensesTotal, seasonsOverlapping, seasonReport, agedDebt, returnsIn, returnsTotal, realCostOfSeason, realCostByType, seasonAt, productionKg, productionsIn } from '../state.js?v=1797969910';
+import { esc, EGP, num, qtyTxt, fmtDate, dayKey, monthStart, toDate, toast, seasonLabel } from '../util.js?v=1797969910';
+import { icon } from '../icons.js?v=1797969910';
+import { printReport } from '../ui.js?v=1797969910';
+import { sendWhatsApp } from '../messages.js?v=1797969910';
+import { exportMonthReport, exportInvoices, exportStock, exportOrders } from '../excel.js?v=1797969910';
+import { showWeekly, currentWeeklyReport, buildWeeklyReport, weekKeyOf } from '../weekly.js?v=1797969910';
 
 let period = 'month';
 let repMonth = monthStart(new Date());
