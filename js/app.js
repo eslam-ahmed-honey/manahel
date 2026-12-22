@@ -1,25 +1,26 @@
 // نقطة البداية
-import { firebaseConfig } from './firebase-config.js?v=1797933539';
-import { initDb, onAuth, signIn, signOutNow, dbState, isCloud } from './db.js?v=1797933539';
-import { S, startState } from './state.js?v=1797933539';
-import { esc, toast } from './util.js?v=1797933539';
-import * as home from './screens/home.js?v=1797933539';
-import * as sell from './screens/sell.js?v=1797933539';
-import * as stock from './screens/stock.js?v=1797933539';
-import * as customers from './screens/customers.js?v=1797933539';
-import * as expenses from './screens/expenses.js?v=1797933539';
-import * as reports from './screens/reports.js?v=1797933539';
-import * as settings from './screens/settings.js?v=1797933539';
-import * as movements from './screens/movements.js?v=1797933539';
-import * as invoices from './screens/invoices.js?v=1797933539';
-import * as backup from './screens/backup.js?v=1797933539';
-import * as prices from './screens/prices.js?v=1797933539';
-import * as count from './screens/count.js?v=1797933539';
-import * as profits from './screens/profits.js?v=1797933539';
-import { ensureWeeklyReport } from './weekly.js?v=1797933539';
+import { firebaseConfig } from './firebase-config.js?v=1797934725';
+import { initDb, onAuth, signIn, signOutNow, dbState, isCloud } from './db.js?v=1797934725';
+import { S, startState } from './state.js?v=1797934725';
+import { esc, toast } from './util.js?v=1797934725';
+import * as home from './screens/home.js?v=1797934725';
+import * as sell from './screens/sell.js?v=1797934725';
+import * as stock from './screens/stock.js?v=1797934725';
+import * as customers from './screens/customers.js?v=1797934725';
+import * as expenses from './screens/expenses.js?v=1797934725';
+import * as reports from './screens/reports.js?v=1797934725';
+import * as settings from './screens/settings.js?v=1797934725';
+import * as movements from './screens/movements.js?v=1797934725';
+import * as invoices from './screens/invoices.js?v=1797934725';
+import * as backup from './screens/backup.js?v=1797934725';
+import * as prices from './screens/prices.js?v=1797934725';
+import * as count from './screens/count.js?v=1797934725';
+import * as profits from './screens/profits.js?v=1797934725';
+import * as priceadjust from './screens/priceadjust.js?v=1797934725';
+import { ensureWeeklyReport } from './weekly.js?v=1797934725';
 
-const SCREENS = { home, sell, stock, customers, expenses, reports, settings, movements, invoices, backup, prices, count, profits };
-const NAV_MAP = { home: 'home', sell: 'sell', stock: 'stock', customers: 'customers', expenses: 'more', reports: 'more', settings: 'more', movements: 'more', invoices: 'more', backup: 'more', prices: 'more', count: 'more', profits: 'more' };
+const SCREENS = { home, sell, stock, customers, expenses, reports, settings, movements, invoices, backup, prices, count, profits, priceadjust };
+const NAV_MAP = { home: 'home', sell: 'sell', stock: 'stock', customers: 'customers', expenses: 'more', reports: 'more', settings: 'more', movements: 'more', invoices: 'more', backup: 'more', prices: 'more', count: 'more', profits: 'more', priceadjust: 'more' };
 let currentRoute = 'home';
 
 const $ = (id) => document.getElementById(id);

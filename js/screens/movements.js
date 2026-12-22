@@ -1,15 +1,16 @@
 // آخر الحركات — كل دخول وخروج بضاعة في مكان واحد
-import { S, itemById, stockOf } from '../state.js?v=1797933539';
-import { esc, num, qtyTxt, fmtDateShort, fmtTime, toDate, toast, modal } from '../util.js?v=1797933539';
-import { icon } from '../icons.js?v=1797933539';
-import { update } from '../db.js?v=1797933539';
-import { reasonLabel } from './stock.js?v=1797933539';
+import { S, itemById, stockOf } from '../state.js?v=1797934725';
+import { esc, num, qtyTxt, fmtDateShort, fmtTime, toDate, toast, modal } from '../util.js?v=1797934725';
+import { icon } from '../icons.js?v=1797934725';
+import { update } from '../db.js?v=1797934725';
+import { reasonLabel } from './stock.js?v=1797934725';
 
 let filter = 'all';
 let fromDate = '';
 let untilDate = '';
 
 const typeLabel = (m) => {
+  if (m.reason === 'price_change') return 'تعديل أسعار';
   if (m.dir === 'in') {
     if (m.reason === 'sale_cancel') return 'إلغاء بيعة';
     if (m.reason === 'production') return 'إنتاج';
@@ -72,7 +73,17 @@ export function render(el) {
       const qty = num(m.qty);
       const b = bal.get(m.id || (m.itemId + m.date));
       const unit = (it && it.unitLabel) || '';
-      const canCancel = isIn && !m.canceled;
+      const isPrice = m.reason === 'price_change';
+      const canCancel = isIn && !m.canceled && !isPrice;
+      if (isPrice) {
+        return `<div class="list-row mv-row">
+          <span class="grow">
+            <span class="t">الأسعار</span>
+            <span class="s">${esc(m.note || 'تعديل أسعار')} • ${fmtDateShort(m.date)} — ${fmtTime(m.date)}</span>
+          </span>
+          <span class="mv-nums"><span class="bal">—</span></span>
+        </div>`;
+      }
       return `<div class="list-row mv-row" style="${m.canceled ? 'opacity:.55' : ''}">
         <span class="grow">
           <span class="t">${esc(it ? it.name : 'صنف محذوف')}${m.canceled ? ' <span class="badge danger" style="font-size:10px">محذوفة</span>' : ''}</span>

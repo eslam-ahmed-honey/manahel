@@ -1,9 +1,9 @@
 // الرئيسية
-import { S, salesTotal, totalDebt, stockOf, activeItems, totalStockKg, recurringDue, cycleLabel, lowStockItems, minStockOf, debtorsList, paymentsIn, paymentsTotal } from '../state.js?v=1797933539';
-import { esc, EGP, qtyTxt, fmtDate, fmtTime, todayKey, monthStart, dayKey } from '../util.js?v=1797933539';
-import { showInvoice } from '../ui.js?v=1797933539';
-import { icon } from '../icons.js?v=1797933539';
-import { weekKeyOf, currentWeeklyReport, showWeekly } from '../weekly.js?v=1797933539';
+import { S, salesTotal, totalDebt, stockOf, activeItems, totalStockKg, recurringDue, cycleLabel, lowStockItems, minStockOf, debtorsList, paymentsIn, paymentsTotal } from '../state.js?v=1797934725';
+import { esc, EGP, qtyTxt, fmtDate, fmtTime, todayKey, monthStart, dayKey } from '../util.js?v=1797934725';
+import { showInvoice } from '../ui.js?v=1797934725';
+import { icon } from '../icons.js?v=1797934725';
+import { weekKeyOf, currentWeeklyReport, showWeekly } from '../weekly.js?v=1797934725';
 
 export function render(el) {
   const today = new Date();
