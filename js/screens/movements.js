@@ -1,8 +1,9 @@
 // آخر الحركات — كل دخول وخروج بضاعة في مكان واحد
-import { S, itemById } from '../state.js?v=1797897154';
-import { esc, num, fmtDateShort, fmtTime, toDate } from '../util.js?v=1797897154';
-import { icon } from '../icons.js?v=1797897154';
-import { reasonLabel } from './stock.js?v=1797897154';
+import { S, itemById, stockOf } from '../state.js?v=1797897874';
+import { esc, num, qtyTxt, fmtDateShort, fmtTime, toDate, toast, confirmBox } from '../util.js?v=1797897874';
+import { icon } from '../icons.js?v=1797897874';
+import { update } from '../db.js?v=1797897874';
+import { reasonLabel } from './stock.js?v=1797897874';
 
 let filter = 'all';
 let fromDate = '';
@@ -27,6 +28,7 @@ function balances() {
   const perItem = new Map();
   const sorted = S.movements.slice().sort((a, b) => new Date(a.date) - new Date(b.date));
   for (const m of sorted) {
+    if (m.canceled) continue;
     const cur = perItem.get(m.itemId) || 0;
     const next = cur + (m.dir === 'in' ? num(m.qty) : -num(m.qty));
     perItem.set(m.itemId, next);
@@ -44,8 +46,9 @@ export function render(el) {
   if (untilDate) { const t = new Date(untilDate + 'T23:59:59'); rows = rows.filter((m) => (toDate0(m.date) <= t)); }
 
   const shown = rows.slice(0, 200);
-  const inTotal = rows.filter((m) => m.dir === 'in').reduce((a, m) => a + num(m.qty), 0);
-  const outTotal = rows.filter((m) => m.dir !== 'in').reduce((a, m) => a + num(m.qty), 0);
+  const live = rows.filter((m) => !m.canceled);
+  const inTotal = live.filter((m) => m.dir === 'in').reduce((a, m) => a + num(m.qty), 0);
+  const outTotal = live.filter((m) => m.dir !== 'in').reduce((a, m) => a + num(m.qty), 0);
 
   el.innerHTML = `
     <div class="seg" id="mvSeg" style="margin-bottom:10px">
@@ -66,15 +69,18 @@ export function render(el) {
       const isIn = m.dir === 'in';
       const qty = num(m.qty);
       const b = bal.get(m.id || (m.itemId + m.date));
-      return `<div class="list-row mv-row">
+      const unit = (it && it.unitLabel) || '';
+      const canCancel = isIn && !m.canceled && m.reason !== 'sale_cancel';
+      return `<div class="list-row mv-row" style="${m.canceled ? 'opacity:.55' : ''}">
         <span class="grow">
-          <span class="t">${esc(it ? it.name : 'صنف محذوف')}</span>
+          <span class="t">${esc(it ? it.name : 'صنف محذوف')}${m.canceled ? ' <span class="badge danger" style="font-size:10px">محذوفة</span>' : ''}</span>
           <span class="s">${esc(typeLabel(m))} • ${fmtDateShort(m.date)} — ${fmtTime(m.date)}${m.note ? ' • ' + esc(m.note) : ''}</span>
         </span>
         <span class="mv-nums">
-          <span class="q" style="color:${isIn ? '#1F7A4D' : '#C0392B'}">${isIn ? '+' : '−'}${qty}</span>
-          <span class="bal">الرصيد ${b == null ? '—' : b}</span>
+          <span class="q" style="color:${m.canceled ? '#8A8078' : (isIn ? '#1F7A4D' : '#C0392B')};${m.canceled ? 'text-decoration:line-through' : ''}">${isIn ? '+' : '−'}${qtyTxt(qty)}</span>
+          <span class="bal">الرصيد ${b == null ? '—' : qtyTxt(b)}</span>
         </span>
+        ${canCancel ? `<button class="btn btn-ghost mv-cancel" data-cancel="${esc(m.id)}" aria-label="إلغاء الإضافة" style="flex:0 0 auto;padding:8px 10px;min-height:38px;font-size:12px">${icon('trash', 'ic-sm')}</button>` : ''}
       </div>`;
     }).join('')}</div>` : '<div class="empty">مفيش حركات في الفترة دي</div>'}
     <div style="height:20px"></div>
@@ -82,6 +88,29 @@ export function render(el) {
 
   el.querySelectorAll('#mvSeg button').forEach((b) => {
     b.onclick = () => { filter = b.dataset.f; render(el); };
+  });
+  el.querySelectorAll('[data-cancel]').forEach((btn) => {
+    btn.onclick = async () => {
+      const m = S.movements.find((x) => x.id === btn.dataset.cancel);
+      if (!m) return;
+      const it = itemById(m.itemId);
+      const unit = (it && it.unitLabel) || '';
+      const qty = num(m.qty);
+      const ok = await confirmBox(
+        'إلغاء إضافة بضاعة',
+        'هترجّع ' + qtyTxt(qty) + ' ' + unit + ' من ' + (it ? it.name : 'الصنف') + ' — متأكد؟',
+        'الغي الإضافة',
+        true
+      );
+      if (!ok) return;
+      if (stockOf(m.itemId, m.warehouseId) < qty) {
+        toast('مش هينفع تلغي الإضافة، فيه بيع اتعمل بعدها', 'err');
+        return;
+      }
+      await update('movements', m.id, { canceled: true, canceledAt: new Date().toISOString() });
+      toast('اتلغت الإضافة والرصيد رجع', 'ok');
+      render(el);
+    };
   });
   const f = el.querySelector('#mvFrom');
   const t = el.querySelector('#mvTo');

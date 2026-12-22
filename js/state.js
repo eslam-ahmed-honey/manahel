@@ -1,6 +1,6 @@
 // حالة التطبيق والحسابات المشتقة
-import { watch, add, update, isCloud, dbState } from './db.js?v=1797897154';
-import { num, dayKey, toDate, todayKey, uid } from './util.js?v=1797897154';
+import { watch, add, update, isCloud, dbState } from './db.js?v=1797897874';
+import { num, dayKey, toDate, todayKey, uid } from './util.js?v=1797897874';
 
 export const S = {
   items: [], warehouses: [], movements: [], invoices: [], customers: [],
@@ -77,6 +77,7 @@ export const mainWarehouse = () => activeWarehouses()[0] || S.warehouses[0] || {
 export function stockOf(itemId, warehouseId) {
   let n = 0;
   for (const m of S.movements) {
+    if (m.canceled) continue;
     if (m.itemId !== itemId) continue;
     if (warehouseId && m.warehouseId !== warehouseId) continue;
     const q = num(m.qty);
