@@ -1,8 +1,8 @@
 // الخلايا: تغذية وعلاج وضم وفحص وملكات — وتسجيل سريع وتذكير بالمعاد
-import { S, hiveDue, lastHiveOf } from '../state.js?v=1797937788';
-import { add, update } from '../db.js?v=1797937788';
-import { esc, num, toast, vibrate, dayKey, todayKey, toDate } from '../util.js?v=1797937788';
-import { icon } from '../icons.js?v=1797937788';
+import { S, hiveDue, lastHiveOf } from '../state.js?v=1797937920';
+import { add, update } from '../db.js?v=1797937920';
+import { esc, num, toast, vibrate, dayKey, todayKey, toDate } from '../util.js?v=1797937920';
+import { icon } from '../icons.js?v=1797937920';
 
 const TYPES = [
   { id: 'feed', label: 'تغذية', ic: 'arrowIn', ph: 'سكر / شراب' },
@@ -11,7 +11,7 @@ const TYPES = [
   { id: 'check', label: 'فحص', ic: 'check', ph: 'فحص دوري' },
   { id: 'queens', label: 'ملكات', ic: 'user', ph: 'تغيير ملكة' },
 ];
-const REMIND = [{ d: 0, label: 'بدون' }, { d: 3, label: '٣ أيام' }, { d: 7, label: '٧ أيام' }, { d: 14, label: '١٤ يوم' }];
+const REMIND = [{ d: 0, label: 'بدون' }, { d: 3, label: '3 أيام' }, { d: 7, label: '7 أيام' }, { d: 14, label: '14 يوم' }];
 
 let type = 'feed';
 let remindDays = 0;
