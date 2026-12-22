@@ -1,9 +1,9 @@
 // آخر الحركات — كل دخول وخروج بضاعة في مكان واحد
-import { S, itemById, stockOf } from '../state.js?v=1797898026';
-import { esc, num, qtyTxt, fmtDateShort, fmtTime, toDate, toast, confirmBox } from '../util.js?v=1797898026';
-import { icon } from '../icons.js?v=1797898026';
-import { update } from '../db.js?v=1797898026';
-import { reasonLabel } from './stock.js?v=1797898026';
+import { S, itemById, stockOf } from '../state.js?v=1797898172';
+import { esc, num, qtyTxt, fmtDateShort, fmtTime, toDate, toast, confirmBox } from '../util.js?v=1797898172';
+import { icon } from '../icons.js?v=1797898172';
+import { update } from '../db.js?v=1797898172';
+import { reasonLabel } from './stock.js?v=1797898172';
 
 let filter = 'all';
 let fromDate = '';
@@ -78,7 +78,7 @@ export function render(el) {
         </span>
         <span class="mv-nums">
           <span class="q" style="color:${m.canceled ? '#8A8078' : (isIn ? '#1F7A4D' : '#C0392B')};${m.canceled ? 'text-decoration:line-through' : ''}">${isIn ? '+' : '−'}${qtyTxt(qty)}</span>
-          <span class="bal">الرصيد ${b == null ? '—' : qtyTxt(b)}</span>
+          <span class="bal">${m.canceled ? 'اتلغت — الرصيد رجع' : 'الرصيد ' + (b == null ? '—' : qtyTxt(b))}</span>
         </span>
         ${canCancel ? `<button class="btn btn-ghost mv-cancel" data-cancel="${esc(m.id)}" aria-label="إلغاء الإضافة" style="flex:0 0 auto;padding:8px 10px;min-height:38px;font-size:12px">${icon('trash', 'ic-sm')}</button>` : ''}
       </div>`;
