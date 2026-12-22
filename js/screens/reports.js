@@ -1,8 +1,8 @@
 // التقارير
-import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg } from '../state.js?v=1797898823';
-import { esc, EGP, num, qtyTxt, fmtDate, dayKey, monthStart, toDate } from '../util.js?v=1797898823';
-import { icon } from '../icons.js?v=1797898823';
-import { showWeekly, currentWeeklyReport, buildWeeklyReport, weekKeyOf } from '../weekly.js?v=1797898823';
+import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg } from '../state.js?v=1797911638';
+import { esc, EGP, num, qtyTxt, fmtDate, dayKey, monthStart, toDate } from '../util.js?v=1797911638';
+import { icon } from '../icons.js?v=1797911638';
+import { showWeekly, currentWeeklyReport, buildWeeklyReport, weekKeyOf } from '../weekly.js?v=1797911638';
 
 let period = 'month';
 

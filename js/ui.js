@@ -1,9 +1,9 @@
 // عناصر مشتركة: القائمة، الفاتورة، الطباعة، واتساب
-import { S, itemById, customerById, stockOf } from './state.js?v=1797898823';
-import { esc, EGP, fmtDate, fmtTime, num, qtyTxt, modal, toast, confirmBox, vibrate } from './util.js?v=1797898823';
-import { remove, update, add } from './db.js?v=1797898823';
-import { icon } from './icons.js?v=1797898823';
-import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1797898823';
+import { S, itemById, customerById, stockOf, invoicePaid, invoiceRemaining } from './state.js?v=1797911638';
+import { esc, EGP, fmtDate, fmtTime, num, qtyTxt, modal, toast, confirmBox, vibrate } from './util.js?v=1797911638';
+import { remove, update, add } from './db.js?v=1797911638';
+import { icon } from './icons.js?v=1797911638';
+import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1797911638';
 
 export function showMoreMenu() {
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -43,7 +43,7 @@ export function invoiceText(inv) {
   let t = `${name}\nواتساب: ${phone}\nفاتورة رقم ${inv.number || ''}\n${fmtDate(inv.date)} — ${fmtTime(inv.date)}\n`;
   if (inv.customerName) t += `العميل: ${inv.customerName}\n`;
   t += `النوع: ${ch} / ${pay}\n\n${lines}\n\nالإجمالي: ${EGP(inv.total)}\n`;
-  if (num(inv.paidAmount) < num(inv.total)) t += `المدفوع: ${EGP(inv.paidAmount)} — الباقي: ${EGP(num(inv.total) - num(inv.paidAmount))}\n`;
+  if (invoiceRemaining(inv) > 0.5) t += `المدفوع: ${EGP(invoicePaid(inv))} — الباقي: ${EGP(invoiceRemaining(inv))}\n`;
   t += `\nشكرًا لتعاملكم معنا 🐝`;
   return t;
 }
@@ -65,7 +65,7 @@ export function printInvoice(inv) {
   ).join('');
   const ch = inv.channel === 'wholesale' ? 'جملة' : 'قطاعي';
   const pay = inv.payment === 'credit' ? 'آجل' : 'كاش';
-  const rest = num(inv.total) - num(inv.paidAmount);
+  const rest = invoiceRemaining(inv);
   document.getElementById('printRoot').innerHTML = `
     <div class="invoice-paper">
       <div class="ip-head">
@@ -89,7 +89,7 @@ export function printInvoice(inv) {
       <div class="ip-totals">
         ${num(inv.discount) > 0 ? `<div class="row-line"><span>الخصم</span><b>−${EGP(inv.discount)}</b></div>` : ''}
         <div class="row-line"><span>الإجمالي</span><b>${EGP(inv.total)}</b></div>
-        <div class="row-line"><span>المدفوع</span><b>${EGP(inv.paidAmount)}</b></div>
+        <div class="row-line"><span>المدفوع</span><b>${EGP(invoicePaid(inv))}</b></div>
         ${rest > 0.5 ? `<div class="row-line rest"><span>الباقي (آجل)</span><b>${EGP(rest)}</b></div>` : ''}
       </div>
       ${inv.note ? `<div class="ip-note">ملاحظة: ${esc(inv.note)}</div>` : ''}
@@ -114,13 +114,13 @@ export function showInvoice(inv) {
     </div>`
   ).join('');
   const discount = num(inv.discount);
-  const rest = num(inv.total) - num(inv.paidAmount);
+  const rest = invoiceRemaining(inv);
   const actionsList = [
     { label: 'طباعة', cls: 'btn-ghost', onClick: () => { setTimeout(() => printInvoice(inv), 80); } },
     { label: 'حفظ PDF', cls: 'btn-ghost', onClick: () => { setTimeout(() => printInvoice(inv), 80); } },
     { label: 'واتساب', cls: 'btn-ok', onClick: () => { whatsappInvoice(inv); } },
     { label: 'ابعت كشف حساب', cls: 'btn-ghost', onClick: () => { setTimeout(() => whatsappPreview('كشف حساب الفاتورة ' + (inv.number || ''), invoiceStatementText(inv), inv.customerPhone), 60); } },
-    (inv.payment === 'credit' && (num(inv.total) - num(inv.paidAmount)) > 0.5)
+    (inv.payment === 'credit' && invoiceRemaining(inv) > 0.5)
       ? { label: 'ابعت تذكير بالمتبقي', cls: 'btn-ghost', onClick: () => { setTimeout(() => whatsappPreview('تذكير بالمتبقي — ' + (inv.customerName || ''), reminderText(inv), inv.customerPhone), 60); } }
       : null,
     inv.canceled
@@ -143,7 +143,7 @@ export function showInvoice(inv) {
       <div class="cart-line" style="border-top:2px solid var(--line);margin-top:6px">
         <span class="nm" style="font-size:17px">الإجمالي</span><span class="end" style="font-size:20px">${EGP(inv.total)}</span>
       </div>
-      ${inv.payment === 'credit' ? `<div class="cart-line"><span class="nm">المدفوع</span><span class="end">${EGP(inv.paidAmount)}</span></div>` : ''}
+      ${inv.payment === 'credit' ? `<div class="cart-line"><span class="nm">المدفوع</span><span class="end">${EGP(invoicePaid(inv))}</span></div>` : ''}
       ${rest > 0.5 ? `<div class="cart-line"><span class="nm">الباقي آجل</span><span class="end" style="color:#C0392B">${EGP(rest)}</span></div>` : ''}
       ${inv.note ? `<div class="s" style="color:#7A6E5F;margin-top:8px">ملاحظة: ${esc(inv.note)}</div>` : ''}`,
     actions: actionsList,

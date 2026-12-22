@@ -1,6 +1,6 @@
 // حالة التطبيق والحسابات المشتقة
-import { watch, add, update, isCloud, dbState } from './db.js?v=1797898823';
-import { num, dayKey, toDate, todayKey, uid } from './util.js?v=1797898823';
+import { watch, add, update, isCloud, dbState } from './db.js?v=1797911638';
+import { num, dayKey, toDate, todayKey, uid } from './util.js?v=1797911638';
 
 export const S = {
   items: [], warehouses: [], movements: [], invoices: [], customers: [],
@@ -103,16 +103,71 @@ export const customerById = (id) => S.customers.find((c) => c.id === id);
 
 /* ---------- الفواتير والديون ---------- */
 export const invoiceTotal = (inv) => num(inv.total);
+export const invoiceById = (id) => S.invoices.find((i) => i.id === id);
+
+/* ---------- تخصيص الدفعات على الفواتير ---------- */
+export const allocationsOf = (p) => (Array.isArray(p && p.allocations) ? p.allocations : []);
+
+/* المبلغ المخصص لفاتورة معينة (الفواتير الملغية بتخرج من التوزيع) */
+export function allocatedTo(invoiceId) {
+  const inv = invoiceById(invoiceId);
+  if (!inv || inv.canceled) return 0;
+  let n = 0;
+  for (const p of S.payments) {
+    for (const a of allocationsOf(p)) {
+      if (a.invoiceId === invoiceId) n += num(a.amount);
+    }
+  }
+  return Math.round(n * 100) / 100;
+}
+
+/* الجزء غير المخصص من الدفعة */
+export function paymentUnallocated(p) {
+  let used = 0;
+  for (const a of allocationsOf(p)) {
+    const inv = invoiceById(a.invoiceId);
+    if (!inv || inv.canceled) continue;
+    used += num(a.amount);
+  }
+  return Math.round((num(p.amount) - used) * 100) / 100;
+}
+
+/* المدفوع على الفاتورة = المدفوع وقت البيع + الدفعات المخصصة ليها */
+export const invoicePaid = (inv) => {
+  if (!inv) return 0;
+  return Math.round((num(inv.paidAmount) + allocatedTo(inv.id)) * 100) / 100;
+};
+
+/* الباقي على الفاتورة */
+export function invoiceRemaining(inv) {
+  if (!inv || inv.canceled) return 0;
+  const r = num(inv.total) - num(inv.paidAmount) - allocatedTo(inv.id);
+  return Math.max(0, Math.round(r * 100) / 100);
+}
+
+/* رصيد دائن للعميل (دفعات مش مربوطة بفواتير) */
+export function customerCredit(customerId) {
+  let c = 0;
+  for (const p of S.payments) {
+    if (p.customerId === customerId) c += paymentUnallocated(p);
+  }
+  return Math.round(c * 100) / 100;
+}
+
+/* الفواتير المفتوحة للعميل (الأقدم الأول) */
+export function openInvoicesOf(customerId) {
+  return S.invoices
+    .filter((i) => i.customerId === customerId && !i.canceled && invoiceRemaining(i) > 0.5)
+    .sort((a, b) => new Date(a.date) - new Date(b.date));
+}
 
 export function customerDebt(customerId) {
   let d = 0;
   for (const inv of S.invoices) {
     if (inv.customerId !== customerId || inv.canceled) continue;
-    d += num(inv.total) - num(inv.paidAmount);
+    d += invoiceRemaining(inv);
   }
-  for (const p of S.payments) {
-    if (p.customerId === customerId) d -= num(p.amount);
-  }
+  d -= customerCredit(customerId);
   return Math.round(d * 100) / 100;
 }
 
@@ -289,8 +344,7 @@ export function oldestUnpaidDays(customerId) {
   for (const inv of S.invoices) {
     if (inv.canceled || inv.customerId !== customerId) continue;
     if (inv.payment !== 'credit') continue;
-    const rest = num(inv.total) - num(inv.paidAmount);
-    if (rest <= 0.5) continue;
+    if (invoiceRemaining(inv) <= 0.5) continue;
     const d = toDate(inv.date);
     if (!d) continue;
     if (!oldest || d < oldest) oldest = d;

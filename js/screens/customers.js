@@ -1,10 +1,10 @@
 // العملاء والآجل
-import { S, customerDebt, customerById, daysSinceLastPayment } from '../state.js?v=1797898823';
-import { add } from '../db.js?v=1797898823';
-import { esc, EGP, num, toast, modal, fmtDate, fmtTime, confirmBox } from '../util.js?v=1797898823';
-import { showInvoice } from '../ui.js?v=1797898823';
-import { icon } from '../icons.js?v=1797898823';
-import { paymentText, statementText, whatsappPreview, sendWhatsApp, money, businessName, dateTimeText } from '../messages.js?v=1797898823';
+import { S, customerDebt, customerById, daysSinceLastPayment, openInvoicesOf, invoiceRemaining, customerCredit } from '../state.js?v=1797911638';
+import { add } from '../db.js?v=1797911638';
+import { esc, EGP, num, toast, modal, fmtDate, fmtTime, confirmBox } from '../util.js?v=1797911638';
+import { showInvoice } from '../ui.js?v=1797911638';
+import { icon } from '../icons.js?v=1797911638';
+import { paymentText, statementText, whatsappPreview, sendWhatsApp, money, businessName, dateTimeText } from '../messages.js?v=1797911638';
 
 export function render(el) {
   const custs = S.customers.slice().sort((a, b) => customerDebt(b.id) - customerDebt(a.id));
@@ -107,6 +107,7 @@ function customerPage(cid, after) {
         <div class="stat ${debt > 0 ? 'danger' : 'ok'}"><div class="k">الباقي عليه</div><div class="v">${EGP(debt)}</div></div>
         <div class="stat"><div class="k">عدد الفواتير</div><div class="v">${invs.length}</div></div>
       </div>
+      ${customerCredit(cid) > 0.5 ? `<div class="s" style="color:#1F7A4D;margin:-4px 0 8px">عنده رصيد دائن ${EGP(customerCredit(cid))} مش مربوط بفاتورة</div>` : ''}
       <div class="s" style="color:var(--muted);margin-bottom:10px">
         ${c.type === 'wholesale' ? 'عميل جملة' : 'عميل قطاعي'}${c.phone ? ' • ' + esc(c.phone) : ''}${debt > 0 && daysSinceLastPayment(cid) > 30 ? ' • من غير دفعة من ' + daysSinceLastPayment(cid) + ' يوم' : ''}
       </div>
@@ -146,11 +147,20 @@ function customerPage(cid, after) {
 
 export function paymentModal(c, after) {
   const debt = customerDebt(c.id);
+  const open = openInvoicesOf(c.id);
   const m = modal({
     title: 'تحصيل دفعة — ' + c.name,
     body: `
       <div class="s" style="color:#7A6E5F;margin-bottom:10px">الباقي عليه: <b>${EGP(debt)}</b></div>
-      <label class="field"><span>المبلغ</span><input class="input" id="pAmt" inputmode="decimal" placeholder="0" value="${debt > 0 ? debt : ''}" /></label>
+      <label class="field"><span>المبلغ</span><input class="input" id="pAmt" inputmode="decimal" placeholder="0" value="${debt > 0 ? debt : ''}" style="font-size:20px;font-weight:800;text-align:center" /></label>
+      ${open.length ? `
+        <div class="sec-title" style="margin:10px 2px 6px"><h2 style="font-size:15px">تتحسب على أي فاتورة؟</h2><span class="hint">الأقدم الأول</span></div>
+        ${open.map((inv) => `<div class="row" style="gap:8px;align-items:center;margin-bottom:8px">
+          <span class="grow" style="font-size:13px;color:#5A4A33">فاتورة ${esc(inv.number || '')}
+            <span style="display:block;color:#8A8078;font-size:11px">باقي ${EGP(invoiceRemaining(inv))}</span></span>
+          <input class="input" data-amt="${inv.id}" inputmode="decimal" style="width:92px;text-align:center" placeholder="0" />
+        </div>`).join('')}
+        <div class="s" id="allocSum" style="color:#7A6E5F;margin:2px 0 8px"></div>` : `<div class="s" style="color:#8A8078">مفيش فواتير مفتوحة — الدفعة هتتسجل رصيد للعميل.</div>`}
       <label class="field"><span>ملاحظة</span><input class="input" id="pNote" placeholder="اختياري" /></label>`,
     actions: [
       { label: 'إلغاء', cls: 'btn-ghost' },
@@ -158,10 +168,14 @@ export function paymentModal(c, after) {
         label: 'تسجيل', cls: 'btn-ok', onClick: async () => {
           const amount = num(m.el.querySelector('#pAmt').value);
           if (amount <= 0) { toast('اكتب مبلغ', 'err'); return false; }
+          const allocs = readAlloc().filter((a) => a.amount > 0);
+          const used = allocs.reduce((a, b) => a + b.amount, 0);
+          if (used > amount + 0.001) { toast('التوزيع أكبر من المبلغ', 'err'); return false; }
           const nowIso = new Date().toISOString();
           await add('payments', {
             customerId: c.id, amount, date: nowIso,
             note: m.el.querySelector('#pNote').value.trim(),
+            allocations: allocs.map((a) => ({ invoiceId: a.invoiceId, amount: Math.round(a.amount * 100) / 100 })),
           });
           toast('اتسجل التحصيل', 'ok');
           after && after();
@@ -177,4 +191,31 @@ export function paymentModal(c, after) {
       },
     ],
   });
+
+  const amtInp = m.el.querySelector('#pAmt');
+  const inputs = [...m.el.querySelectorAll('[data-amt]')];
+  const sumEl = m.el.querySelector('#allocSum');
+  const readAlloc = () => inputs.map((i) => ({ invoiceId: i.dataset.amt, amount: num(i.value) }));
+  const updateSum = () => {
+    if (!sumEl) return;
+    const amount = num(amtInp.value);
+    const used = readAlloc().reduce((a, b) => a + b.amount, 0);
+    const rest = Math.round((amount - used) * 100) / 100;
+    sumEl.textContent = used > 0 ? 'اتوزّع ' + EGP(used) + ' — غير مخصص ' + EGP(Math.max(0, rest)) : '';
+    sumEl.style.color = rest < -0.001 ? '#C0392B' : '#7A6E5F';
+  };
+  const fifo = (amount) => {
+    let left = amount;
+    for (const inp of inputs) {
+      const inv = open.find((i) => i.id === inp.dataset.amt);
+      const rem = invoiceRemaining(inv);
+      const take = Math.max(0, Math.min(left, rem));
+      inp.value = take > 0.001 ? String(Math.round(take * 100) / 100) : '';
+      left = Math.round((left - take) * 100) / 100;
+    }
+    updateSum();
+  };
+  amtInp.oninput = () => fifo(num(amtInp.value));
+  inputs.forEach((i) => { i.oninput = updateSum; });
+  fifo(num(amtInp.value));
 }

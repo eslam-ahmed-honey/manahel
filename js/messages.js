@@ -1,7 +1,7 @@
 // رسائل واتساب الجاهزة (نص بس — مش API)
-import { S, itemById } from './state.js?v=1797898823';
-import { EGP, esc, num, qtyTxt, fmtTime, toast, modal } from './util.js?v=1797898823';
-import { icon } from './icons.js?v=1797898823';
+import { S, itemById, invoicePaid, invoiceRemaining, paymentUnallocated } from './state.js?v=1797911638';
+import { EGP, esc, num, qtyTxt, fmtTime, toast, modal } from './util.js?v=1797911638';
+import { icon } from './icons.js?v=1797911638';
 
 export const businessName = () => (S.settings && S.settings.businessName) || 'مناحل عزة الاسلام';
 export const businessPhone = () => (S.settings && S.settings.phone) || '01066247193';
@@ -44,6 +44,8 @@ export function statementText(customer, invoices, payments, debt) {
     const dd = String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear();
     lines.push(`${dd} — ${r.t}: ${r.amount >= 0 ? '+' : '−'}${money(Math.abs(r.amount))}`);
   });
+  const credit = payments.reduce((a, p) => a + paymentUnallocated(p), 0);
+  if (credit > 0.5) lines.push(`منها دفعات غير مخصصة لأي فاتورة: ${money(credit)}`);
   lines.push('');
   if (num(debt) <= 0.5) lines.push('الرصيد الحالي: صفر — الحساب خلص ✅');
   else lines.push(`الرصيد الحالي: ${money(debt)}`);
@@ -71,23 +73,18 @@ export function invoiceStatementText(inv) {
   lines.push('————');
   lines.push(`الإجمالي: ${money(total)}`);
 
-  // المدفوع: دفعة الفاتورة نفسها + الدفعات اللي بعدها (بالترتيب، من غير ما نعدّي الإجمالي)
-  let remaining = total - num(inv.paidAmount);
+  // المدفوع على الفاتورة: اللي اتدفع وقت البيع + الدفعات المخصصة ليها بالظبط
   const paidLines = [];
   if (num(inv.paidAmount) > 0) paidLines.push({ date: inv.date, amount: num(inv.paidAmount) });
-  const later = (S.payments || [])
-    .filter((p) => p.customerId && inv.customerId && p.customerId === inv.customerId)
-    .filter((p) => new Date(p.date) >= new Date(inv.date))
-    .sort((a, b) => new Date(a.date) - new Date(b.date));
-  for (const p of later) {
-    if (remaining <= 0.5) break;
-    const amt = Math.min(num(p.amount), remaining);
-    if (amt <= 0) continue;
-    paidLines.push({ date: p.date, amount: amt });
-    remaining -= amt;
+  for (const p of S.payments || []) {
+    for (const a of (Array.isArray(p.allocations) ? p.allocations : [])) {
+      if (a.invoiceId === inv.id) paidLines.push({ date: p.date, amount: num(a.amount) });
+    }
   }
-  const paidTotal = Math.round((total - remaining) * 100) / 100;
-  lines.push(`المدفوع: ${money(paidTotal)}`);
+  paidLines.sort((a, b) => new Date(a.date) - new Date(b.date));
+  const paid = invoicePaid(inv);
+  const rest = invoiceRemaining(inv);
+  lines.push(`المدفوع: ${money(paid)}`);
   if (paidLines.length > 1) {
     paidLines.forEach((p) => {
       const d = new Date(p.date);
@@ -95,11 +92,11 @@ export function invoiceStatementText(inv) {
       lines.push(`• دفعة ${dd}: ${money(p.amount)}`);
     });
   }
-  if (remaining <= 0.5) {
+  if (rest <= 0.5) {
     lines.push('مدفوعة بالكامل ✅');
     lines.push('الباقي: صفر جنيه');
   } else {
-    lines.push(`الباقي: ${money(remaining)}`);
+    lines.push(`الباقي: ${money(rest)}`);
   }
   lines.push(`شكرًا — ${businessName()}`);
   return lines.join('\n');
@@ -107,7 +104,7 @@ export function invoiceStatementText(inv) {
 
 /* تذكير بالباقي على فاتورة */
 export function reminderText(inv) {
-  const rest = num(inv.total) - num(inv.paidAmount);
+  const rest = invoiceRemaining(inv);
   const lines = [
     `الأستاذ ${inv.customerName || 'عميل'}، تحية طيبة.`,
     `تذكير بسيط بالباقي على فاتورة ${inv.number || ''}: ${money(rest)}`,
