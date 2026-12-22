@@ -1,10 +1,10 @@
 // المشتريات — فواتير الشراء من الموردين
-import { S, activeItems, activeWarehouses, mainWarehouse, itemById, supplierById, nextPurchaseNumber, purchaseRemaining, stockOf, costPerUnitOf } from '../state.js?v=1797973145';
-import { add, update } from '../db.js?v=1797973145';
-import { esc, EGP, num, qtyTxt, toast, dayKey, fmtDateShort, fmtDate, fmtTime, uid, modal, confirmBox } from '../util.js?v=1797973145';
-import { icon } from '../icons.js?v=1797973145';
-import { delBtn, runDelete, selBox, selBar, bindSelection } from '../purge.js?v=1797973145';
-import { logEvent } from '../audit.js?v=1797973145';
+import { S, activeItems, activeWarehouses, mainWarehouse, itemById, supplierById, nextPurchaseNumber, purchaseRemaining, stockOf, costPerUnitOf } from '../state.js?v=1797973539';
+import { add, update } from '../db.js?v=1797973539';
+import { esc, EGP, num, qtyTxt, toast, dayKey, fmtDateShort, fmtDate, fmtTime, uid, modal, confirmBox } from '../util.js?v=1797973539';
+import { icon } from '../icons.js?v=1797973539';
+import { delBtn, runDelete, selBox, selBar, bindSelection, recomputeCost } from '../purge.js?v=1797973539';
+import { logEvent } from '../audit.js?v=1797973539';
 
 const sel = new Set();
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
@@ -205,7 +205,7 @@ function renderForm(el) {
   const supSel = el.querySelector('#pSup');
   supSel.onchange = () => {
     if (supSel.value === '__new') {
-      import('./suppliers.js?v=1797973145').then(({ supplierModal }) => {
+      import('./suppliers.js?v=1797973539').then(({ supplierModal }) => {
         supplierModal(() => { render(el, 'new'); });
       });
       supSel.value = d.supplierId || '';
@@ -373,6 +373,7 @@ export async function cancelPurchase(p, after) {
       });
     }
     await update('purchases', p.id, { canceled: true, canceledAt: now });
+    for (const l of p.lines || []) await recomputeCost(l.itemId);
     logEvent('purchase_cancel', p.number || '', p.supplierName || '');
     toast('اتلغت فاتورة الشراء', 'ok');
     after && after();

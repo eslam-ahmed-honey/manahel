@@ -1,13 +1,13 @@
 // عناصر مشتركة: القائمة، الفاتورة، الطباعة، واتساب
-import { S, itemById, customerById, stockOf, invoicePaid, invoiceRemaining, allocationsOf, allocatedTo } from './state.js?v=1797973145';
-import { runDelete } from './purge.js?v=1797973145';
-import { esc, EGP, fmtDate, fmtTime, num, qtyTxt, modal, toast, confirmBox, vibrate, seasonLabel } from './util.js?v=1797973145';
-import { remove, update, add } from './db.js?v=1797973145';
-import { icon } from './icons.js?v=1797973145';
-import { logEvent } from './audit.js?v=1797973145';
-import { MORE_ITEMS } from './menu.js?v=1797973145';
-import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1797973145';
-import { openReturnModal } from './returnlog.js?v=1797973145';
+import { S, itemById, customerById, stockOf, invoicePaid, invoiceRemaining, allocationsOf, allocatedTo } from './state.js?v=1797973539';
+import { runDelete } from './purge.js?v=1797973539';
+import { esc, EGP, fmtDate, fmtTime, num, qtyTxt, modal, toast, confirmBox, vibrate, seasonLabel } from './util.js?v=1797973539';
+import { remove, update, add } from './db.js?v=1797973539';
+import { icon } from './icons.js?v=1797973539';
+import { logEvent } from './audit.js?v=1797973539';
+import { MORE_ITEMS } from './menu.js?v=1797973539';
+import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1797973539';
+import { openReturnModal } from './returnlog.js?v=1797973539';
 
 export function showMoreMenu() {
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -396,6 +396,21 @@ export async function cancelInvoice(inv) {
       });
     }
     await update('invoices', inv.id, { canceled: true, canceledAt: now });
+    // لو الفاتورة كانت من بضاعة أمانة: الكميات ترجع لرصيد الأمانة عند المحل
+    if (inv.fromConsignment) {
+      const cons = (S.consignments || []).find((c) => c.id === inv.fromConsignment);
+      if (cons) {
+        const nl = (cons.lines || []).map((l) => {
+          const hit = (inv.lines || []).find((x) => x.itemId === l.itemId);
+          return hit ? { ...l, soldQty: Math.max(0, Math.round((num(l.soldQty) - num(hit.qty)) * 1000) / 1000) } : l;
+        });
+        await update('consignments', cons.id, { lines: nl, invoiceIds: (cons.invoiceIds || []).filter((x) => x !== inv.id) });
+      }
+    }
+    // الطلبية اللي عملت الفاتورة ترجع مفتوحة
+    for (const o of (S.orders || []).filter((x) => x.invoiceId === inv.id)) {
+      await update('orders', o.id, { status: 'open', invoiceId: '', invoiceNumber: '', doneAt: '' });
+    }
     logEvent('invoice_cancel', inv.number || '', inv.customerName || '');
     toast('اتلغت ورجعت للمخزن', 'ok');
     return true;

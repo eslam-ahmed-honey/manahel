@@ -1,9 +1,9 @@
 // الحذف النهائي — تحذير واضح، وبعدين بيعكس كل آثار المستند ويمسحه خلاص
-import { S, invoiceById, customerById, supplierById, itemById, customerDebt, supplierDebt, purchaseRemaining, invoiceRemaining, allocatedTo, cashBalance } from './state.js?v=1797973145';
-import { update, remove } from './db.js?v=1797973145';
-import { num, esc, EGP, toast, modal, qtyTxt, fmtDate } from './util.js?v=1797973145';
-import { icon } from './icons.js?v=1797973145';
-import { logEvent } from './audit.js?v=1797973145';
+import { S, invoiceById, customerById, supplierById, itemById, customerDebt, supplierDebt, purchaseRemaining, invoiceRemaining, allocatedTo, cashBalance } from './state.js?v=1797973539';
+import { update, remove } from './db.js?v=1797973539';
+import { num, esc, EGP, toast, modal, qtyTxt, fmtDate } from './util.js?v=1797973539';
+import { icon } from './icons.js?v=1797973539';
+import { logEvent } from './audit.js?v=1797973539';
 
 const r2 = (n) => Math.round(num(n) * 100) / 100;
 const r3 = (n) => Math.round(num(n) * 1000) / 1000;
@@ -60,7 +60,7 @@ async function dropMovements(refType, refId) {
 }
 
 /* إعادة حساب تكلفة الصنف من فواتير الشراء الباقية (متوسط مرجّح) */
-async function recomputeCost(itemId) {
+export async function recomputeCost(itemId) {
   const rows = [];
   for (const p of S.purchases || []) {
     if (p.canceled) continue;
