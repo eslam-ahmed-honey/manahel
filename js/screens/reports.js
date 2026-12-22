@@ -1,11 +1,11 @@
 // التقارير — شاشات جوه شاشة «التقارير»
-import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg, hiveExpensesIn, hiveExpensesTotal, seasonsOverlapping, seasonReport, agedDebt, returnsIn, returnsTotal, realCostOfSeason, realCostByType, seasonAt, productionKg, productionsIn } from '../state.js?v=1797969910';
-import { esc, EGP, num, qtyTxt, fmtDate, dayKey, monthStart, toDate, toast, seasonLabel } from '../util.js?v=1797969910';
-import { icon } from '../icons.js?v=1797969910';
-import { printReport } from '../ui.js?v=1797969910';
-import { sendWhatsApp } from '../messages.js?v=1797969910';
-import { exportMonthReport, exportInvoices, exportStock, exportOrders } from '../excel.js?v=1797969910';
-import { showWeekly, currentWeeklyReport, buildWeeklyReport, weekKeyOf } from '../weekly.js?v=1797969910';
+import { S, invoicesIn, salesTotal, cogsFor, expensesIn, expensesTotal, totalDebt, customerDebt, stockOf, activeItems, totalStockKg, hiveExpensesIn, hiveExpensesTotal, seasonsOverlapping, seasonReport, agedDebt, returnsIn, returnsTotal, realCostOfSeason, realCostByType, seasonAt, productionKg, productionsIn } from '../state.js?v=1797969995';
+import { esc, EGP, num, qtyTxt, fmtDate, dayKey, monthStart, toDate, toast, seasonLabel } from '../util.js?v=1797969995';
+import { icon } from '../icons.js?v=1797969995';
+import { printReport } from '../ui.js?v=1797969995';
+import { sendWhatsApp } from '../messages.js?v=1797969995';
+import { exportMonthReport, exportInvoices, exportStock, exportOrders } from '../excel.js?v=1797969995';
+import { showWeekly, currentWeeklyReport, buildWeeklyReport, weekKeyOf } from '../weekly.js?v=1797969995';
 
 let period = 'month';
 let repMonth = monthStart(new Date());
@@ -141,7 +141,8 @@ function realCostCard() {
   const season = seasonAt(new Date());
   const rc = season ? realCostOfSeason(season) : null;
   const types = realCostByType().filter((t) => t.kg > 0);
-  if (!rc) return '';
+  // الكارت ده للموسم بس — مش بيظهر غير لما يبقى فيه إنتاج مسجل
+  if (!rc || !(rc.kg > 0)) return '';
   const rows = types.slice(0, 6).map((t) => `<div class="cart-line">
       <span class="nm" style="font-size:14px">${esc(t.type)} <span style="color:var(--muted);font-size:12px">(${qtyTxt(t.kg)} ك)</span></span>
       <span class="end" style="font-size:14px">${t.costPerKg === null ? '—' : EGP(t.costPerKg)}<span style="display:block;font-size:11px;color:var(--muted);font-weight:600">نصيبه من المشترك ${EGP(t.shared)}</span></span>
