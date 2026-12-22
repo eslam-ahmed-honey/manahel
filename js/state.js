@@ -1,6 +1,6 @@
 // حالة التطبيق والحسابات المشتقة
-import { watch, add, update, isCloud, dbState } from './db.js?v=1797931996';
-import { num, dayKey, toDate, todayKey, uid } from './util.js?v=1797931996';
+import { watch, add, update, isCloud, dbState } from './db.js?v=1797932143';
+import { num, dayKey, toDate, todayKey, uid } from './util.js?v=1797932143';
 
 export const S = {
   items: [], warehouses: [], movements: [], invoices: [], customers: [],

@@ -1,12 +1,12 @@
 // النسخة الاحتياطية: حفظ كل البيانات في ملف، واسترجاعها
-import { S } from '../state.js?v=1797931996';
-import { add, remove, update } from '../db.js?v=1797931996';
-import { esc, toast, modal, fmtDate, fmtTime, downloadJson } from '../util.js?v=1797931996';
+import { S } from '../state.js?v=1797932143';
+import { add, remove, update } from '../db.js?v=1797932143';
+import { esc, toast, modal, fmtDate, fmtTime, downloadJson } from '../util.js?v=1797932143';
 
 const LAST_KEY = 'manahel-last-backup';
 const lastBackupAt = () => { try { return localStorage.getItem(LAST_KEY) || ''; } catch (e) { return ''; } };
 const setLastBackupAt = (v) => { try { localStorage.setItem(LAST_KEY, v); } catch (e) {} };
-import { icon } from '../icons.js?v=1797931996';
+import { icon } from '../icons.js?v=1797932143';
 
 const COLLS = ['items', 'warehouses', 'movements', 'invoices', 'customers', 'payments', 'expenses', 'recurring', 'weeklyReports'];
 

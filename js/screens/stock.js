@@ -1,8 +1,8 @@
 // المخزن
-import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, itemById, minStockOf } from '../state.js?v=1797931996';
-import { add } from '../db.js?v=1797931996';
-import { esc, EGP, num, qtyTxt, toast, modal, fmtDate, fmtTime, uid, dayKey, unitOptionsHtml, resolveUnit, vibrate } from '../util.js?v=1797931996';
-import { icon } from '../icons.js?v=1797931996';
+import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, itemById, minStockOf } from '../state.js?v=1797932143';
+import { add } from '../db.js?v=1797932143';
+import { esc, EGP, num, qtyTxt, toast, modal, fmtDate, fmtTime, uid, dayKey, unitOptionsHtml, resolveUnit, vibrate } from '../util.js?v=1797932143';
+import { icon } from '../icons.js?v=1797932143';
 
 const IN_REASONS = { production: 'إنتاج', purchase: 'شراء', sale_return: 'مرتجع بيع', adjust_in: 'تسوية زيادة', count_in: 'تسوية جرد', sale_cancel: 'إلغاء بيعة', sale_edit: 'تعديل فاتورة' };
 const OUT_REASONS = { damage: 'تالف', gift: 'هدية', personal: 'استهلاك شخصي', adjust_out: 'تسوية نقص', count_out: 'تسوية جرد', sample: 'عينة', sale_edit: 'تعديل فاتورة' };
@@ -38,7 +38,7 @@ export function render(el) {
         <div class="list-row stk-row" data-row="${it.id}">
           <span class="grow">
             <span class="t">${esc(it.name)}</span>
-            <span class="s">${esc(it.unitLabel || '')} • جملة ${EGP(it.wholesalePrice)} • قطاعي ${EGP(it.retailPrice)}</span>
+            <span class="s">${esc(it.unitLabel || '')} • قطاعي ${EGP(it.retailPrice)}</span>
           </span>
           <span class="stepper">
             <button data-act="minus" aria-label="أنقص">−</button>
