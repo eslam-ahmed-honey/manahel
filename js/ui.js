@@ -1,9 +1,9 @@
 // عناصر مشتركة: القائمة، الفاتورة، الطباعة، واتساب
-import { S, itemById, customerById, stockOf, invoicePaid, invoiceRemaining, allocationsOf, allocatedTo } from './state.js?v=1797949697';
-import { esc, EGP, fmtDate, fmtTime, num, qtyTxt, modal, toast, confirmBox, vibrate } from './util.js?v=1797949697';
-import { remove, update, add } from './db.js?v=1797949697';
-import { icon } from './icons.js?v=1797949697';
-import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1797949697';
+import { S, itemById, customerById, stockOf, invoicePaid, invoiceRemaining, allocationsOf, allocatedTo } from './state.js?v=1797949858';
+import { esc, EGP, fmtDate, fmtTime, num, qtyTxt, modal, toast, confirmBox, vibrate } from './util.js?v=1797949858';
+import { remove, update, add } from './db.js?v=1797949858';
+import { icon } from './icons.js?v=1797949858';
+import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1797949858';
 
 export function showMoreMenu() {
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -24,6 +24,7 @@ export function showMoreMenu() {
         ${item('prices', 'money', 'قايمة الأسعار', 'أسعار قطاعي وجملة جاهزة للإرسال')}
         ${item('priceadjust', 'money', 'تعديل الأسعار', 'زوّد كل الأسعار بنسبة واحدة')}
         ${item('orders', 'sell', 'الطلبيات', 'طلبات العملاء لحد التسليم')}
+        ${item('qrcards', 'barcode', 'كروت المنتجات', 'ورقة كروت فيها QR بتفتح موقع المنحل')}
         ${item('hives', 'box', 'الخلايا', 'تغذية وعلاج وضم — وتذكير بالمعاد')}
         ${item('count', 'box', 'جرد', 'عدّ البضاعة وتسوية الفرق')}
         ${item('backup', 'download', 'نسخة احتياطية', 'احفظ أو رجّع نسخة من بياناتك')}

@@ -310,6 +310,20 @@ input,select,textarea{max-width:100%;box-sizing:border-box}
 .invoice-paper .ip-note{font-size:11px;color:#444;margin-top:6px}
 .invoice-paper .ip-foot{margin-top:14px;text-align:center;font-size:11px;color:#444;border-top:1px dashed #999;padding-top:8px}
 
+/* ---------- كروت QR ---------- */
+.qr-prev{overflow:hidden;border-radius:12px;background:#fff}
+.qr-sheet{width:190mm;background:#fff;color:#000;font-family:'Cairo',Tahoma,sans-serif;direction:rtl;margin:0 auto}
+.qr-grid{display:grid;grid-template-columns:repeat(2,1fr)}
+.qr-grid[data-per="6"]{grid-auto-rows:92mm}
+.qr-grid[data-per="8"]{grid-auto-rows:69mm}
+.qr-card{border:1px dashed #bbb;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4mm;gap:1mm}
+.qr-card .qr-img{width:46mm;height:46mm;line-height:0}
+.qr-grid[data-per="8"] .qr-card .qr-img{width:38mm;height:38mm}
+.qr-card .qr-img svg{width:100%;height:100%;display:block}
+.qr-card .qr-name{font-size:13pt;font-weight:900;margin-top:2mm;color:#111}
+.qr-card .qr-tag{font-size:9pt;color:#333}
+.qr-card .qr-wa{font-size:9pt;font-weight:700;color:#7A5A20}
+
 /* ---------- تقرير شهري ---------- */
 .report-paper{font-family:'Cairo',Tahoma,sans-serif;color:#000;direction:rtl;font-size:13px}
 .report-paper .rp-head{text-align:center;border-bottom:2.5px solid #C8871B;padding-bottom:8px;margin-bottom:12px}
