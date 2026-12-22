@@ -1,10 +1,10 @@
 // بضاعة أمانة — بضاعة بتسلمها لمحل، بتخرج من المخزن من غير ما تتحسب بيع
-import { S, activeItems, activeWarehouses, mainWarehouse, itemById, customerById, nextInvoiceNumber, stockOf } from '../state.js?v=1797968732';
-import { add, update } from '../db.js?v=1797968732';
-import { esc, EGP, num, qtyTxt, toast, modal, fmtDate, fmtDateShort, dayKey, todayKey, confirmBox, uid } from '../util.js?v=1797968732';
-import { icon } from '../icons.js?v=1797968732';
-import { whatsappPreview, money, businessName, dateTimeText } from '../messages.js?v=1797968732';
-import { showInvoice } from '../ui.js?v=1797968732';
+import { S, activeItems, activeWarehouses, mainWarehouse, itemById, customerById, nextInvoiceNumber, stockOf } from '../state.js?v=1797968793';
+import { add, update } from '../db.js?v=1797968793';
+import { esc, EGP, num, qtyTxt, toast, modal, fmtDate, fmtDateShort, dayKey, todayKey, confirmBox, uid } from '../util.js?v=1797968793';
+import { icon } from '../icons.js?v=1797968793';
+import { whatsappPreview, money, businessName, dateTimeText } from '../messages.js?v=1797968793';
+import { showInvoice } from '../ui.js?v=1797968793';
 
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const r3 = (n) => Math.round((Number(n) || 0) * 1000) / 1000;
