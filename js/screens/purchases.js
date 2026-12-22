@@ -1,8 +1,8 @@
 // المشتريات — فواتير الشراء من الموردين
-import { S, activeItems, activeWarehouses, mainWarehouse, itemById, supplierById, nextPurchaseNumber, purchaseRemaining, stockOf, costPerUnitOf } from '../state.js?v=1797967870';
-import { add, update } from '../db.js?v=1797967870';
-import { esc, EGP, num, qtyTxt, toast, dayKey, fmtDateShort, fmtDate, fmtTime, uid, modal, confirmBox } from '../util.js?v=1797967870';
-import { icon } from '../icons.js?v=1797967870';
+import { S, activeItems, activeWarehouses, mainWarehouse, itemById, supplierById, nextPurchaseNumber, purchaseRemaining, stockOf, costPerUnitOf } from '../state.js?v=1797967993';
+import { add, update } from '../db.js?v=1797967993';
+import { esc, EGP, num, qtyTxt, toast, dayKey, fmtDateShort, fmtDate, fmtTime, uid, modal, confirmBox } from '../util.js?v=1797967993';
+import { icon } from '../icons.js?v=1797967993';
 
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const r3 = (n) => Math.round((Number(n) || 0) * 1000) / 1000;
@@ -193,7 +193,7 @@ function renderForm(el) {
   const supSel = el.querySelector('#pSup');
   supSel.onchange = () => {
     if (supSel.value === '__new') {
-      import('./suppliers.js?v=1797967870').then(({ supplierModal }) => {
+      import('./suppliers.js?v=1797967993').then(({ supplierModal }) => {
         supplierModal(() => { render(el, 'new'); });
       });
       supSel.value = d.supplierId || '';
@@ -204,6 +204,8 @@ function renderForm(el) {
   el.querySelector('#pDisc').oninput = syncTotals;
   el.querySelector('#pWh').onchange = () => { draft.warehouseId = el.querySelector('#pWh').value; };
   el.querySelector('#pNote').oninput = () => { draft.note = el.querySelector('#pNote').value; };
+  const paidInp = el.querySelector('#pPaid');
+  if (paidInp) paidInp.oninput = () => { draft.paid = paidInp.value; };
   el.querySelectorAll('#pPaySeg button').forEach((b) => {
     b.onclick = () => {
       draft.payment = b.dataset.pay;
@@ -218,6 +220,13 @@ function renderForm(el) {
 
 async function savePurchase(el) {
   const d = ensureDraft();
+  // اقرأ اللي على الشاشة قبل الحفظ (المورد والخصم والدفعة والملاحظة)
+  const dom = (sel) => el.querySelector(sel);
+  const supEl = dom('#pSup'); if (supEl && supEl.value && supEl.value !== '__new') d.supplierId = supEl.value;
+  const discEl = dom('#pDisc'); if (discEl) d.discount = num(discEl.value);
+  const paidEl = dom('#pPaid'); if (paidEl) d.paid = paidEl.value;
+  const whEl = dom('#pWh'); if (whEl) d.warehouseId = whEl.value;
+  const noteEl = dom('#pNote'); if (noteEl) d.note = noteEl.value;
   if (!d.supplierId) { toast('اختار المورد', 'err'); return; }
   if (!d.lines.size) { toast('ضيف صنف واحد على الأقل', 'err'); return; }
   const sup = supplierById(d.supplierId);
