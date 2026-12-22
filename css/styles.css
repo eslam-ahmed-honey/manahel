@@ -74,6 +74,20 @@ a{color:inherit;text-decoration:none}
 .sec-num{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;margin-inline-end:6px;border-radius:7px;background:var(--honey-soft,#F7EFDD);color:#7A5A20;font-size:13px;font-weight:800;font-feature-settings:"locl" 0;font-variant-numeric:lining-nums tabular-nums}
 [lang="en"]{font-feature-settings:"locl" 0}
 
+
+/* ===== الأرباح ===== */
+.profit-hero{background:linear-gradient(160deg,var(--honey-soft),var(--card));border-color:color-mix(in srgb,var(--honey) 26%,var(--line));text-align:center;padding:18px 14px 14px}
+.profit-hero .ph-k{font-size:13px;color:var(--muted);font-weight:700}
+.profit-hero .ph-v{font-size:38px;font-weight:900;letter-spacing:-1px;line-height:1.15;margin:2px 0 2px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.profit-hero .ph-s{font-size:12px;color:var(--muted)}
+.profit-hero .ph-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;border-top:1px dashed color-mix(in srgb,var(--honey) 30%,var(--line));padding-top:12px}
+.profit-hero .ph-grid div{display:flex;flex-direction:column;gap:3px}
+.profit-hero .ph-grid span{font-size:11px;color:var(--muted)}
+.profit-hero .ph-grid b{font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 12px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:9px 14px;font-size:14px;font-weight:700;cursor:pointer}
+.chip.on{background:var(--honey);border-color:var(--honey);color:#fff}
+
 /* ===== cards ===== */
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow-sm);padding:var(--s3)}
 .card + .card{margin-top:var(--s2)}
