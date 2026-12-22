@@ -1,11 +1,11 @@
 // الموردين — اللي بنشتري منهم، ورصيد كل واحد
-import { S, supplierById, supplierDebt, totalSupplierDebt, supplierPurchases, supplierPaymentsOf, purchaseRemaining, activeWarehouses, mainWarehouse } from '../state.js?v=1797972688';
-import { add, update } from '../db.js?v=1797972688';
-import { esc, EGP, num, toast, modal, fmtDate, fmtTime, confirmBox, dayKey } from '../util.js?v=1797972688';
-import { icon } from '../icons.js?v=1797972688';
-import { logEvent } from '../audit.js?v=1797972688';
-import { whatsappPreview, money, businessName, dateTimeText } from '../messages.js?v=1797972688';
-import { showPurchase, startPurchase } from './purchases.js?v=1797972688';
+import { S, supplierById, supplierDebt, totalSupplierDebt, supplierPurchases, supplierPaymentsOf, purchaseRemaining, activeWarehouses, mainWarehouse } from '../state.js?v=1797973145';
+import { add, update } from '../db.js?v=1797973145';
+import { esc, EGP, num, toast, modal, fmtDate, fmtTime, confirmBox, dayKey } from '../util.js?v=1797973145';
+import { icon } from '../icons.js?v=1797973145';
+import { logEvent } from '../audit.js?v=1797973145';
+import { whatsappPreview, money, businessName, dateTimeText } from '../messages.js?v=1797973145';
+import { showPurchase, startPurchase } from './purchases.js?v=1797973145';
 
 export const SUP_TYPES = [
   { id: 'beekeeper', label: 'نحّال' },
@@ -125,6 +125,7 @@ export function supplierPage(sid, after) {
     return `<div class="list-row">
       <span class="grow"><span class="t">دفعة</span><span class="s">${fmtDate(e.date)} ${fmtTime(e.date)}${e.p.note ? ' • ' + esc(e.p.note) : ''}</span></span>
       <span class="end" style="color:#1F7A4D">−${EGP(num(e.p.amount))}</span>
+      ${delBtn('supplierPayment', e.p.id, true)}
     </div>`;
   }).reverse().join('');
 

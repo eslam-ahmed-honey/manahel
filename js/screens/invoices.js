@@ -1,15 +1,17 @@
 // أرشيف الفواتير — كل بيعة فاتورة مستقلة، وترجع لأي فاتورة في أي وقت
-import { S } from '../state.js?v=1797972688';
-import { esc, EGP, num, fmtDateShort, fmtTime, toDate, toast } from '../util.js?v=1797972688';
-import { icon } from '../icons.js?v=1797972688';
-import { showInvoice } from '../ui.js?v=1797972688';
-import { exportInvoices } from '../excel.js?v=1797972688';
+import { S } from '../state.js?v=1797973145';
+import { esc, EGP, num, fmtDateShort, fmtTime, toDate, toast } from '../util.js?v=1797973145';
+import { icon } from '../icons.js?v=1797973145';
+import { showInvoice } from '../ui.js?v=1797973145';
+import { exportInvoices } from '../excel.js?v=1797973145';
+import { delBtn, selBox, selBar, bindSelection } from '../purge.js?v=1797973145';
 
 let q = '';
 let fromDate = '';
 let untilDate = '';
 let type = 'all';
 let status = 'all';
+const sel = new Set();
 
 export function render(el) {
   const all = S.invoices.slice().sort((a, b) => new Date(b.date) - new Date(a.date));
@@ -54,15 +56,19 @@ export function render(el) {
 
     <button class="btn btn-ghost btn-block" id="invXls" style="margin-bottom:12px">${icon('download', 'ic-sm')} تصدير إكسيل</button>
 
+    ${selBar(shown.filter((i) => sel.has(i.id)).length, shown.filter((i) => sel.has(i.id)).reduce((a, i) => a + num(i.total), 0))}
+
     ${shown.length ? `<div class="list">${shown.map((inv) => {
       const ch = inv.channel === 'wholesale' ? 'جملة' : 'قطاعي';
       const pay = inv.payment === 'credit' ? 'آجل' : 'كاش';
       return `<div class="list-row inv-row" data-inv="${inv.id}" style="cursor:pointer">
+        ${selBox(inv.id, sel.has(inv.id))}
         <span class="grow">
           <span class="t">${esc(inv.number || '')}${inv.canceled ? ' <span class="badge danger" style="font-size:10px">ملغية</span>' : ''}</span>
           <span class="s">${fmtDateShort(inv.date)} ${fmtTime(inv.date)} • ${esc(inv.customerName || 'عميل نقدي')} • ${ch} / ${pay}</span>
         </span>
         <span class="end" style="${inv.canceled ? 'text-decoration:line-through;color:var(--muted)' : ''}">${EGP(inv.total)}</span>
+        ${delBtn('invoice', inv.id, true)}
       </div>`;
     }).join('')}</div>` : '<div class="empty">مفيش فواتير بالفلتر ده</div>'}
     ${rows.length > shown.length ? `<div class="hint" style="text-align:center;margin-top:10px">بيظهر أول ${shown.length} فاتورة — استخدم الفلتر لو عايز توصل لفاتورة أقدم</div>` : ''}
@@ -94,5 +100,11 @@ export function render(el) {
       const inv = S.invoices.find((i) => i.id === row.dataset.inv);
       if (inv) showInvoice(inv);
     };
+  });
+  bindSelection(el, sel, {
+    kind: 'invoice',
+    allIds: () => shown.map((i) => i.id),
+    docsOf: (ids) => ids.map((id) => S.invoices.find((x) => x.id === id)).filter(Boolean),
+    rerender: () => render(el),
   });
 }

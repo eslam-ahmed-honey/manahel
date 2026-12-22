@@ -1,12 +1,14 @@
 // المصاريف (عادية + دورية)
-import { S, expensesTotal, cycleLabel, recurringDue, advanceDue, postDueRecurring, activeWarehouses, isHiveExpense, warehouseName } from '../state.js?v=1797972688';
-import { add, update, remove } from '../db.js?v=1797972688';
-import { esc, EGP, num, toast, modal, fmtDate, dayKey, confirmBox } from '../util.js?v=1797972688';
-import { icon } from '../icons.js?v=1797972688';
-import { logEvent } from '../audit.js?v=1797972688';
+import { S, expensesTotal, cycleLabel, recurringDue, advanceDue, postDueRecurring, activeWarehouses, isHiveExpense, warehouseName } from '../state.js?v=1797973145';
+import { add, update, remove } from '../db.js?v=1797973145';
+import { esc, EGP, num, toast, modal, fmtDate, dayKey, confirmBox } from '../util.js?v=1797973145';
+import { purgeExpense, selBox, selBar, bindSelection } from '../purge.js?v=1797973145';
+import { icon } from '../icons.js?v=1797973145';
+import { logEvent } from '../audit.js?v=1797973145';
 
 let tab = 'normal';
 let whFilter = 'all';
+const sel = new Set();
 const CATS = ['إيجار', 'كهربا', 'عمالة', 'نقل ومواصلات', 'علف وتغذية', 'علاج وخلايا', 'اشتراكات', 'صيانة', 'أخرى'];
 
 export function render(el) {
@@ -37,8 +39,10 @@ export function render(el) {
         <button type="button" class="chip ${whFilter === '__none' ? 'on' : ''}" data-wh="__none">بدون منحل</button>
       </div>` : ''}
       <button class="btn btn-primary btn-block" id="addExp" style="margin-bottom:12px">+ مصروف جديد</button>
+      ${selBar(rows.filter((e) => sel.has(e.id) && !isHiveExpense(e)).length, rows.filter((e) => sel.has(e.id) && !isHiveExpense(e)).reduce((a, e) => a + num(e.amount), 0))}
       <div class="list">
         ${rows.map((e) => `<div class="list-row" data-eid="${esc(e.id)}" style="cursor:pointer">
+          ${isHiveExpense(e) ? '' : selBox(e.id, sel.has(e.id))}
           <span class="ico-box">${icon(isHiveExpense(e) ? 'box' : 'wallet')}</span>
           <span class="grow"><span class="t">${esc(e.category || 'مصروف')}${isHiveExpense(e) ? ' <span class="badge" style="font-size:10px">من سجل الخلايا</span>' : ''}</span><span class="s">${fmtDate(e.date)}${e.note ? ' • ' + esc(e.note) : ''}${e.warehouseId ? ' • ' + esc(warehouseName(e.warehouseId)) : ''}${e.auto && !isHiveExpense(e) ? ' • تلقائي' : ''}</span></span>
           <span class="end">${EGP(e.amount)}</span>
@@ -81,6 +85,12 @@ export function render(el) {
       if (isHiveExpense(e)) { hiveExpenseInfo(e); return; }
       expenseModal(() => render(el), e);
     };
+  });
+  bindSelection(el, sel, {
+    kind: 'expense',
+    allIds: () => rows.filter((e) => !isHiveExpense(e)).map((e) => e.id),
+    docsOf: (ids) => ids.map((id) => S.expenses.find((x) => x.id === id)).filter((x) => x && !isHiveExpense(x)),
+    rerender: () => render(el),
   });
   const chips = el.querySelector('#whChips');
   if (chips) chips.querySelectorAll('.chip').forEach((b) => {
@@ -154,7 +164,8 @@ function expenseModal(after, existing) {
   const del = m.el.querySelector('#delExp');
   if (del) del.onclick = async () => {
     m.close();
-    if (await confirmBox('حذف المصروف', 'متأكد؟', 'احذف', true)) { await remove('expenses', existing.id); logEvent('expense_delete', existing.category || '', existing.amount + ' ج'); toast('اتحذف', 'ok'); after && after(); }
+    const ok = await purgeExpense(existing.id);
+    if (ok && after) after();
   };
 }
 

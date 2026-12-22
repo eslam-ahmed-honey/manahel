@@ -1,10 +1,10 @@
 // الأرصدة الافتتاحية — مرة واحدة في البداية
-import { S, activeItems, stockOf, customerOpening, supplierOpening, openingStockQty, hasOpeningStock, costPerUnitOf } from '../state.js?v=1797972688';
-import { add, update } from '../db.js?v=1797972688';
-import { esc, EGP, num, qtyTxt, toast, todayKey, uid } from '../util.js?v=1797972688';
-import { icon } from '../icons.js?v=1797972688';
-import { logEvent } from '../audit.js?v=1797972688';
-import { cashModal } from './treasury.js?v=1797972688';
+import { S, activeItems, stockOf, customerOpening, supplierOpening, openingStockQty, hasOpeningStock, costPerUnitOf } from '../state.js?v=1797973145';
+import { add, update } from '../db.js?v=1797973145';
+import { esc, EGP, num, qtyTxt, toast, todayKey, uid } from '../util.js?v=1797973145';
+import { icon } from '../icons.js?v=1797973145';
+import { logEvent } from '../audit.js?v=1797973145';
+import { cashModal } from './treasury.js?v=1797973145';
 
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const r3 = (n) => Math.round((Number(n) || 0) * 1000) / 1000;

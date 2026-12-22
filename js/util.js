@@ -145,7 +145,7 @@ export function confirmBox(title, text, okLabel = 'تأكيد', danger = false) 
   return new Promise((resolve) => {
     let done = false;
     const m = modal({
-      title, body: '<p style="margin:0;color:#5A4A33">' + esc(text) + '</p>',
+      title, body: '<p style="margin:0;color:#5A4A33;white-space:pre-line;line-height:1.75">' + esc(text) + '</p>',
       actions: [
         { label: 'إلغاء', cls: 'btn-ghost', onClick: () => { done = true; resolve(false); } },
         { label: okLabel, cls: danger ? 'btn-danger' : 'btn-primary', onClick: () => { done = true; resolve(true); } },

@@ -1,10 +1,12 @@
 // المشتريات — فواتير الشراء من الموردين
-import { S, activeItems, activeWarehouses, mainWarehouse, itemById, supplierById, nextPurchaseNumber, purchaseRemaining, stockOf, costPerUnitOf } from '../state.js?v=1797972688';
-import { add, update } from '../db.js?v=1797972688';
-import { esc, EGP, num, qtyTxt, toast, dayKey, fmtDateShort, fmtDate, fmtTime, uid, modal, confirmBox } from '../util.js?v=1797972688';
-import { icon } from '../icons.js?v=1797972688';
-import { logEvent } from '../audit.js?v=1797972688';
+import { S, activeItems, activeWarehouses, mainWarehouse, itemById, supplierById, nextPurchaseNumber, purchaseRemaining, stockOf, costPerUnitOf } from '../state.js?v=1797973145';
+import { add, update } from '../db.js?v=1797973145';
+import { esc, EGP, num, qtyTxt, toast, dayKey, fmtDateShort, fmtDate, fmtTime, uid, modal, confirmBox } from '../util.js?v=1797973145';
+import { icon } from '../icons.js?v=1797973145';
+import { delBtn, runDelete, selBox, selBar, bindSelection } from '../purge.js?v=1797973145';
+import { logEvent } from '../audit.js?v=1797973145';
 
+const sel = new Set();
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const r3 = (n) => Math.round((Number(n) || 0) * 1000) / 1000;
 
@@ -47,14 +49,17 @@ function renderList(el) {
       <div class="stat danger"><div class="k">باقي عليك</div><div class="v">${EGP(owed)}</div></div>
     </div>
     <button class="btn btn-primary btn-block" id="newPur" style="margin-bottom:12px">+ فاتورة شراء جديدة</button>
+    ${selBar(rows.filter((p) => sel.has(p.id)).length, rows.filter((p) => sel.has(p.id)).reduce((a, p) => a + num(p.total), 0))}
     ${rows.length ? `<div class="list">${rows.map((p) => `
       <div class="list-row" data-pur="${p.id}" style="cursor:pointer">
+        ${selBox(p.id, sel.has(p.id))}
         <span class="ico-box">${icon('arrowIn')}</span>
         <span class="grow">
           <span class="t">${esc(p.number || '')}${p.canceled ? ' <span class="badge danger" style="font-size:10px">ملغية</span>' : ''}</span>
           <span class="s">${fmtDateShort(p.date)} • ${esc(p.supplierName || 'مورد')} • ${p.payment === 'credit' ? 'آجل' : 'كاش'}${purchaseRemaining(p) > 0 ? ' • باقي ' + EGP(purchaseRemaining(p)) : ''}</span>
         </span>
         <span class="end" style="${p.canceled ? 'text-decoration:line-through;color:var(--muted)' : ''}">${EGP(p.total)}</span>
+        ${delBtn('purchase', p.id, true)}
       </div>`).join('')}</div>` : '<div class="empty">مفيش فواتير شراء — اضغط «فاتورة شراء جديدة»</div>'}
     <div style="height:20px"></div>
   `;
@@ -64,6 +69,12 @@ function renderList(el) {
       const p = (S.purchases || []).find((x) => x.id === row.dataset.pur);
       if (p) showPurchase(p, () => render(el));
     };
+  });
+  bindSelection(el, sel, {
+    kind: 'purchase',
+    allIds: () => rows.map((p) => p.id),
+    docsOf: (ids) => ids.map((id) => (S.purchases || []).find((x) => x.id === id)).filter(Boolean),
+    rerender: () => render(el),
   });
 }
 
@@ -194,7 +205,7 @@ function renderForm(el) {
   const supSel = el.querySelector('#pSup');
   supSel.onchange = () => {
     if (supSel.value === '__new') {
-      import('./suppliers.js?v=1797972688').then(({ supplierModal }) => {
+      import('./suppliers.js?v=1797973145').then(({ supplierModal }) => {
         supplierModal(() => { render(el, 'new'); });
       });
       supSel.value = d.supplierId || '';
@@ -334,6 +345,7 @@ export function showPurchase(p, after) {
       p.canceled ? null : {
         label: 'إلغاء الفاتورة', cls: 'btn-danger', onClick: () => { setTimeout(() => cancelPurchase(p, after), 60); },
       },
+      { label: 'حذف نهائي', cls: 'btn-danger', onClick: () => { setTimeout(() => runDelete('purchase', p.id), 60); } },
     ].filter(Boolean),
   });
   return m;

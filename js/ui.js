@@ -1,12 +1,13 @@
 // عناصر مشتركة: القائمة، الفاتورة، الطباعة، واتساب
-import { S, itemById, customerById, stockOf, invoicePaid, invoiceRemaining, allocationsOf, allocatedTo } from './state.js?v=1797972688';
-import { esc, EGP, fmtDate, fmtTime, num, qtyTxt, modal, toast, confirmBox, vibrate, seasonLabel } from './util.js?v=1797972688';
-import { remove, update, add } from './db.js?v=1797972688';
-import { icon } from './icons.js?v=1797972688';
-import { logEvent } from './audit.js?v=1797972688';
-import { MORE_ITEMS } from './menu.js?v=1797972688';
-import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1797972688';
-import { openReturnModal } from './returnlog.js?v=1797972688';
+import { S, itemById, customerById, stockOf, invoicePaid, invoiceRemaining, allocationsOf, allocatedTo } from './state.js?v=1797973145';
+import { runDelete } from './purge.js?v=1797973145';
+import { esc, EGP, fmtDate, fmtTime, num, qtyTxt, modal, toast, confirmBox, vibrate, seasonLabel } from './util.js?v=1797973145';
+import { remove, update, add } from './db.js?v=1797973145';
+import { icon } from './icons.js?v=1797973145';
+import { logEvent } from './audit.js?v=1797973145';
+import { MORE_ITEMS } from './menu.js?v=1797973145';
+import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1797973145';
+import { openReturnModal } from './returnlog.js?v=1797973145';
 
 export function showMoreMenu() {
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -179,6 +180,7 @@ export function showInvoice(inv) {
     inv.canceled
       ? null
       : { label: 'إلغاء الفاتورة', cls: 'btn-danger', onClick: () => { setTimeout(() => cancelInvoice(inv), 60); } },
+    { label: 'حذف نهائي', cls: 'btn-danger', onClick: () => { setTimeout(() => runDelete('invoice', inv.id), 60); } },
   ].filter(Boolean);
 
   const m = modal({
