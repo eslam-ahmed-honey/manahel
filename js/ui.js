@@ -1,13 +1,13 @@
 // عناصر مشتركة: القائمة، الفاتورة، الطباعة، واتساب
-import { S, itemById, customerById, stockOf, invoicePaid, invoiceRemaining, allocationsOf, allocatedTo } from './state.js?v=1797974429';
-import { runDelete } from './purge.js?v=1797974429';
-import { esc, EGP, fmtDate, fmtTime, num, qtyTxt, modal, toast, confirmBox, vibrate, seasonLabel } from './util.js?v=1797974429';
-import { remove, update, add } from './db.js?v=1797974429';
-import { icon } from './icons.js?v=1797974429';
-import { logEvent } from './audit.js?v=1797974429';
-import { MORE_ITEMS } from './menu.js?v=1797974429';
-import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1797974429';
-import { openReturnModal } from './returnlog.js?v=1797974429';
+import { S, itemById, customerById, stockOf, invoicePaid, invoiceRemaining, allocationsOf, allocatedTo } from './state.js?v=1798013628';
+import { runDelete } from './purge.js?v=1798013628';
+import { esc, EGP, fmtDate, fmtTime, num, qtyTxt, modal, toast, confirmBox, vibrate, seasonLabel } from './util.js?v=1798013628';
+import { remove, update, add } from './db.js?v=1798013628';
+import { icon } from './icons.js?v=1798013628';
+import { logEvent } from './audit.js?v=1798013628';
+import { MORE_ITEMS } from './menu.js?v=1798013628';
+import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1798013628';
+import { openReturnModal } from './returnlog.js?v=1798013628';
 
 export function showMoreMenu() {
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';

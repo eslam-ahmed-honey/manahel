@@ -1,9 +1,9 @@
 // المخزن
-import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, itemById, minStockOf } from '../state.js?v=1797974429';
-import { add } from '../db.js?v=1797974429';
-import { esc, EGP, num, qtyTxt, toast, modal, fmtDate, fmtTime, uid, dayKey, unitOptionsHtml, resolveUnit, vibrate } from '../util.js?v=1797974429';
-import { icon } from '../icons.js?v=1797974429';
-import { exportStock } from '../excel.js?v=1797974429';
+import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, itemById, minStockOf } from '../state.js?v=1798013628';
+import { add, update } from '../db.js?v=1798013628';
+import { esc, EGP, num, qtyTxt, toast, modal, fmtDate, fmtTime, uid, dayKey, unitOptionsHtml, resolveUnit, vibrate } from '../util.js?v=1798013628';
+import { icon } from '../icons.js?v=1798013628';
+import { exportStock } from '../excel.js?v=1798013628';
 
 const IN_REASONS = { production: 'إنتاج', purchase: 'شراء', sale_return: 'مرتجع بيع', adjust_in: 'تسوية زيادة', count_in: 'تسوية جرد', sale_cancel: 'إلغاء بيعة', sale_edit: 'تعديل فاتورة' };
 const OUT_REASONS = { damage: 'تالف', gift: 'هدية', personal: 'استهلاك شخصي', adjust_out: 'تسوية نقص', count_out: 'تسوية جرد', sample: 'عينة', sale_edit: 'تعديل فاتورة' };
@@ -174,7 +174,8 @@ export function movementModal(dir, after, presetItemId) {
       <div class="grid2">
         <label class="field"><span>التاريخ</span><input class="input" id="mDate" type="date" value="${dayKey(new Date())}" /></label>
         <label class="field"><span>ملاحظة (اختياري)</span><input class="input" id="mNote" placeholder="—" /></label>
-      </div>`,
+      </div>
+      ${isIn ? `<label class="field" id="mCostBox"><span>تكلفة الوحدة (اختياري — بتحدّث تكلفة الصنف)</span><input class="input" id="mCost" inputmode="decimal" placeholder="مثلاً 91 للكيلو" /></label>` : ''}`,
     actions: [
       { label: 'إلغاء', cls: 'btn-ghost' },
       {
@@ -218,6 +219,16 @@ export function movementModal(dir, after, presetItemId) {
             date: date + 'T' + new Date().toTimeString().slice(0, 8),
             note,
           });
+          // لو كتب تكلفة الوحدة مع الإضافة: تتحدث على الصنف عشان الأرباح تتحسب صح
+          const costInp = m.el.querySelector('#mCost');
+          const costIn = costInp ? num(costInp.value) : 0;
+          if (isIn && selVal !== '__new' && costIn > 0) {
+            const it2 = itemById(itemId);
+            const patch = { costPerUnit: Math.round(costIn * 100) / 100 };
+            const w = num(it2 && it2.weightKg);
+            if (w > 0) patch.costPerKg = Math.round((costIn / w) * 100) / 100;
+            await update('items', itemId, patch);
+          }
           const after2 = Math.round((prev + (isIn ? qty : -qty)) * 100) / 100;
           toast(isIn ? ('الرصيد بقى ' + after2 + ' ' + unitLabel) : ('اتسجل خروج ' + qty + ' ' + unitLabel), 'ok');
           after && after();
@@ -242,6 +253,8 @@ export function movementModal(dir, after, presetItemId) {
   };
   sel.onchange = () => {
     if (isIn) m.el.querySelector('#newItemBox').hidden = sel.value !== '__new';
+    const cb = m.el.querySelector('#mCostBox');
+    if (cb) cb.hidden = sel.value === '__new';
     syncQtyUnit();
   };
   if (niUnitSel) niUnitSel.onchange = () => { if (niOtherBox) niOtherBox.hidden = niUnitSel.value !== '__other'; syncQtyUnit(); };
