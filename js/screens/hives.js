@@ -1,8 +1,9 @@
 // الخلايا: تغذية وعلاج وضم وفحص وملكات — وتسجيل سريع وتذكير بالمعاد وتكلفة مربوطة بالمصاريف
-import { S, hiveDue, lastHiveOf, activeWarehouses, mainWarehouse, hiveCostOf, hiveExpenseId, hiveExpensesTotal, hiveExpensesIn, hiveAvgCost, warehouseName, isHiveExpense } from '../state.js?v=1798150587';
-import { add, update, remove } from '../db.js?v=1798150587';
-import { esc, EGP, num, toast, vibrate, dayKey, todayKey, toDate, monthStart, modal, confirmBox, uid } from '../util.js?v=1798150587';
-import { icon } from '../icons.js?v=1798150587';
+import { S, hiveDue, lastHiveOf, activeWarehouses, mainWarehouse, hiveCostOf, hiveExpenseId, hiveExpensesTotal, hiveExpensesIn, hiveAvgCost, warehouseName, isHiveExpense } from '../state.js?v=1798152140';
+import { add, update, remove } from '../db.js?v=1798152140';
+import { esc, EGP, num, toast, vibrate, dayKey, todayKey, toDate, monthStart, modal, confirmBox, uid } from '../util.js?v=1798152140';
+import { icon } from '../icons.js?v=1798152140';
+import { delBtn } from '../purge.js?v=1798152140';
 
 const TYPES = [
   { id: 'feed', label: 'تغذية', ic: 'arrowIn', ph: 'سكر / شراب' },
@@ -177,6 +178,7 @@ export function render(el) {
             <span class="s">${esc(dm(l.date))} • ${num(l.hives)} خلية${l.warehouseId ? ' • ' + esc(warehouseName(l.warehouseId)) : ''}${l.remindAt ? (l.remindDone ? ' • اتعمل التذكير' : ' • فكّرني ' + esc(dm(l.remindAt))) : ''}</span>
           </span>
           ${c > 0 ? `<span class="end">${EGP(c)}</span>` : ''}
+          ${delBtn('hiveLog', l.id, true)}
         </div>`;
       }).join('')}
     </div>` : '<div class="empty">لسه مفيش حاجة متسجلة — سجّل أول تغذية أو علاج</div>'}

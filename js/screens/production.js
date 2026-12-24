@@ -1,9 +1,10 @@
 // الإنتاج / العصرة — العسل الداخل من المناحل، بيدخل المخزن لوحده
-import { S, activeWarehouses, mainWarehouse, honeyTypes, itemForHoneyType, productionsIn, productionKg, warehouseEconomy, seasonAt, seasonById } from '../state.js?v=1798150587';
-import { add, update } from '../db.js?v=1798150587';
-import { esc, EGP, num, qtyTxt, toast, todayKey, fmtDate, fmtDateShort, modal, confirmBox, uid, monthStart, toDate, seasonLabel } from '../util.js?v=1798150587';
-import { icon } from '../icons.js?v=1798150587';
-import { logEvent } from '../audit.js?v=1798150587';
+import { S, activeWarehouses, mainWarehouse, honeyTypes, itemForHoneyType, productionsIn, productionKg, warehouseEconomy, seasonAt, seasonById } from '../state.js?v=1798152140';
+import { add, update } from '../db.js?v=1798152140';
+import { esc, EGP, num, qtyTxt, toast, todayKey, fmtDate, fmtDateShort, modal, confirmBox, uid, monthStart, toDate, seasonLabel } from '../util.js?v=1798152140';
+import { icon } from '../icons.js?v=1798152140';
+import { logEvent } from '../audit.js?v=1798152140';
+import { delBtn } from '../purge.js?v=1798152140';
 
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const r3 = (n) => Math.round((Number(n) || 0) * 1000) / 1000;
@@ -79,6 +80,7 @@ export function render(el) {
           <span class="s">${fmtDateShort(p.date)} • ${esc((whs.find((w) => w.id === p.warehouseId) || {}).name || 'من غير منحلة')}${p.note ? ' • ' + esc(p.note) : ''}</span>
         </span>
         <span class="end">${qtyTxt(p.qtyKg)} ك</span>
+        ${delBtn('production', p.id, true)}
       </div>`).join('')}</div>` : '<div class="empty">لسه مفيش عصرات مسجلة</div>'}
     <div style="height:20px"></div>
   `;

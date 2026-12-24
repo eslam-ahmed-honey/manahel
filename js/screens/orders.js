@@ -1,10 +1,11 @@
 // الطلبيات: طلبية مفتوحة لحد التسليم، وبضغطة واحدة تتحول فاتورة
-import { S, activeItems, stockOf, mainWarehouse, nextInvoiceNumber, costPerUnitOf, openOrders } from '../state.js?v=1798150587';
-import { add, update } from '../db.js?v=1798150587';
-import { esc, EGP, num, qtyTxt, toast, modal, vibrate, uid, dayKey, todayKey, fmtDate, fmtDateShort } from '../util.js?v=1798150587';
-import { showInvoice } from '../ui.js?v=1798150587';
-import { icon } from '../icons.js?v=1798150587';
-import { exportOrders } from '../excel.js?v=1798150587';
+import { S, activeItems, stockOf, mainWarehouse, nextInvoiceNumber, costPerUnitOf, openOrders } from '../state.js?v=1798152140';
+import { add, update } from '../db.js?v=1798152140';
+import { esc, EGP, num, qtyTxt, toast, modal, vibrate, uid, dayKey, todayKey, fmtDate, fmtDateShort } from '../util.js?v=1798152140';
+import { showInvoice } from '../ui.js?v=1798152140';
+import { icon } from '../icons.js?v=1798152140';
+import { exportOrders } from '../excel.js?v=1798152140';
+import { delBtn } from '../purge.js?v=1798152140';
 
 let filter = 'open'; // open | done | all
 
@@ -54,6 +55,7 @@ export function render(el) {
             ${o.status !== 'done'
               ? `<button class="btn btn-ok btn-sm" data-deliver="${esc(o.id)}" style="flex:0 0 auto">${icon('check', 'ic-sm')} تم التسليم</button>`
               : `<button class="btn btn-ghost btn-sm" data-open-inv="${esc(o.id)}" style="flex:0 0 auto">الفاتورة</button>`}
+            ${delBtn('order', o.id, true)}
           </div>
         </div>`).join('')}
     </div>` : `<div class="empty">${filter === 'open' ? 'مفيش طلبيات مفتوحة' : 'مفيش طلبيات هنا'}</div>`}

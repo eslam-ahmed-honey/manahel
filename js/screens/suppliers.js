@@ -1,12 +1,12 @@
 // الموردين — اللي بنشتري منهم، ورصيد كل واحد
-import { S, supplierById, supplierDebt, totalSupplierDebt, supplierPurchases, supplierPaymentsOf, purchaseRemaining, activeWarehouses, mainWarehouse, oldestOpenPurchaseDays } from '../state.js?v=1798150587';
-import { add, update } from '../db.js?v=1798150587';
-import { esc, EGP, num, toast, modal, fmtDate, fmtTime, confirmBox, dayKey } from '../util.js?v=1798150587';
-import { delBtn } from '../purge.js?v=1798150587';
-import { icon } from '../icons.js?v=1798150587';
-import { logEvent } from '../audit.js?v=1798150587';
-import { whatsappPreview, money, businessName, dateTimeText } from '../messages.js?v=1798150587';
-import { showPurchase, startPurchase, payPurchase, payMethodLabel } from './purchases.js?v=1798150587';
+import { S, supplierById, supplierDebt, totalSupplierDebt, supplierPurchases, supplierPaymentsOf, purchaseRemaining, activeWarehouses, mainWarehouse, oldestOpenPurchaseDays } from '../state.js?v=1798152140';
+import { add, update } from '../db.js?v=1798152140';
+import { esc, EGP, num, toast, modal, fmtDate, fmtTime, confirmBox, dayKey } from '../util.js?v=1798152140';
+import { delBtn } from '../purge.js?v=1798152140';
+import { icon } from '../icons.js?v=1798152140';
+import { logEvent } from '../audit.js?v=1798152140';
+import { whatsappPreview, money, businessName, dateTimeText } from '../messages.js?v=1798152140';
+import { showPurchase, startPurchase, payPurchase, payMethodLabel } from './purchases.js?v=1798152140';
 
 export const SUP_TYPES = [
   { id: 'beekeeper', label: 'نحّال' },
@@ -54,6 +54,7 @@ export function render(el) {
             <span class="s">${supTypeLabel(s.type) ? supTypeLabel(s.type) + ' • ' : ''}${s.phone ? esc(s.phone) + ' • ' : ''}${cnt === 0 ? 'مفيش مشتريات' : cnt === 1 ? 'فاتورة شراء واحدة' : cnt + ' فواتير شراء'}${d < 0 ? ' • ليه عندك ' + EGP(Math.abs(d)) : ''}</span>
           </span>
           <span class="end" style="color:${d > 0 ? '#C0392B' : d < 0 ? '#1F7A4D' : 'var(--muted)'}">${d > 0 ? EGP(d) : d < 0 ? '−' + EGP(Math.abs(d)) : '0 ج'}</span>
+          ${delBtn('supplier', s.id, true)}
         </div>`;
       }).join('')}
     </div>

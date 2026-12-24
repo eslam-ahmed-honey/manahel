@@ -1,9 +1,9 @@
 // الحذف النهائي — تحذير واضح، وبعدين بيعكس كل آثار المستند ويمسحه خلاص
-import { S, invoiceById, customerById, supplierById, itemById, customerDebt, supplierDebt, purchaseRemaining, invoiceRemaining, allocatedTo, cashBalance } from './state.js?v=1798150587';
-import { update, remove } from './db.js?v=1798150587';
-import { num, esc, EGP, toast, modal, qtyTxt, fmtDate } from './util.js?v=1798150587';
-import { icon } from './icons.js?v=1798150587';
-import { logEvent } from './audit.js?v=1798150587';
+import { S, invoiceById, customerById, supplierById, itemById, customerDebt, supplierDebt, purchaseRemaining, invoiceRemaining, allocatedTo, cashBalance, stockOf } from './state.js?v=1798152140';
+import { update, remove } from './db.js?v=1798152140';
+import { num, esc, EGP, toast, modal, qtyTxt, fmtDate } from './util.js?v=1798152140';
+import { icon } from './icons.js?v=1798152140';
+import { logEvent } from './audit.js?v=1798152140';
 
 const r2 = (n) => Math.round(num(n) * 100) / 100;
 const r3 = (n) => Math.round(num(n) * 1000) / 1000;
@@ -47,6 +47,7 @@ function askDelete({ meta, facts, warn }) {
         { label: 'تأكيد الحذف', cls: 'btn-danger', onClick: () => { done = true; resolve(true); } },
       ],
     });
+    if (m && m.el) m.el.style.zIndex = '75';
     const obs = new MutationObserver(() => { if (!document.body.contains(m.el) && !done) { done = true; resolve(false); obs.disconnect(); } });
     obs.observe(document.getElementById('modalRoot'), { childList: true });
   });
@@ -337,6 +338,389 @@ export async function purgeSupplierPayment(id, opts) {
   }
 }
 
+/* ---------- نافذة: إيقاف بدل الحذف أو حذف نهائي ---------- */
+function archiveOrDelete({ title, meta, facts, warn, archiveLabel, deleteLabel, note }) {
+  return new Promise((resolve) => {
+    let done = false;
+    const body = `
+      <div class="del-warn">
+        ${meta.map((x) => `<div class="del-meta"><span>${esc(x.k)}</span><b>${esc(x.v)}</b></div>`).join('')}
+        <div class="del-danger">${esc(warn || 'هيتشال خالص ومش هينفع يرجع.')}</div>
+        <div class="del-facts">
+          <div class="del-facts-h">اللي هيحصل:</div>
+          ${facts.filter(Boolean).map((f) => `<div class="del-fact">${esc(f)}</div>`).join('')}
+        </div>
+        ${note ? `<div class="del-fact" style="margin-top:6px;color:var(--muted)">${esc(note)}</div>` : ''}
+      </div>`;
+    const m = modal({
+      title,
+      body,
+      actions: [
+        { label: 'إلغاء', cls: 'btn-ghost', onClick: () => { done = true; resolve(null); } },
+        { label: archiveLabel, cls: 'btn-ghost', onClick: () => { done = true; resolve('archive'); } },
+        { label: deleteLabel, cls: 'btn-danger', onClick: () => { done = true; resolve('delete'); } },
+      ],
+    });
+    if (m && m.el) m.el.style.zIndex = '75';
+    const obs = new MutationObserver(() => { if (!document.body.contains(m.el) && !done) { done = true; resolve(null); obs.disconnect(); } });
+    obs.observe(document.getElementById('modalRoot'), { childList: true });
+  });
+}
+
+/* ---------- صنف ---------- */
+export async function purgeItem(id) {
+  const it = byId('items', id);
+  if (!it) { toast('الصنف مش موجود — يمكن اتحذف قبل كده', 'err'); return false; }
+  const mvs = (S.movements || []).filter((m) => m.itemId === id);
+  const invLines = (S.invoices || []).reduce((a, inv) => a + ((inv.lines || []).filter((l) => l.itemId === id).length), 0);
+  const purLines = (S.purchases || []).reduce((a, p) => a + ((p.lines || []).filter((l) => l.itemId === id).length), 0);
+  const st = stockOf(id);
+  const linked = mvs.length || invLines || purLines;
+  const facts = [
+    'رصيده في المخزن دلوقتي: ' + qtyTxt(st) + (it.unitLabel ? ' ' + it.unitLabel : ''),
+    'حركاته في المخزن: ' + mvs.length + (mvs.length ? ' (هتتشال معاه)' : ''),
+    invLines ? 'ظاهر في ' + invLines + ' بند فاتورة بيع — الفواتير هتفضل باسمه' : '',
+    purLines ? 'ظاهر في ' + purLines + ' بند فاتورة شراء — الفواتير هتفضل باسمه' : '',
+    'مش هيظهر تاني في البيع ولا المخزن ولا التقارير',
+  ];
+  let mode = 'delete';
+  if (linked) {
+    mode = await archiveOrDelete({
+      title: 'صنف: ' + (it.name || ''),
+      meta: [{ k: 'الصنف', v: it.name || '' }, { k: 'الوحدة', v: it.unitLabel || '' }, { k: 'الرصيد', v: qtyTxt(st) }],
+      facts,
+      warn: 'الإيقاف بيخليه يختفي من البيع والمخزن ومحتفظ بتاريخه. الحذف النهائي بيشيله هو وحركاته خالص.',
+      archiveLabel: 'إيقاف (أرشفة)',
+      deleteLabel: 'حذف نهائي',
+      note: 'لو عايز أرقام التقارير القديمة تفضل زي ما هي، اختار «إيقاف».',
+    });
+    if (!mode) return false;
+  } else {
+    const ok = await askDelete({
+      meta: [{ k: 'الصنف', v: it.name || '' }, { k: 'الرصيد', v: qtyTxt(st) }],
+      facts,
+    });
+    if (!ok) return false;
+  }
+  try {
+    if (mode === 'archive') {
+      await update('items', id, { active: false });
+      logEvent('item_archive', it.name || '', '');
+      toast('اتوقف الصنف', 'ok');
+      return true;
+    }
+    for (const m of mvs) await remove('movements', m.id);
+    await remove('items', id);
+    logEvent('item_delete', it.name || '', '');
+    toast('اتحذف الصنف', 'ok');
+    return true;
+  } catch (e) {
+    console.error(e);
+    toast('مش قادر أحذف الصنف', 'err');
+    return false;
+  }
+}
+
+/* ---------- عميل ---------- */
+export async function purgeCustomer(id) {
+  const c = byId('customers', id);
+  if (!c) { toast('العميل مش موجود', 'err'); return false; }
+  const invs = (S.invoices || []).filter((i) => i.customerId === id);
+  const pays = (S.payments || []).filter((p) => p.customerId === id);
+  const debt = customerDebt(id);
+  const facts = [
+    'عليه/ليه دلوقتي: ' + EGP(Math.abs(debt)) + (debt > 0 ? ' (مستحق لك)' : debt < 0 ? ' (مدفوع زيادة)' : ''),
+    invs.length ? invs.length + ' فاتورة بيع باسمه — هتفضل في الأرشيف باسمه' : 'مفيش فواتير باسمه',
+    pays.length ? pays.length + ' دفعة تحصيل — هتتشال معاه' : 'مفيش دفعات',
+    'مش هيظهر تاني في العملاء ولا البيع ولا التقارير',
+  ];
+  let mode = 'delete';
+  if (invs.length || pays.length) {
+    mode = await archiveOrDelete({
+      title: 'عميل: ' + (c.name || ''),
+      meta: [{ k: 'العميل', v: c.name || '' }, { k: 'الموبايل', v: c.phone || '' }, { k: 'المستحق', v: EGP(Math.max(0, debt)) }],
+      facts,
+      warn: 'الإيقاف بيخفيه من القوايم ويسيب فواتيره وتاريخه. الحذف النهائي بيشيله هو ودفعاته (الفواتير تفضل باسمه).',
+      archiveLabel: 'إيقاف (أرشفة)',
+      deleteLabel: 'حذف نهائي',
+      note: 'لو عايز رصيده وكشوفه يفضلوا صح، اختار «إيقاف».',
+    });
+    if (!mode) return false;
+  } else {
+    const ok = await askDelete({
+      meta: [{ k: 'العميل', v: c.name || '' }, { k: 'الموبايل', v: c.phone || '' }],
+      facts,
+    });
+    if (!ok) return false;
+  }
+  try {
+    if (mode === 'archive') {
+      await update('customers', id, { active: false });
+      logEvent('customer_archive', c.name || '', '');
+      toast('اتوقف العميل', 'ok');
+      return true;
+    }
+    for (const p of pays) await remove('payments', p.id);
+    await remove('customers', id);
+    logEvent('customer_delete', c.name || '', '');
+    toast('اتحذف العميل', 'ok');
+    return true;
+  } catch (e) {
+    console.error(e);
+    toast('مش قادر أحذف العميل', 'err');
+    return false;
+  }
+}
+
+/* ---------- مورد ---------- */
+export async function purgeSupplier(id) {
+  const s0 = byId('suppliers', id);
+  if (!s0) { toast('المورد مش موجود', 'err'); return false; }
+  const purs = (S.purchases || []).filter((p) => p.supplierId === id);
+  const pays = (S.supplierPayments || []).filter((p) => p.supplierId === id);
+  const debt = supplierDebt(id);
+  const facts = [
+    'حسابه دلوقتي: ' + EGP(Math.abs(debt)) + (debt > 0 ? ' (عليه لك)' : debt < 0 ? ' (لك عنده)' : ''),
+    purs.length ? purs.length + ' فاتورة شراء باسمه — هتفضل في الأرشيف باسمه' : 'مفيش فواتير شراء',
+    pays.length ? pays.length + ' دفعة للمورد — هتتشال معاه' : 'مفيش دفعات',
+    'مش هيظهر تاني في الموردين ولا فواتير الموردين',
+  ];
+  let mode = 'delete';
+  if (purs.length || pays.length) {
+    mode = await archiveOrDelete({
+      title: 'مورد: ' + (s0.name || ''),
+      meta: [{ k: 'المورد', v: s0.name || '' }, { k: 'الموبايل', v: s0.phone || '' }, { k: 'الحساب', v: EGP(Math.max(0, debt)) }],
+      facts,
+      warn: 'الإيقاف بيخفيه من القوايم ويسيب فواتيره. الحذف النهائي بيشيله هو ودفعاته (الفواتير تفضل باسمه).',
+      archiveLabel: 'إيقاف (أرشفة)',
+      deleteLabel: 'حذف نهائي',
+    });
+    if (!mode) return false;
+  } else {
+    const ok = await askDelete({
+      meta: [{ k: 'المورد', v: s0.name || '' }, { k: 'الموبايل', v: s0.phone || '' }],
+      facts,
+    });
+    if (!ok) return false;
+  }
+  try {
+    if (mode === 'archive') {
+      await update('suppliers', id, { active: false });
+      logEvent('supplier_archive', s0.name || '', '');
+      toast('اتوقف المورد', 'ok');
+      return true;
+    }
+    for (const p of pays) await remove('supplierPayments', p.id);
+    await remove('suppliers', id);
+    logEvent('supplier_delete', s0.name || '', '');
+    toast('اتحذف المورد', 'ok');
+    return true;
+  } catch (e) {
+    console.error(e);
+    toast('مش قادر أحذف المورد', 'err');
+    return false;
+  }
+}
+
+/* ---------- حركة خزينة (إيداع/سحب/رصيد افتتاحي) ---------- */
+export async function purgeCash(id) {
+  const c = byId('cash', id);
+  if (!c) { toast('الحركة مش موجودة', 'err'); return false; }
+  const amt = num(c.amount);
+  const ok = await askDelete({
+    meta: [
+      { k: 'الحركة', v: (c.dir === 'out' ? 'سحب' : 'إيداع') + ' — ' + EGP(amt) },
+      { k: 'التاريخ', v: fmtDate(c.date) },
+      { k: 'ملاحظة', v: c.note || '' },
+    ],
+    facts: [
+      'الخزينة هتتظبط: ' + (c.dir === 'out' ? '+' : '−') + EGP(amt),
+      'الرصيد الحالي في الخزينة: ' + EGP(cashBalance()),
+      'هتتشال من كشف الخزينة ومن التقارير',
+    ],
+  });
+  if (!ok) return false;
+  try {
+    await remove('cash', id);
+    logEvent('cash_delete', c.note || '', EGP(amt));
+    toast('اتحذفت الحركة', 'ok');
+    return true;
+  } catch (e) { console.error(e); toast('مش قادر أحذف الحركة', 'err'); return false; }
+}
+
+/* ---------- موسم ---------- */
+export async function purgeSeason(id) {
+  const s0 = byId('seasons', id);
+  if (!s0) { toast('الموسم مش موجود', 'err'); return false; }
+  const prods = (S.productions || []).filter((p) => p.seasonId === id).length;
+  const ok = await askDelete({
+    meta: [{ k: 'الموسم', v: s0.name || '' }, { k: 'من', v: fmtDate(s0.start) }, { k: 'إلى', v: fmtDate(s0.end) }],
+    facts: [
+      'هيتشال من قايمة المواسم ومقارنة المواسم',
+      prods ? prods + ' تسجيل عصرة مربوط بيه هيفضل زي ما هو (بس مش هيبان في الموسم)' : 'مفيش عصرة مربوطة بيه',
+      'الفواتير والمصاريف نفسها مش هتتأثر',
+    ],
+    warn: 'حذف الموسم مش بيحذف أي فواتير أو مصاريف — بس التجميع بتاعه.',
+  });
+  if (!ok) return false;
+  try {
+    await remove('seasons', id);
+    logEvent('season_delete', s0.name || '', '');
+    toast('اتحذف الموسم', 'ok');
+    return true;
+  } catch (e) { console.error(e); toast('مش قادر أحذف الموسم', 'err'); return false; }
+}
+
+/* ---------- طلبية ---------- */
+export async function purgeOrder(id) {
+  const o = byId('orders', id);
+  if (!o) { toast('الطلبية مش موجودة', 'err'); return false; }
+  const ok = await askDelete({
+    meta: [
+      { k: 'الطلبية', v: (o.customerName || '') + (o.number ? ' — ' + o.number : '') },
+      { k: 'الإجمالي', v: EGP(o.total) },
+      { k: 'الحالة', v: o.status === 'done' ? 'اتسلمت' : 'مفتوحة' },
+    ],
+    facts: [
+      'هتتشال من الطلبيات',
+      o.invoiceId ? 'الفاتورة اللي اتولدت منها (' + (o.invoiceNumber || '') + ') هتفضل زي ما هي — امسحها من «فواتير العملاء» لو عايز' : 'مفيش فاتورة اتولدت منها',
+      'المخزون مش هيتأثر (الطلبية مش بتخرج بضاعة)',
+    ],
+  });
+  if (!ok) return false;
+  try {
+    await remove('orders', id);
+    logEvent('order_delete', o.customerName || '', EGP(o.total));
+    toast('اتحذفت الطلبية', 'ok');
+    return true;
+  } catch (e) { console.error(e); toast('مش قادر أحذف الطلبية', 'err'); return false; }
+}
+
+/* ---------- بضاعة أمانة ---------- */
+export async function purgeConsignment(id) {
+  const c = byId('consignments', id);
+  if (!c) { toast('الأمانة مش موجودة', 'err'); return false; }
+  const mvs = (S.movements || []).filter((m) => m.refType === 'consignment' && m.refId === id);
+  const invs = (c.invoiceIds || []).length;
+  const ok = await askDelete({
+    meta: [
+      { k: 'المحل', v: c.shopName || '' },
+      { k: 'التاريخ', v: fmtDate(c.date) },
+      { k: 'الأصناف', v: String((c.lines || []).length) },
+    ],
+    facts: [
+      'البضاعة هترجع للمخزن: ' + sumQty(c.lines),
+      invs ? invs + ' فاتورة اتعملت من الأمانة هتفضل زي ما هي' : '',
+      'هتتشال من قايمة الأمانات',
+    ],
+  });
+  if (!ok) return false;
+  try {
+    for (const m of mvs) await remove('movements', m.id);
+    await remove('consignments', id);
+    logEvent('consignment_delete', c.shopName || '', '');
+    toast('اتحذفت الأمانة', 'ok');
+    return true;
+  } catch (e) { console.error(e); toast('مش قادر أحذف الأمانة', 'err'); return false; }
+}
+
+/* ---------- تسجيل عصرة ---------- */
+export async function purgeProduction(id) {
+  const p = byId('productions', id);
+  if (!p) { toast('تسجيل العصرة مش موجود', 'err'); return false; }
+  const it = itemById(p.itemId);
+  const ok = await askDelete({
+    meta: [
+      { k: 'النوع', v: p.type || '' },
+      { k: 'الكمية', v: qtyTxt(num(p.units)) + (it && it.unitLabel ? ' ' + it.unitLabel : '') },
+      { k: 'التاريخ', v: fmtDate(p.date) },
+    ],
+    facts: [
+      'الكمية هتتشال من المخزن: ' + qtyTxt(num(p.units)),
+      'هيتشال من تقارير الموسم',
+      'الفواتير والمصاريف مش هتتأثر',
+    ],
+  });
+  if (!ok) return false;
+  try {
+    await dropMovements('production', id);
+    await remove('productions', id);
+    logEvent('production_delete', p.type || '', '');
+    toast('اتحذف تسجيل العصرة', 'ok');
+    return true;
+  } catch (e) { console.error(e); toast('مش قادر أحذف', 'err'); return false; }
+}
+
+/* ---------- سجل خلية ---------- */
+export async function purgeHiveLog(id) {
+  const l = byId('hiveLogs', id);
+  if (!l) { toast('السجل مش موجود', 'err'); return false; }
+  const exp = (S.expenses || []).find((e) => e.hiveLogId === id || e.id === 'hive-' + id);
+  const ok = await askDelete({
+    meta: [
+      { k: 'العملية', v: l.typeLabel || l.type || '' },
+      { k: 'التاريخ', v: fmtDate(l.date) },
+      { k: 'التكلفة', v: EGP(num(l.cost)) },
+    ],
+    facts: [
+      exp ? 'المصروف المرتبط بيه (' + EGP(num(exp.amount)) + ') هيتشال كمان' : 'مفيش مصروف مرتبط',
+      'هيتشال من سجل الخلايا ومن التقارير',
+      'المخزون مش هيتأثر',
+    ],
+  });
+  if (!ok) return false;
+  try {
+    if (exp) await remove('expenses', exp.id);
+    await remove('hiveLogs', id);
+    logEvent('hive_delete', l.type || '', '');
+    toast('اتحذف السجل', 'ok');
+    return true;
+  } catch (e) { console.error(e); toast('مش قادر أحذف', 'err'); return false; }
+}
+
+/* ---------- مخزن ---------- */
+export async function purgeWarehouse(id) {
+  const w = byId('warehouses', id);
+  if (!w) { toast('المخزن مش موجود', 'err'); return false; }
+  const mvs = (S.movements || []).filter((m) => m.warehouseId === id).length;
+  const others = (S.warehouses || []).filter((x) => x.id !== id && x.active !== false).length;
+  if (mvs || !others) {
+    const ok = await confirmBox('إيقاف المخزن', mvs
+      ? 'المخزن فيه ' + mvs + ' حركة، فمينفعش يتشال. تحب توقفه بدل الحذف؟'
+      : 'ده المخزن الوحيد — لازم يفضل مخزن شغال واحد على الأقل. تحب توقفه؟', 'إيقاف المخزن');
+    if (!ok) return false;
+    await update('warehouses', id, { active: false });
+    toast('اتوقف المخزن', 'ok');
+    return true;
+  }
+  const ok = await askDelete({
+    meta: [{ k: 'المخزن', v: w.name || '' }],
+    facts: ['مفيش حركات عليه — هيتشال خالص'],
+  });
+  if (!ok) return false;
+  try {
+    await remove('warehouses', id);
+    toast('اتحذف المخزن', 'ok');
+    return true;
+  } catch (e) { console.error(e); toast('مش قادر أحذف', 'err'); return false; }
+}
+
+/* ---------- مصروف دوري ---------- */
+export async function purgeRecurring(id) {
+  const r = byId('recurring', id);
+  if (!r) { toast('المصروف الدوري مش موجود', 'err'); return false; }
+  const ok = await askDelete({
+    meta: [{ k: 'المصروف الدوري', v: r.name || '' }, { k: 'المبلغ', v: EGP(num(r.amount)) }],
+    facts: ['هيتوقف ومش هيتسجل تاني', 'المصاريف اللي اتسجلت قبل كده مش هتتأثر'],
+  });
+  if (!ok) return false;
+  try {
+    await remove('recurring', id);
+    toast('اتحذف المصروف الدوري', 'ok');
+    return true;
+  } catch (e) { console.error(e); toast('مش قادر أحذف', 'err'); return false; }
+}
+
 /* ---------- تحديد متعدد وحذف جماعي ---------- */
 const KIND_LABEL = {
   invoice: 'فاتورة بيع', purchase: 'فاتورة شراء', return: 'مرتجع', expense: 'مصروف',
@@ -470,6 +854,17 @@ const KINDS = {
   expense: purgeExpense,
   payment: purgePayment,
   supplierPayment: purgeSupplierPayment,
+  item: purgeItem,
+  customer: purgeCustomer,
+  supplier: purgeSupplier,
+  cash: purgeCash,
+  season: purgeSeason,
+  order: purgeOrder,
+  consignment: purgeConsignment,
+  production: purgeProduction,
+  hiveLog: purgeHiveLog,
+  warehouse: purgeWarehouse,
+  recurring: purgeRecurring,
 };
 
 export async function runDelete(kind, id, opts) {

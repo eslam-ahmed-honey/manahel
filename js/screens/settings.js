@@ -1,10 +1,11 @@
 // الإعدادات
-import { S, stockOf, costPerUnitOf, seasonsSorted, seasonStatus } from '../state.js?v=1798150587';
-import { add, update, remove, isCloud, signOutNow } from '../db.js?v=1798150587';
-import { esc, EGP, num, qtyTxt, fmtDate, toast, modal, confirmBox, downloadJson, dayKey, UNIT_OPTIONS, unitOptionsHtml, resolveUnit } from '../util.js?v=1798150587';
-import { icon } from '../icons.js?v=1798150587';
-import { pushSupported, permissionState, notifPrefs, saveNotifPrefs, enablePush, disablePush, currentSubscription, NOTIF_TYPES, SENDER_READY } from '../push.js?v=1798150587';
-import { makeInternalBarcode, showBarcode } from '../barcode.js?v=1798150587';
+import { S, stockOf, costPerUnitOf, seasonsSorted, seasonStatus } from '../state.js?v=1798152140';
+import { add, update, remove, isCloud, signOutNow } from '../db.js?v=1798152140';
+import { esc, EGP, num, qtyTxt, fmtDate, toast, modal, confirmBox, downloadJson, dayKey, UNIT_OPTIONS, unitOptionsHtml, resolveUnit } from '../util.js?v=1798152140';
+import { icon } from '../icons.js?v=1798152140';
+import { pushSupported, permissionState, notifPrefs, saveNotifPrefs, enablePush, disablePush, currentSubscription, NOTIF_TYPES, SENDER_READY } from '../push.js?v=1798152140';
+import { makeInternalBarcode, showBarcode } from '../barcode.js?v=1798152140';
+import { delBtn } from '../purge.js?v=1798152140';
 
 export function render(el) {
   const st = S.settings || {};
@@ -33,6 +34,7 @@ export function render(el) {
           <span class="t">${esc(it.name)}${it.active === false ? ' <span class="badge">موقوف</span>' : ''}</span>
           <span class="s">جملة ${EGP(it.wholesalePrice)} • قطاعي ${EGP(it.retailPrice)} • رصيد ${qtyTxt(stockOf(it.id))} ${esc(it.unitLabel || '')}</span>
         </span>
+        ${delBtn('item', it.id, true)}
       </div>`).join('')}
     </div>
 
@@ -42,6 +44,7 @@ export function render(el) {
       ${S.warehouses.map((w) => `<div class="list-row" data-wid="${w.id}" style="cursor:pointer">
         <span class="ico-box">${icon('box')}</span>
         <span class="grow"><span class="t">${esc(w.name)}</span><span class="s">${w.active === false ? 'موقوف' : 'شغال'}</span></span>
+        ${delBtn('warehouse', w.id, true)}
       </div>`).join('')}
     </div>
 
@@ -53,6 +56,7 @@ export function render(el) {
         return `<div class="list-row" data-sid="${esc(s.id)}" style="cursor:pointer">
           <span class="ico-box">${icon('calendar')}</span>
           <span class="grow"><span class="t">${esc(s.name)} ${b}</span><span class="s">${fmtDate(s.start)} — ${fmtDate(s.end)}</span></span>
+          ${delBtn('season', s.id, true)}
         </div>`;
       }).join('')}
     </div>
@@ -234,9 +238,8 @@ function itemModal(existing, after) {
   const del = m.el.querySelector('#delItem');
   if (del) del.onclick = async () => {
     m.close();
-    if (await confirmBox('حذف الصنف', 'الأفضل توقفه بدل حذفه لو عليه حركات. متأكد من الحذف؟', 'احذف', true)) {
-      await remove('items', existing.id); toast('اتحذف', 'ok'); after && after();
-    }
+    const ok = await runDelete('item', existing.id);
+    if (ok) after && after();
   };
 }
 
@@ -303,8 +306,7 @@ function seasonModal(existing, after) {
   const del = m.el.querySelector('#delSeason');
   if (del) del.onclick = async () => {
     m.close();
-    if (!(await confirmBox('حذف الموسم', 'هيتشال من القايمة، وتقاريره تختفي. الفواتير والمصاريف نفسها مش هتتأثر. متأكد؟', 'احذف', true))) return;
-    try { await remove('seasons', existing.id); toast('اتحذف', 'ok'); after && after(); }
-    catch (e) { console.error(e); toast('مش قادر أحذف', 'err'); }
+    const ok = await runDelete('season', existing.id);
+    if (ok) after && after();
   };
 }

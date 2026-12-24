@@ -1,10 +1,10 @@
 // المصاريف (عادية + دورية)
-import { S, expensesTotal, cycleLabel, recurringDue, advanceDue, postDueRecurring, activeWarehouses, isHiveExpense, warehouseName } from '../state.js?v=1798150587';
-import { add, update, remove } from '../db.js?v=1798150587';
-import { esc, EGP, num, toast, modal, fmtDate, dayKey, confirmBox } from '../util.js?v=1798150587';
-import { purgeExpense, selBox, selBar, bindSelection } from '../purge.js?v=1798150587';
-import { icon } from '../icons.js?v=1798150587';
-import { logEvent } from '../audit.js?v=1798150587';
+import { S, expensesTotal, cycleLabel, recurringDue, advanceDue, postDueRecurring, activeWarehouses, isHiveExpense, warehouseName } from '../state.js?v=1798152140';
+import { add, update, remove } from '../db.js?v=1798152140';
+import { esc, EGP, num, toast, modal, fmtDate, dayKey, confirmBox } from '../util.js?v=1798152140';
+import { purgeExpense, selBox, selBar, bindSelection, delBtn, runDelete } from '../purge.js?v=1798152140';
+import { icon } from '../icons.js?v=1798152140';
+import { logEvent } from '../audit.js?v=1798152140';
 
 let tab = 'normal';
 let whFilter = 'all';
@@ -46,6 +46,7 @@ export function render(el) {
           <span class="ico-box">${icon(isHiveExpense(e) ? 'box' : 'wallet')}</span>
           <span class="grow"><span class="t">${esc(e.category || 'مصروف')}${isHiveExpense(e) ? ' <span class="badge" style="font-size:10px">من سجل الخلايا</span>' : ''}</span><span class="s">${fmtDate(e.date)}${e.note ? ' • ' + esc(e.note) : ''}${e.warehouseId ? ' • ' + esc(warehouseName(e.warehouseId)) : ''}${e.auto && !isHiveExpense(e) ? ' • تلقائي' : ''}</span></span>
           <span class="end">${EGP(e.amount)}</span>
+          ${isHiveExpense(e) ? '' : delBtn('expense', e.id, true)}
         </div>`).join('')}
       </div>
       ${rows.length === 0 ? '<div class="empty">مفيش مصاريف مسجلة</div>' : ''}
@@ -63,6 +64,7 @@ export function render(el) {
             <span class="s">${EGP(r.amount)} • ${cycleLabel(r.cycle)} • الاستحقاق ${fmtDate(r.nextDue)}${r.active === false ? ' • موقوف' : ''}</span>
           </span>
           <span class="badge ${recurringDue(r) ? 'danger' : 'ok'}">${recurringDue(r) ? 'مستحق' : 'جاي'}</span>
+          ${delBtn('recurring', r.id)}
         </div>`).join('')}
       </div>
       ${S.recurring.length === 0 ? '<div class="empty">مفيش مصاريف دورية — ضيف إيجار أو كهربا أو عمالة</div>' : ''}
@@ -221,8 +223,7 @@ function recurringModal(existing, after) {
   const del = m.el.querySelector('#delRec');
   if (del) del.onclick = async () => {
     m.close();
-    if (await confirmBox('حذف المصروف الدوري', 'هيتوقف ومش هيتسجل تاني. متأكد؟', 'احذف', true)) {
-      await remove('recurring', existing.id); toast('اتحذف', 'ok'); after && after();
-    }
+    const ok = await runDelete('recurring', existing.id);
+    if (ok) after && after();
   };
 }

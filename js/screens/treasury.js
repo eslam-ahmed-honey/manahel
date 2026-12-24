@@ -1,10 +1,11 @@
 // الخزينة — كل الكاش الداخل والخارج ورصيدها
-import { S, cashBalance, cashInRange, CASH_KINDS } from '../state.js?v=1798150587';
-import { add } from '../db.js?v=1798150587';
-import { esc, EGP, num, toast, modal, fmtDateShort, dayKey, monthStart, fmtDate } from '../util.js?v=1798150587';
-import { icon } from '../icons.js?v=1798150587';
-import { logEvent } from '../audit.js?v=1798150587';
-import { showInvoice } from '../ui.js?v=1798150587';
+import { S, cashBalance, cashInRange, CASH_KINDS } from '../state.js?v=1798152140';
+import { add } from '../db.js?v=1798152140';
+import { esc, EGP, num, toast, modal, fmtDateShort, dayKey, monthStart, fmtDate } from '../util.js?v=1798152140';
+import { icon } from '../icons.js?v=1798152140';
+import { logEvent } from '../audit.js?v=1798152140';
+import { showInvoice } from '../ui.js?v=1798152140';
+import { delBtn } from '../purge.js?v=1798152140';
 
 let period = 'month';
 
@@ -56,6 +57,7 @@ export function render(el) {
           <span class="s">${fmtDateShort(r.date)} • ${esc(CASH_KINDS[r.kind] || '')}</span>
         </span>
         <span class="end" style="color:${r.dir === 'in' ? '#1F7A4D' : '#C0392B'}">${r.dir === 'in' ? '+' : '−'}${EGP(r.amount)}</span>
+        ${(r.kind === 'manual' || r.kind === 'opening') ? delBtn('cash', r.refId, true) : ''}
       </div>`).join('')}</div>` : '<div class="empty">مفيش حركات في الفترة دي</div>'}
     ${d.rows.length > 200 ? `<div class="hint" style="text-align:center;margin-top:10px">بيظهر آخر 200 حركة</div>` : ''}
     <div style="height:20px"></div>

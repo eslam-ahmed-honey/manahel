@@ -1,12 +1,12 @@
 // العملاء والآجل
-import { S, customerDebt, customerById, daysSinceLastPayment, openInvoicesOf, invoiceRemaining, customerCredit, returnsOfInvoice } from '../state.js?v=1798150587';
-import { add, update } from '../db.js?v=1798150587';
-import { esc, EGP, num, toast, modal, fmtDate, fmtTime, confirmBox } from '../util.js?v=1798150587';
-import { showInvoice } from '../ui.js?v=1798150587';
-import { delBtn } from '../purge.js?v=1798150587';
-import { icon } from '../icons.js?v=1798150587';
-import { logEvent } from '../audit.js?v=1798150587';
-import { paymentText, statementText, whatsappPreview, sendWhatsApp, money, businessName, dateTimeText } from '../messages.js?v=1798150587';
+import { S, customerDebt, customerById, daysSinceLastPayment, openInvoicesOf, invoiceRemaining, customerCredit, returnsOfInvoice } from '../state.js?v=1798152140';
+import { add, update } from '../db.js?v=1798152140';
+import { esc, EGP, num, toast, modal, fmtDate, fmtTime, confirmBox } from '../util.js?v=1798152140';
+import { showInvoice } from '../ui.js?v=1798152140';
+import { delBtn } from '../purge.js?v=1798152140';
+import { icon } from '../icons.js?v=1798152140';
+import { logEvent } from '../audit.js?v=1798152140';
+import { paymentText, statementText, whatsappPreview, sendWhatsApp, money, businessName, dateTimeText } from '../messages.js?v=1798152140';
 
 export function render(el) {
   const custs = S.customers.slice().sort((a, b) => customerDebt(b.id) - customerDebt(a.id));
@@ -30,6 +30,7 @@ export function render(el) {
             <span class="s">${typeLabel}${c.phone ? ' • ' + esc(c.phone) : ''}${d > 0 ? (days > 30 ? ' • من غير دفعة من ' + days + ' يوم' : '') : ' • مسدد'}</span>
           </span>
           <span class="end" style="color:${d > 0 ? '#C0392B' : '#1F7A4D'}">${d > 0 ? EGP(d) : '0 ج'}</span>
+          ${delBtn('customer', c.id, true)}
         </div>`;
       }).join('')}
     </div>
