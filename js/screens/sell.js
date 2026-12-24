@@ -1,12 +1,12 @@
 // شاشة البيع
-import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, nextInvoiceNumber, customerById, costPerUnitOf } from '../state.js?v=1798147168';
-import { add, update } from '../db.js?v=1798147168';
-import { esc, EGP, num, qtyTxt, toast, modal, vibrate, uid, dayKey, confirmBox } from '../util.js?v=1798147168';
-import { showInvoice, printInvoice, whatsappInvoice } from '../ui.js?v=1798147168';
-import { icon } from '../icons.js?v=1798147168';
-import { logEvent } from '../audit.js?v=1798147168';
-import { openScanner } from '../scanner.js?v=1798147168';
-import { itemBarcode, normalizeCode } from '../barcode.js?v=1798147168';
+import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, nextInvoiceNumber, customerById, costPerUnitOf } from '../state.js?v=1798147835';
+import { add, update } from '../db.js?v=1798147835';
+import { esc, EGP, num, qtyTxt, toast, modal, vibrate, uid, dayKey, confirmBox, unitOptionsHtml, resolveUnit } from '../util.js?v=1798147835';
+import { showInvoice, printInvoice, whatsappInvoice } from '../ui.js?v=1798147835';
+import { icon } from '../icons.js?v=1798147835';
+import { logEvent } from '../audit.js?v=1798147835';
+import { openScanner } from '../scanner.js?v=1798147835';
+import { itemBarcode, normalizeCode } from '../barcode.js?v=1798147835';
 
 let cart = new Map();
 let channel = 'retail';
@@ -92,6 +92,45 @@ function askGramQty(it, el) {
   setTimeout(() => { const i = m.el.querySelector('#qqIn'); if (i) i.focus(); }, 80);
 }
 
+/* نافذة صنف جديد من جوه البيعة — الصنف يتضاف للمخزن وينزل في السلة */
+function newItemModal(after) {
+  const m = modal({
+    title: 'صنف جديد',
+    body: `
+      <label class="field"><span>اسم الصنف</span><input class="input" id="siName" placeholder="مثلاً: عسل بردقوش — كيلو" /></label>
+      <label class="field"><span>الوحدة</span><select class="input" id="siUnit">${unitOptionsHtml('كيلو')}</select></label>
+      <div class="grid2">
+        <label class="field"><span>سعر القطاعي</span><input class="input" id="siRetail" inputmode="decimal" placeholder="0" /></label>
+        <label class="field"><span>سعر الجملة</span><input class="input" id="siWhole" inputmode="decimal" placeholder="0" /></label>
+      </div>
+      <div class="s" style="font-size:12px;color:var(--muted)">الصنف هيتضاف للمخزن وينزل في السلة على طول.</div>`,
+    actions: [
+      { label: 'إلغاء', cls: 'btn-ghost' },
+      {
+        label: 'ضيف للسلة', cls: 'btn-primary', onClick: async () => {
+          const name = m.el.querySelector('#siName').value.trim();
+          if (!name) { toast('اكتب اسم الصنف', 'err'); return false; }
+          const unitPick = resolveUnit(m.el.querySelector('#siUnit').value, '');
+          const data = {
+            name,
+            type: '',
+            ...unitPick,
+            costPerUnit: null,
+            costPerKg: null,
+            minStock: 0,
+            wholesalePrice: num(m.el.querySelector('#siWhole').value),
+            retailPrice: num(m.el.querySelector('#siRetail').value),
+            active: true,
+          };
+          const newId = await add('items', data);
+          toast('اتضاف الصنف: ' + name, 'ok');
+          after(newId);
+        }
+      },
+    ],
+  });
+}
+
 export function render(el) {
   if (!warehouseId) warehouseId = mainWarehouse().id;
   const items = activeItems().filter((i) => !search || i.name.includes(search) || (i.type || '').includes(search));
@@ -114,6 +153,7 @@ export function render(el) {
         <input class="input" id="search" placeholder="دوّر على صنف…" value="${esc(search)}" style="padding-left:44px" autocomplete="off" />
         <span style="position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);display:grid;place-items:center">${icon('box', 'ic-sm')}</span>
       </div>
+      <button class="btn btn-ghost" id="newItemSell" style="flex:0 0 auto;white-space:nowrap;font-size:13px;padding:0 12px">+ صنف</button>
       <button class="btn btn-ghost scan-btn" id="scanBtn" aria-label="مسح الباركود">${icon('camera')}</button>
     </div>
     <div class="items-grid" id="itemsGrid">
@@ -160,6 +200,12 @@ export function render(el) {
   });
   const whSel = el.querySelector('#whSel');
   if (whSel) whSel.onchange = () => { warehouseId = whSel.value; render(el); };
+  const niBtn = el.querySelector('#newItemSell');
+  if (niBtn) niBtn.onclick = () => newItemModal((newId) => {
+    cart.set(newId, cart.get(newId) || 1);
+    toast('اتضاف للسلة', 'ok');
+    render(el);
+  });
   const scanBtn = el.querySelector('#scanBtn');
   if (scanBtn) scanBtn.onclick = () => openScanner((code) => {
     const it = S.items.find((i) => normalizeCode(itemBarcode(i)) === code);

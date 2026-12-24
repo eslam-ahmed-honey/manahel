@@ -1,10 +1,10 @@
 // المشتريات — فواتير الشراء من الموردين
-import { S, activeItems, activeWarehouses, mainWarehouse, itemById, supplierById, nextPurchaseNumber, purchaseRemaining, stockOf, costPerUnitOf } from '../state.js?v=1798147168';
-import { add, update } from '../db.js?v=1798147168';
-import { esc, EGP, num, qtyTxt, toast, dayKey, fmtDateShort, fmtDate, fmtTime, uid, modal, confirmBox } from '../util.js?v=1798147168';
-import { icon } from '../icons.js?v=1798147168';
-import { delBtn, runDelete, selBox, selBar, bindSelection, recomputeCost } from '../purge.js?v=1798147168';
-import { logEvent } from '../audit.js?v=1798147168';
+import { S, activeItems, activeWarehouses, mainWarehouse, itemById, supplierById, nextPurchaseNumber, purchaseRemaining, stockOf, costPerUnitOf } from '../state.js?v=1798147835';
+import { add, update } from '../db.js?v=1798147835';
+import { esc, EGP, num, qtyTxt, toast, dayKey, fmtDateShort, fmtDate, fmtTime, uid, modal, confirmBox, unitOptionsHtml, resolveUnit } from '../util.js?v=1798147835';
+import { icon } from '../icons.js?v=1798147835';
+import { delBtn, runDelete, selBox, selBar, bindSelection, recomputeCost } from '../purge.js?v=1798147835';
+import { logEvent } from '../audit.js?v=1798147835';
 
 const sel = new Set();
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
@@ -78,6 +78,52 @@ function renderList(el) {
   });
 }
 
+/* نافذة صنف جديد من جوه الفاتورة — الصنف يتضاف للمخزن وينزل سطره في الفاتورة */
+function newItemModal(after, pre) {
+  const m = modal({
+    title: 'صنف جديد',
+    body: `
+      <label class="field"><span>اسم الصنف</span><input class="input" id="niName" placeholder="مثلاً: جينسنج — جرام" /></label>
+      <div class="grid2">
+        <label class="field"><span>الوحدة</span><select class="input" id="niUnit">${unitOptionsHtml('كيلو')}</select></label>
+        <label class="field"><span>سعر الشراء للوحدة</span><input class="input" id="niCost" inputmode="decimal" value="${pre && pre.cost ? pre.cost : ''}" placeholder="0" /></label>
+      </div>
+      <div class="grid2">
+        <label class="field"><span>الكمية</span><input class="input" id="niQty" inputmode="decimal" value="${pre && pre.qty ? pre.qty : 1}" /></label>
+        <label class="field"><span>حد التنبيه (اختياري)</span><input class="input" id="niMin" inputmode="decimal" placeholder="اختياري" /></label>
+      </div>
+      <div class="s" style="font-size:12px;color:var(--muted)">الصنف هيتضاف للمخزن وينزل سطره في الفاتورة على طول.</div>`,
+    actions: [
+      { label: 'إلغاء', cls: 'btn-ghost' },
+      {
+        label: 'ضيف للفاتورة', cls: 'btn-primary', onClick: async () => {
+          const name = m.el.querySelector('#niName').value.trim();
+          if (!name) { toast('اكتب اسم الصنف', 'err'); return false; }
+          const unitPick = resolveUnit(m.el.querySelector('#niUnit').value, '');
+          const cost = num(m.el.querySelector('#niCost').value);
+          const qty = num(m.el.querySelector('#niQty').value);
+          if (!(qty > 0)) { toast('اكتب الكمية', 'err'); return false; }
+          const minRaw = m.el.querySelector('#niMin').value.trim();
+          const data = {
+            name,
+            type: '',
+            ...unitPick,
+            costPerUnit: cost > 0 ? cost : null,
+            costPerKg: (unitPick.weightKg && cost > 0) ? Math.round((cost / unitPick.weightKg) * 10000) / 10000 : null,
+            minStock: minRaw === '' ? 0 : num(minRaw),
+            wholesalePrice: 0,
+            retailPrice: 0,
+            active: true,
+          };
+          const newId = await add('items', data);
+          toast('اتضاف الصنف: ' + name, 'ok');
+          after(newId, data, qty, cost);
+        }
+      },
+    ],
+  });
+}
+
 /* ---------- فاتورة شراء جديدة ---------- */
 function renderForm(el) {
   const d = ensureDraft();
@@ -103,10 +149,13 @@ function renderForm(el) {
     <div class="card" style="margin-bottom:12px">
       <div class="sec-title" style="margin:0 0 8px"><h2 style="font-size:15px">ضيف صنف</h2></div>
       <label class="field"><span>الصنف</span>
-        <select class="input" id="pItem">
-          <option value="">— اختار صنف —</option>
-          ${items.map((it) => `<option value="${it.id}">${esc(it.name)} — رصيد ${qtyTxt(stockOf(it.id))}</option>`).join('')}
-        </select>
+        <div class="row" style="gap:8px;align-items:stretch">
+          <select class="input" id="pItem" style="flex:1;min-width:0">
+            <option value="">— اختار صنف —</option>
+            ${items.map((it) => `<option value="${it.id}">${esc(it.name)} — رصيد ${qtyTxt(stockOf(it.id))}</option>`).join('')}
+          </select>
+          <button class="btn btn-ghost" id="pNewItem" type="button" style="flex:0 0 auto;white-space:nowrap;font-size:13px;padding:0 12px">+ صنف جديد</button>
+        </div>
       </label>
       <div class="grid2">
         <label class="field"><span>الكمية</span><input class="input" id="pQty" inputmode="decimal" placeholder="0" /></label>
@@ -175,6 +224,22 @@ function renderForm(el) {
     return tot;
   };
 
+  el.querySelector('#pNewItem').onclick = () => {
+    // احفظ اللي في الفورم الأول عشان مفيش شغل يضيع
+    const supVal = el.querySelector('#pSup').value;
+    if (supVal && supVal !== '__new') draft.supplierId = supVal;
+    draft.discount = num(el.querySelector('#pDisc').value);
+    if (el.querySelector('#pPaid')) draft.paid = el.querySelector('#pPaid').value;
+    draft.warehouseId = el.querySelector('#pWh').value;
+    draft.note = el.querySelector('#pNote').value;
+    const qtyNow = num(qtyInp.value);
+    const costNow = num(costInp.value);
+    newItemModal(async (newId, data, qty, cost) => {
+      draft.lines.set(newId, { qty: r3(qty), unitCost: r2(cost), name: data.name });
+      render(el, 'new');
+    }, { qty: qtyNow > 0 ? qtyNow : 1, cost: costNow });
+  };
+
   el.querySelector('#addLine').onclick = () => {
     const it = itemById(itemSel.value);
     if (!it) { toast('اختار صنف', 'err'); return; }
@@ -205,7 +270,7 @@ function renderForm(el) {
   const supSel = el.querySelector('#pSup');
   supSel.onchange = () => {
     if (supSel.value === '__new') {
-      import('./suppliers.js?v=1798147168').then(({ supplierModal }) => {
+      import('./suppliers.js?v=1798147835').then(({ supplierModal }) => {
         supplierModal(() => { render(el, 'new'); });
       });
       supSel.value = d.supplierId || '';
