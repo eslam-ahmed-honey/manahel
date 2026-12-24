@@ -1,8 +1,8 @@
 // الخلايا: تغذية وعلاج وضم وفحص وملكات — وتسجيل سريع وتذكير بالمعاد وتكلفة مربوطة بالمصاريف
-import { S, hiveDue, lastHiveOf, activeWarehouses, mainWarehouse, hiveCostOf, hiveExpenseId, hiveExpensesTotal, hiveExpensesIn, hiveAvgCost, warehouseName, isHiveExpense } from '../state.js?v=1798145319';
-import { add, update, remove } from '../db.js?v=1798145319';
-import { esc, EGP, num, toast, vibrate, dayKey, todayKey, toDate, monthStart, modal, confirmBox, uid } from '../util.js?v=1798145319';
-import { icon } from '../icons.js?v=1798145319';
+import { S, hiveDue, lastHiveOf, activeWarehouses, mainWarehouse, hiveCostOf, hiveExpenseId, hiveExpensesTotal, hiveExpensesIn, hiveAvgCost, warehouseName, isHiveExpense } from '../state.js?v=1798146400';
+import { add, update, remove } from '../db.js?v=1798146400';
+import { esc, EGP, num, toast, vibrate, dayKey, todayKey, toDate, monthStart, modal, confirmBox, uid } from '../util.js?v=1798146400';
+import { icon } from '../icons.js?v=1798146400';
 
 const TYPES = [
   { id: 'feed', label: 'تغذية', ic: 'arrowIn', ph: 'سكر / شراب' },
