@@ -1,11 +1,11 @@
 // العملاء والآجل
-import { S, customerDebt, customerById, daysSinceLastPayment, openInvoicesOf, invoiceRemaining, customerCredit, returnsOfInvoice } from '../state.js?v=1798013628';
-import { add, update } from '../db.js?v=1798013628';
-import { esc, EGP, num, toast, modal, fmtDate, fmtTime, confirmBox } from '../util.js?v=1798013628';
-import { showInvoice } from '../ui.js?v=1798013628';
-import { icon } from '../icons.js?v=1798013628';
-import { logEvent } from '../audit.js?v=1798013628';
-import { paymentText, statementText, whatsappPreview, sendWhatsApp, money, businessName, dateTimeText } from '../messages.js?v=1798013628';
+import { S, customerDebt, customerById, daysSinceLastPayment, openInvoicesOf, invoiceRemaining, customerCredit, returnsOfInvoice } from '../state.js?v=1798145319';
+import { add, update } from '../db.js?v=1798145319';
+import { esc, EGP, num, toast, modal, fmtDate, fmtTime, confirmBox } from '../util.js?v=1798145319';
+import { showInvoice } from '../ui.js?v=1798145319';
+import { icon } from '../icons.js?v=1798145319';
+import { logEvent } from '../audit.js?v=1798145319';
+import { paymentText, statementText, whatsappPreview, sendWhatsApp, money, businessName, dateTimeText } from '../messages.js?v=1798145319';
 
 export function render(el) {
   const custs = S.customers.slice().sort((a, b) => customerDebt(b.id) - customerDebt(a.id));
@@ -105,7 +105,7 @@ function customerPage(cid, after) {
       </div>`;
     }
     return `<div class="list-row">
-      <span class="grow"><span class="t">تحصيل</span><span class="s">${fmtDate(e.date)} ${fmtTime(e.date)}${e.pay.note ? ' • ' + esc(e.pay.note) : ''}</span></span>
+      <span class="grow"><span class="t">تحصيل${e.pay.method ? ' — ' + esc(({cash:'كاش',vodafone:'فودافون كاش',bank:'تحويل بنكي',instapay:'إنستاباي'})[e.pay.method] || '') : ''}</span><span class="s">${fmtDate(e.date)} ${fmtTime(e.date)}${e.pay.note ? ' • ' + esc(e.pay.note) : ''}</span></span>
       <span class="end" style="color:#1F7A4D">−${EGP(num(e.pay.amount))}</span>
       ${delBtn('payment', e.pay.id, true)}
     </div>`;

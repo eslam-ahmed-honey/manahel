@@ -1,13 +1,13 @@
 // عناصر مشتركة: القائمة، الفاتورة، الطباعة، واتساب
-import { S, itemById, customerById, stockOf, invoicePaid, invoiceRemaining, allocationsOf, allocatedTo } from './state.js?v=1798013628';
-import { runDelete } from './purge.js?v=1798013628';
-import { esc, EGP, fmtDate, fmtTime, num, qtyTxt, modal, toast, confirmBox, vibrate, seasonLabel } from './util.js?v=1798013628';
-import { remove, update, add } from './db.js?v=1798013628';
-import { icon } from './icons.js?v=1798013628';
-import { logEvent } from './audit.js?v=1798013628';
-import { MORE_ITEMS } from './menu.js?v=1798013628';
-import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1798013628';
-import { openReturnModal } from './returnlog.js?v=1798013628';
+import { S, itemById, customerById, stockOf, invoicePaid, invoiceRemaining, allocationsOf, allocatedTo } from './state.js?v=1798145319';
+import { runDelete } from './purge.js?v=1798145319';
+import { esc, EGP, fmtDate, fmtTime, num, qtyTxt, modal, toast, confirmBox, vibrate, seasonLabel } from './util.js?v=1798145319';
+import { remove, update, add } from './db.js?v=1798145319';
+import { icon } from './icons.js?v=1798145319';
+import { logEvent } from './audit.js?v=1798145319';
+import { MORE_ITEMS } from './menu.js?v=1798145319';
+import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1798145319';
+import { openReturnModal } from './returnlog.js?v=1798145319';
 
 export function showMoreMenu() {
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -159,6 +159,79 @@ export function printReport(d) {
 }
 
 /* ---------- عرض الفاتورة ---------- */
+
+/* ---------- تحصيل مبلغ على فاتورة آجل ---------- */
+const PAY_METHODS = { cash: 'كاش', vodafone: 'فودافون كاش', bank: 'تحويل بنكي', instapay: 'إنستاباي' };
+export const payMethodLabel = (k) => PAY_METHODS[k] || '';
+
+export function collectInvoice(inv, after) {
+  const cur = (S.invoices || []).find((i) => i.id === inv.id) || inv;
+  const rest = invoiceRemaining(cur);
+  if (cur.canceled) { toast('الفاتورة ملغية — مينفعش تتحصل', 'err'); return; }
+  if (rest <= 0.5) { toast('الفاتورة مدفوعة بالكامل', 'ok'); return; }
+  const now = new Date();
+  const dk = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+  let method = 'cash';
+  const m = modal({
+    title: 'تحصيل — فاتورة ' + (cur.number || ''),
+    body: `
+      <div class="s" style="color:var(--muted);margin-bottom:10px">${esc(cur.customerName || 'عميل نقدي')} • الإجمالي ${EGP(cur.total)} • الباقي <b style="color:var(--danger)">${EGP(rest)}</b></div>
+      <label class="field"><span>المبلغ المحصّل</span><input class="input" id="ciAmt" inputmode="decimal" value="${rest}" style="font-size:20px;font-weight:800;text-align:center" /></label>
+      <label class="field"><span>التاريخ</span><input class="input" id="ciDate" type="date" value="${dk}" /></label>
+      <div class="field"><span>طريقة الدفع</span>
+        <div class="chips" id="ciMethod">
+          ${Object.entries(PAY_METHODS).map(([k, v]) => `<button type="button" class="chip${k === 'cash' ? ' on' : ''}" data-m="${k}">${v}</button>`).join('')}
+        </div>
+      </div>
+      <label class="field"><span>ملاحظة</span><input class="input" id="ciNote" placeholder="اختياري" /></label>
+      <div class="s" style="color:var(--muted);font-size:12px">المبلغ بينزل من ديون العميل وبيدخل الخزينة، وبيبان في كشف حسابه.</div>`,
+    actions: [
+      { label: 'إلغاء', cls: 'btn-ghost' },
+      {
+        label: 'تسجيل التحصيل', cls: 'btn-ok', onClick: async () => {
+          const amount = Math.round(num(m.el.querySelector('#ciAmt').value) * 100) / 100;
+          if (!(amount > 0)) { toast('اكتب مبلغ', 'err'); return false; }
+          if (amount > rest + 0.01) { toast('المبلغ أكبر من الباقي على الفاتورة', 'err'); return false; }
+          const dateIso = (m.el.querySelector('#ciDate').value || dk) + 'T12:00:00';
+          const note = (m.el.querySelector('#ciNote').value || '').trim();
+          try {
+            await add('payments', {
+              customerId: cur.customerId || null,
+              amount,
+              date: dateIso,
+              method,
+              note: note || ('تحصيل فاتورة ' + (cur.number || '')),
+              invoiceId: cur.id,
+              allocations: [{ invoiceId: cur.id, amount }],
+              createdAt: new Date().toISOString(),
+            });
+            logEvent('invoice_collect', cur.number || '', EGP(amount) + ' — ' + (PAY_METHODS[method] || ''));
+            toast('اتسجل التحصيل', 'ok');
+            vibrate(24);
+            setTimeout(() => {
+              m.close();
+              if (after) after();
+              const fresh = (S.invoices || []).find((i) => i.id === cur.id);
+              if (fresh) showInvoice(fresh);
+            }, 350);
+          } catch (e) {
+            console.error(e);
+            toast('مش قادر أسجل التحصيل', 'err');
+            return false;
+          }
+        },
+      },
+    ],
+  });
+  m.el.querySelectorAll('#ciMethod .chip').forEach((b) => {
+    b.onclick = () => {
+      method = b.dataset.m;
+      m.el.querySelectorAll('#ciMethod .chip').forEach((x) => x.classList.toggle('on', x === b));
+    };
+  });
+  return m;
+}
+
 export function showInvoice(inv) {
   const ch = inv.channel === 'wholesale' ? 'جملة' : 'قطاعي';
   const pay = inv.payment === 'credit' ? 'آجل' : 'كاش';
@@ -168,6 +241,9 @@ export function showInvoice(inv) {
     { label: 'حفظ PDF', cls: 'btn-ghost', onClick: () => { setTimeout(() => printInvoice(inv), 80); } },
     { label: 'واتساب', cls: 'btn-ok', onClick: () => { whatsappInvoice(inv); } },
     { label: 'ابعت كشف حساب', cls: 'btn-ghost', onClick: () => { setTimeout(() => whatsappPreview('كشف حساب الفاتورة ' + (inv.number || ''), invoiceStatementText(inv), inv.customerPhone), 60); } },
+    (inv.payment === 'credit' && !inv.canceled && invoiceRemaining(inv) > 0.5)
+      ? { label: 'تحصيل', cls: 'btn-ok', onClick: () => { setTimeout(() => collectInvoice(inv), 60); } }
+      : null,
     inv.canceled
       ? null
       : { label: 'مرتجع', cls: 'btn-ghost', onClick: () => { setTimeout(() => openReturnModal(inv), 60); } },

@@ -1,6 +1,6 @@
 // حالة التطبيق والحسابات المشتقة
-import { watch, add, update, isCloud, dbState } from './db.js?v=1798013628';
-import { num, dayKey, toDate, todayKey, uid } from './util.js?v=1798013628';
+import { watch, add, update, isCloud, dbState } from './db.js?v=1798145319';
+import { num, dayKey, toDate, todayKey, uid } from './util.js?v=1798145319';
 
 export const S = {
   items: [], warehouses: [], movements: [], invoices: [], customers: [],
@@ -919,6 +919,7 @@ export const AUDIT_ACTIONS = {
   invoice_edit: 'تعديل فاتورة',
   invoice_cancel: 'إلغاء فاتورة',
   invoice_delete: 'حذف فاتورة نهائي',
+  invoice_collect: 'تحصيل فاتورة',
   return_new: 'مرتجع',
   return_cancel: 'إلغاء مرتجع',
   return_delete: 'حذف مرتجع نهائي',

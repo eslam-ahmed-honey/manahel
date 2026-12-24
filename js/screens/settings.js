@@ -1,10 +1,10 @@
 // الإعدادات
-import { S, stockOf, costPerUnitOf, seasonsSorted, seasonStatus } from '../state.js?v=1798013628';
-import { add, update, remove, isCloud, signOutNow } from '../db.js?v=1798013628';
-import { esc, EGP, num, qtyTxt, fmtDate, toast, modal, confirmBox, downloadJson, dayKey, UNIT_OPTIONS, unitOptionsHtml, resolveUnit } from '../util.js?v=1798013628';
-import { icon } from '../icons.js?v=1798013628';
-import { pushSupported, permissionState, notifPrefs, saveNotifPrefs, enablePush, disablePush, currentSubscription, NOTIF_TYPES, SENDER_READY } from '../push.js?v=1798013628';
-import { makeInternalBarcode, showBarcode } from '../barcode.js?v=1798013628';
+import { S, stockOf, costPerUnitOf, seasonsSorted, seasonStatus } from '../state.js?v=1798145319';
+import { add, update, remove, isCloud, signOutNow } from '../db.js?v=1798145319';
+import { esc, EGP, num, qtyTxt, fmtDate, toast, modal, confirmBox, downloadJson, dayKey, UNIT_OPTIONS, unitOptionsHtml, resolveUnit } from '../util.js?v=1798145319';
+import { icon } from '../icons.js?v=1798145319';
+import { pushSupported, permissionState, notifPrefs, saveNotifPrefs, enablePush, disablePush, currentSubscription, NOTIF_TYPES, SENDER_READY } from '../push.js?v=1798145319';
+import { makeInternalBarcode, showBarcode } from '../barcode.js?v=1798145319';
 
 export function render(el) {
   const st = S.settings || {};

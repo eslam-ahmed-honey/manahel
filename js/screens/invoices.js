@@ -1,10 +1,10 @@
 // أرشيف الفواتير — كل بيعة فاتورة مستقلة، وترجع لأي فاتورة في أي وقت
-import { S } from '../state.js?v=1798013628';
-import { esc, EGP, num, fmtDateShort, fmtTime, toDate, toast } from '../util.js?v=1798013628';
-import { icon } from '../icons.js?v=1798013628';
-import { showInvoice } from '../ui.js?v=1798013628';
-import { exportInvoices } from '../excel.js?v=1798013628';
-import { delBtn, selBox, selBar, bindSelection } from '../purge.js?v=1798013628';
+import { S, invoiceRemaining } from '../state.js?v=1798145319';
+import { esc, EGP, num, fmtDateShort, fmtTime, toDate, toast } from '../util.js?v=1798145319';
+import { icon } from '../icons.js?v=1798145319';
+import { showInvoice } from '../ui.js?v=1798145319';
+import { exportInvoices } from '../excel.js?v=1798145319';
+import { delBtn, selBox, selBar, bindSelection } from '../purge.js?v=1798145319';
 
 let q = '';
 let fromDate = '';
@@ -65,7 +65,7 @@ export function render(el) {
         ${selBox(inv.id, sel.has(inv.id))}
         <span class="grow">
           <span class="t">${esc(inv.number || '')}${inv.canceled ? ' <span class="badge danger" style="font-size:10px">ملغية</span>' : ''}</span>
-          <span class="s">${fmtDateShort(inv.date)} ${fmtTime(inv.date)} • ${esc(inv.customerName || 'عميل نقدي')} • ${ch} / ${pay}</span>
+          <span class="s">${fmtDateShort(inv.date)} ${fmtTime(inv.date)} • ${esc(inv.customerName || 'عميل نقدي')} • ${ch} / ${pay}${(!inv.canceled && inv.payment === 'credit' && invoiceRemaining(inv) > 0.5) ? ' • باقي ' + EGP(invoiceRemaining(inv)) : ''}</span>
         </span>
         <span class="end" style="${inv.canceled ? 'text-decoration:line-through;color:var(--muted)' : ''}">${EGP(inv.total)}</span>
         ${delBtn('invoice', inv.id, true)}
