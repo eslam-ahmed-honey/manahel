@@ -1,7 +1,7 @@
 // شاشة التقارير — بيت كل التقارير في مكان واحد
-import { S, invoicesIn, salesTotal, expensesIn, expensesTotal, totalDebt } from '../state.js?v=1798147168';
-import { EGP, monthStart } from '../util.js?v=1798147168';
-import { icon } from '../icons.js?v=1798147168';
+import { S, invoicesIn, salesTotal, expensesIn, expensesTotal, totalDebt } from '../state.js?v=1798147835';
+import { EGP, monthStart } from '../util.js?v=1798147835';
+import { icon } from '../icons.js?v=1798147835';
 
 const CARDS = [
   { r: '#/report/month', ic: 'chart', t: 'التقرير الشهري', s: 'مبيعات وربح ومصاريف الشهر' },
