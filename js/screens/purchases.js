@@ -1,10 +1,10 @@
 // المشتريات — فواتير الشراء من الموردين
-import { S, activeItems, activeWarehouses, mainWarehouse, itemById, supplierById, nextPurchaseNumber, purchaseRemaining, stockOf, costPerUnitOf } from '../state.js?v=1798146400';
-import { add, update } from '../db.js?v=1798146400';
-import { esc, EGP, num, qtyTxt, toast, dayKey, fmtDateShort, fmtDate, fmtTime, uid, modal, confirmBox } from '../util.js?v=1798146400';
-import { icon } from '../icons.js?v=1798146400';
-import { delBtn, runDelete, selBox, selBar, bindSelection, recomputeCost } from '../purge.js?v=1798146400';
-import { logEvent } from '../audit.js?v=1798146400';
+import { S, activeItems, activeWarehouses, mainWarehouse, itemById, supplierById, nextPurchaseNumber, purchaseRemaining, stockOf, costPerUnitOf } from '../state.js?v=1798147000';
+import { add, update } from '../db.js?v=1798147000';
+import { esc, EGP, num, qtyTxt, toast, dayKey, fmtDateShort, fmtDate, fmtTime, uid, modal, confirmBox } from '../util.js?v=1798147000';
+import { icon } from '../icons.js?v=1798147000';
+import { delBtn, runDelete, selBox, selBar, bindSelection, recomputeCost } from '../purge.js?v=1798147000';
+import { logEvent } from '../audit.js?v=1798147000';
 
 const sel = new Set();
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
@@ -205,7 +205,7 @@ function renderForm(el) {
   const supSel = el.querySelector('#pSup');
   supSel.onchange = () => {
     if (supSel.value === '__new') {
-      import('./suppliers.js?v=1798146400').then(({ supplierModal }) => {
+      import('./suppliers.js?v=1798147000').then(({ supplierModal }) => {
         supplierModal(() => { render(el, 'new'); });
       });
       supSel.value = d.supplierId || '';
@@ -323,6 +323,79 @@ async function savePurchase(el) {
   }
 }
 
+
+/* ---------- دفع للمورد على فاتورة شراء ---------- */
+const PAY_METHODS = { cash: 'كاش', vodafone: 'فودافون كاش', bank: 'تحويل بنكي', instapay: 'إنستاباي' };
+export const payMethodLabel = (k) => PAY_METHODS[k] || '';
+
+export function payPurchase(p, after) {
+  const cur = (S.purchases || []).find((x) => x.id === p.id) || p;
+  if (cur.canceled) { toast('فاتورة الشراء ملغية — مينفعش تدفع عليها', 'err'); return; }
+  const rest = purchaseRemaining(cur);
+  if (rest <= 0.5) { toast('الفاتورة مدفوعة بالكامل', 'ok'); return; }
+  const sup = supplierById(cur.supplierId);
+  const now = new Date();
+  const dk = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+  let method = 'cash';
+  const m = modal({
+    title: 'دفع للمورد — ' + (cur.number || ''),
+    body: `
+      <div class="s" style="color:var(--muted);margin-bottom:10px">${esc((sup && sup.name) || cur.supplierName || 'مورد')} • إجمالي الفاتورة ${EGP(cur.total)} • الباقي <b style="color:var(--danger)">${EGP(rest)}</b></div>
+      <label class="field"><span>المبلغ المدفوع</span><input class="input" id="ppAmt" inputmode="decimal" value="${rest}" style="font-size:20px;font-weight:800;text-align:center" /></label>
+      <label class="field"><span>التاريخ</span><input class="input" id="ppDate" type="date" value="${dk}" /></label>
+      <div class="field"><span>طريقة الدفع</span>
+        <div class="chips" id="ppMethod">
+          ${Object.entries(PAY_METHODS).map(([k, v]) => `<button type="button" class="chip${k === 'cash' ? ' on' : ''}" data-m="${k}">${v}</button>`).join('')}
+        </div>
+      </div>
+      <label class="field"><span>ملاحظة</span><input class="input" id="ppNote" placeholder="اختياري" /></label>
+      <div class="s" style="color:var(--muted);font-size:12px">المبلغ بينزل من المتبقي على الفاتورة دي، وبيخرج من الخزينة، وبيبان في كشف حساب المورد.</div>`,
+    actions: [
+      { label: 'إلغاء', cls: 'btn-ghost' },
+      {
+        label: 'تسجيل الدفع', cls: 'btn-ok', onClick: async () => {
+          const amount = Math.round(num(m.el.querySelector('#ppAmt').value) * 100) / 100;
+          if (!(amount > 0)) { toast('اكتب مبلغ', 'err'); return false; }
+          if (amount > rest + 0.01) { toast('المبلغ أكبر من الباقي على الفاتورة', 'err'); return false; }
+          const dateIso = (m.el.querySelector('#ppDate').value || dk) + 'T12:00:00';
+          const note = (m.el.querySelector('#ppNote').value || '').trim();
+          try {
+            await add('supplierPayments', {
+              supplierId: cur.supplierId || null,
+              amount,
+              date: dateIso,
+              method,
+              note: note || ('دفعة على فاتورة شراء ' + (cur.number || '')),
+              purchaseId: cur.id,
+              allocations: [{ purchaseId: cur.id, amount }],
+              createdAt: new Date().toISOString(),
+            });
+            logEvent('supplier_payment', (sup && sup.name) || cur.supplierName || '', amount + ' ج — ' + (PAY_METHODS[method] || ''));
+            toast('اتسجل الدفع', 'ok');
+            setTimeout(() => {
+              m.close();
+              if (after) after();
+              const fresh = (S.purchases || []).find((x) => x.id === cur.id);
+              if (fresh) showPurchase(fresh, after);
+            }, 350);
+          } catch (e) {
+            console.error(e);
+            toast('مش قادر أسجل الدفع', 'err');
+            return false;
+          }
+        },
+      },
+    ],
+  });
+  m.el.querySelectorAll('#ppMethod .chip').forEach((b) => {
+    b.onclick = () => {
+      method = b.dataset.m;
+      m.el.querySelectorAll('#ppMethod .chip').forEach((x) => x.classList.toggle('on', x === b));
+    };
+  });
+  return m;
+}
+
 /* عرض فاتورة شراء */
 export function showPurchase(p, after) {
   if (!p) return;
@@ -337,11 +410,14 @@ export function showPurchase(p, after) {
       ${rows}
       <div class="cart-line" style="border-top:2px solid var(--line)"><span class="nm">الإجمالي</span><span class="end" style="font-size:19px">${EGP(p.total)}</span></div>
       ${num(p.discount) > 0 ? `<div class="cart-line"><span class="nm">الخصم</span><span class="end">−${EGP(p.discount)}</span></div>` : ''}
-      ${p.payment === 'credit' ? `<div class="cart-line"><span class="nm">مدفوع</span><span class="end">${EGP(num(p.paidAmount))}</span></div>
-      <div class="cart-line"><span class="nm">باقي</span><span class="end" style="color:#C0392B">${EGP(purchaseRemaining(p))}</span></div>` : ''}
+      ${(p.payment === 'credit' || allocatedToPurchase(p.id) > 0) ? `<div class="cart-line"><span class="nm">مدفوع</span><span class="end">${EGP(num(p.total) - purchaseRemaining(p))}</span></div>
+      <div class="cart-line"><span class="nm">باقي</span><span class="end" style="color:${purchaseRemaining(p) > 0.5 ? '#C0392B' : '#1F7A4D'}">${EGP(purchaseRemaining(p))}</span></div>` : ''}
       ${p.note ? `<div class="s" style="color:var(--muted);margin-top:6px">ملاحظة: ${esc(p.note)}</div>` : ''}`,
     actions: [
       { label: 'إغلاق', cls: 'btn-ghost' },
+      (!p.canceled && purchaseRemaining(p) > 0.5)
+        ? { label: 'دفع للمورد', cls: 'btn-ok', onClick: () => { setTimeout(() => payPurchase(p, after), 60); } }
+        : null,
       p.canceled ? null : {
         label: 'إلغاء الفاتورة', cls: 'btn-danger', onClick: () => { setTimeout(() => cancelPurchase(p, after), 60); },
       },

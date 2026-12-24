@@ -12,6 +12,7 @@ export const MORE_ITEMS = [
   { r: 'seasons', ic: 'calendar', t: 'المواسم', s: 'إنتاج ومقارنة' },
   { r: 'prices', ic: 'money', t: 'قايمة الأسعار', s: 'قطاعي وجملة' },
   { r: 'priceadjust', ic: 'money', t: 'تعديل الأسعار', s: 'بنسخة واحدة' },
+  { r: 'bills', ic: 'wallet', t: 'فواتير الموردين', s: 'المتبقي والأقدم أول' },
   { r: 'orders', ic: 'sell', t: 'الطلبيات', s: 'لحد التسليم' },
   { r: 'qrcards', ic: 'barcode', t: 'كروت المنتجات', s: 'QR للمنحل' },
   { r: 'hives', ic: 'box', t: 'الخلايا', s: 'تغذية وعلاج' },

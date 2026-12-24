@@ -1,6 +1,6 @@
 // حالة التطبيق والحسابات المشتقة
-import { watch, add, update, isCloud, dbState } from './db.js?v=1798146400';
-import { num, dayKey, toDate, todayKey, uid } from './util.js?v=1798146400';
+import { watch, add, update, isCloud, dbState } from './db.js?v=1798147000';
+import { num, dayKey, toDate, todayKey, uid } from './util.js?v=1798147000';
 
 export const S = {
   items: [], warehouses: [], movements: [], invoices: [], customers: [],
@@ -537,13 +537,60 @@ const r2n = (n) => Math.round((Number(n) || 0) * 100) / 100;
 export const supplierById = (id) => (S.suppliers || []).find((s) => s.id === id);
 export const purchaseById = (id) => (S.purchases || []).find((p) => p.id === id);
 
-/* الباقي على فاتورة شراء */
-export function purchaseRemaining(p) {
-  if (!p || p.canceled) return 0;
-  return Math.max(0, r2n(num(p.total) - num(p.paidAmount)));
+/* المبلغ المخصص لفاتورة شراء من الدفعات */
+export function allocatedToPurchase(purchaseId) {
+  let n = 0;
+  for (const pay of S.supplierPayments || []) {
+    for (const a of (pay.allocations || [])) {
+      if (a.purchaseId === purchaseId) n += num(a.amount);
+    }
+  }
+  return r2n(n);
 }
 
-/* اللي عليه للمورد: رصيد افتتاحي + باقي فواتير الشراء − الدفعات */
+/* الجزء غير المخصص من دفعة المورد */
+export function supplierPaymentUnallocated(pay) {
+  let used = 0;
+  for (const a of (pay.allocations || [])) {
+    const pur = purchaseById(a.purchaseId);
+    if (!pur || pur.canceled) continue;
+    used += num(a.amount);
+  }
+  return r2n(num(pay.amount) - used);
+}
+
+/* توزيع الدفعات القديمة اللي مش متخصصة على فاتورة: الأقدم أول (من غير أي كتابة في البيانات) */
+export function supplierFifo(supplierId) {
+  let pool = 0;
+  for (const pay of S.supplierPayments || []) {
+    if (pay.supplierId !== supplierId) continue;
+    if ((pay.allocations || []).length) continue;
+    pool += num(pay.amount);
+  }
+  const per = {};
+  if (pool > 0.004) {
+    const purs = (S.purchases || [])
+      .filter((p) => p.supplierId === supplierId && !p.canceled)
+      .sort((a, b) => (toDate(a.date) || 0) - (toDate(b.date) || 0));
+    for (const p of purs) {
+      if (pool <= 0.004) break;
+      const cap = Math.max(0, num(p.total) - num(p.paidAmount) - allocatedToPurchase(p.id));
+      const take = Math.min(pool, cap);
+      if (take > 0.004) { per[p.id] = r2n(take); pool = r2n(pool - take); }
+    }
+  }
+  return { leftover: r2n(pool), per };
+}
+
+/* الباقي على فاتورة شراء = الإجمالي − المدفوع وقت الشراء − الدفعات المتخصصة − نصيبها من الدفعات القديمة */
+export function purchaseRemaining(p) {
+  if (!p || p.canceled) return 0;
+  const fifo = p.supplierId ? supplierFifo(p.supplierId) : { per: {} };
+  const share = num((fifo.per || {})[p.id]);
+  return Math.max(0, r2n(num(p.total) - num(p.paidAmount) - allocatedToPurchase(p.id) - share));
+}
+
+/* اللي عليه للمورد: رصيد افتتاحي + باقي فواتير الشراء − الفايض من الدفعات (زيادة عن الفواتير) */
 export function supplierDebt(id) {
   const sup = supplierById(id);
   let d = sup ? num(sup.openingBalance) : 0;
@@ -551,11 +598,30 @@ export function supplierDebt(id) {
     if (p.supplierId !== id) continue;
     d += purchaseRemaining(p);
   }
-  for (const p of S.supplierPayments || []) {
-    if (p.supplierId !== id) continue;
-    d -= num(p.amount);
+  const fifo = supplierFifo(id);
+  d -= num(fifo.leftover);
+  // الدفعات المتخصصة على فواتير ملغية ترجع رصيد
+  for (const pay of S.supplierPayments || []) {
+    if (pay.supplierId !== id) continue;
+    for (const a of (pay.allocations || [])) {
+      const pur = purchaseById(a.purchaseId);
+      if (!pur || pur.canceled) d -= num(a.amount);
+    }
   }
   return r2n(d);
+}
+
+/* أقدم فاتورة شراء لسه عليها باقي (بالأيام) */
+export function oldestOpenPurchaseDays(supplierId) {
+  let oldest = null;
+  for (const p of S.purchases || []) {
+    if (p.supplierId !== supplierId) continue;
+    if (purchaseRemaining(p) <= 0.5) continue;
+    const d = toDate(p.date);
+    if (d && (!oldest || d < oldest)) oldest = d;
+  }
+  if (!oldest) return null;
+  return Math.max(0, Math.floor((Date.now() - oldest.getTime()) / 86400000));
 }
 export const totalSupplierDebt = () => r2n((S.suppliers || []).reduce((a, s) => a + Math.max(0, supplierDebt(s.id)), 0));
 export const supplierPurchases = (id) => (S.purchases || []).filter((p) => p.supplierId === id);

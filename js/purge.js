@@ -1,9 +1,9 @@
 // الحذف النهائي — تحذير واضح، وبعدين بيعكس كل آثار المستند ويمسحه خلاص
-import { S, invoiceById, customerById, supplierById, itemById, customerDebt, supplierDebt, purchaseRemaining, invoiceRemaining, allocatedTo, cashBalance } from './state.js?v=1798146400';
-import { update, remove } from './db.js?v=1798146400';
-import { num, esc, EGP, toast, modal, qtyTxt, fmtDate } from './util.js?v=1798146400';
-import { icon } from './icons.js?v=1798146400';
-import { logEvent } from './audit.js?v=1798146400';
+import { S, invoiceById, customerById, supplierById, itemById, customerDebt, supplierDebt, purchaseRemaining, invoiceRemaining, allocatedTo, cashBalance } from './state.js?v=1798147000';
+import { update, remove } from './db.js?v=1798147000';
+import { num, esc, EGP, toast, modal, qtyTxt, fmtDate } from './util.js?v=1798147000';
+import { icon } from './icons.js?v=1798147000';
+import { logEvent } from './audit.js?v=1798147000';
 
 const r2 = (n) => Math.round(num(n) * 100) / 100;
 const r3 = (n) => Math.round(num(n) * 1000) / 1000;
@@ -183,6 +183,11 @@ export async function purgePurchase(id, opts) {
   try {
     await dropMovements('purchase', p.id);
     await remove('purchases', p.id);
+    for (const pay of (S.supplierPayments || [])) {
+      if ((pay.allocations || []).some((a) => a.purchaseId === p.id)) {
+        await update('supplierPayments', pay.id, { allocations: (pay.allocations || []).filter((a) => a.purchaseId !== p.id) });
+      }
+    }
     for (const l of lines) await recomputeCost(l.itemId);
     logEvent('purchase_delete', p.number || '', (p.supplierName || '') + ' — ' + EGP(p.total));
     toast('اتحذفت نهائي', 'ok');
