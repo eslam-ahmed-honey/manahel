@@ -1,7 +1,7 @@
 // الرئيسية
-import { S, salesTotal, totalDebt, debtorsList, cashBalance, stagnantItems, lowStockItems, activeItems, stockOf, recurringDue } from '../state.js?v=1798149776';
-import { esc, EGP, num, todayKey, dayKey } from '../util.js?v=1798149776';
-import { icon } from '../icons.js?v=1798149776';
+import { S, salesTotal, totalDebt, debtorsList, cashBalance, stagnantItems, lowStockItems, activeItems, stockOf, recurringDue } from '../state.js?v=1798150365';
+import { esc, EGP, num, todayKey, dayKey } from '../util.js?v=1798150365';
+import { icon } from '../icons.js?v=1798150365';
 
 export function render(el) {
   const today = new Date();

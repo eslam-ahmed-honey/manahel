@@ -1,6 +1,6 @@
 // كروت المنتجات (QR)
-import { esc } from '../util.js?v=1798149776';
-import { icon } from '../icons.js?v=1798149776';
+import { esc } from '../util.js?v=1798150365';
+import { icon } from '../icons.js?v=1798150365';
 
 const SITE = 'https://eslam-ahmed-honey.github.io/';
 const NAME = 'مناحل عزة الاسلام';

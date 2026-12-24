@@ -719,3 +719,17 @@ input,select,textarea{max-width:100%;box-sizing:border-box}
   .pur-tot{grid-template-columns:1fr 1fr;gap:4px 22px}
   .pur-tline{border-bottom:1px dashed var(--line)}
 }
+
+/* ---------- خانة الصنف بالكتابة (اقتراحات) ---------- */
+.ipick{position:relative}
+.ipick-box{position:absolute;z-index:60;top:calc(100% + 4px);right:0;left:0;background:var(--card);
+  border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 28px rgba(0,0,0,.14);max-height:260px;overflow:auto;padding:4px}
+.ipick-row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;
+  padding:11px 12px;border:0;border-radius:10px;background:transparent;font-family:inherit;text-align:right;cursor:pointer}
+.ipick-row.on,.ipick-row:hover{background:var(--honey-soft)}
+.ipick-nm{font-weight:800;font-size:14.5px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ipick-meta{font-size:11.5px;color:var(--muted);white-space:nowrap;font-weight:700}
+.ipick-empty{padding:12px;text-align:center;color:var(--muted);font-size:13px;font-weight:700}
+.ipick-new{color:var(--honey);font-weight:900;font-size:13.5px;justify-content:flex-start;border-top:1px dashed var(--line);border-radius:0;margin-top:2px}
+.ipick-hint{font-size:11.5px;color:var(--muted);font-weight:700;margin-top:3px;min-height:0}
+.ipick-hint:empty{display:none}

@@ -1,10 +1,11 @@
 // المشتريات — فواتير الشراء من الموردين
-import { S, activeItems, activeWarehouses, mainWarehouse, itemById, supplierById, nextPurchaseNumber, purchaseRemaining, stockOf, costPerUnitOf } from '../state.js?v=1798149776';
-import { add, update } from '../db.js?v=1798149776';
-import { esc, EGP, num, qtyTxt, toast, dayKey, fmtDateShort, fmtDate, fmtTime, uid, modal, confirmBox, unitOptionsHtml, resolveUnit } from '../util.js?v=1798149776';
-import { icon } from '../icons.js?v=1798149776';
-import { delBtn, runDelete, selBox, selBar, bindSelection, recomputeCost } from '../purge.js?v=1798149776';
-import { logEvent } from '../audit.js?v=1798149776';
+import { S, activeItems, activeWarehouses, mainWarehouse, itemById, supplierById, nextPurchaseNumber, purchaseRemaining, stockOf, costPerUnitOf } from '../state.js?v=1798150365';
+import { add, update } from '../db.js?v=1798150365';
+import { esc, EGP, num, qtyTxt, toast, dayKey, fmtDateShort, fmtDate, fmtTime, uid, modal, confirmBox, unitOptionsHtml, resolveUnit } from '../util.js?v=1798150365';
+import { icon } from '../icons.js?v=1798150365';
+import { delBtn, runDelete, selBox, selBar, bindSelection, recomputeCost } from '../purge.js?v=1798150365';
+import { logEvent } from '../audit.js?v=1798150365';
+import { itemSearch } from '../itemPick.js?v=1798150365';
 
 const sel = new Set();
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
@@ -136,19 +137,22 @@ function renderForm(el) {
   const whs = activeWarehouses();
   const sups = (S.suppliers || []).slice().sort((a, b) => String(a.name).localeCompare(String(b.name)));
 
-  const rowHtml = (r, i) => `
+  const rowHtml = (r, i) => {
+    const sel = r.itemId ? itemById(r.itemId) : null;
+    return `
     <div class="pur-row" data-row="${i}">
-      <label class="c-item"><span class="pur-lb">الصنف</span>
-        <select class="input" data-f="item">
-          <option value="">— اختار صنف —</option>
-          ${items.map((it) => `<option value="${it.id}" ${it.id === r.itemId ? 'selected' : ''}>${esc(it.name)} — رصيد ${qtyTxt(stockOf(it.id))}</option>`).join('')}
-        </select>
-      </label>
+      <div class="c-item"><span class="pur-lb">الصنف</span>
+        <div class="ipick">
+          <input class="input" data-f="search" placeholder="اكتب اسم الصنف…" autocomplete="off" value="${sel ? esc(sel.name) : ''}" />
+          <div class="ipick-box" hidden></div>
+        </div>
+        <div class="ipick-hint">${sel ? 'رصيد ' + qtyTxt(stockOf(sel.id)) + (sel.unitLabel ? ' ' + esc(sel.unitLabel) : '') : ''}</div>
+      </div>
       <label><span class="pur-lb">الكمية</span><input class="input" data-f="qty" inputmode="decimal" value="${esc(r.qty)}" placeholder="0" /></label>
       <label><span class="pur-lb">سعر الوحدة</span><input class="input" data-f="cost" inputmode="decimal" value="${esc(r.unitCost)}" placeholder="0" /></label>
       <div class="c-tot"><span class="pur-lb">الإجمالي</span><b class="pur-line-tot" data-tot="${i}">0 ج</b></div>
       <button class="line-del" data-delrow="${i}" aria-label="مسح السطر">${icon('trash', 'ic-sm')}</button>
-    </div>`;
+    </div>`; };
 
   el.innerHTML = `
     <div class="hub-back">
@@ -213,7 +217,7 @@ function renderForm(el) {
   const recalc = () => {
     let sub = 0;
     d.rows.forEach((r, i) => {
-      const t = r2(num(r.qty) * num(r.unitCost));
+      const t = r.itemId ? r2(num(r.qty) * num(r.unitCost)) : 0;
       sub += t;
       const cell = rowsEl.querySelector('[data-tot="' + i + '"]');
       if (cell) cell.textContent = EGP(t);
@@ -239,27 +243,41 @@ function renderForm(el) {
     recalc();
   });
 
-  rowsEl.addEventListener('change', (e) => {
-    const selEl = e.target.closest('select[data-f="item"]');
-    if (!selEl) return;
-    const rowEl = selEl.closest('[data-row]');
+  rowsEl.querySelectorAll('.pur-row').forEach((rowEl) => {
     const idx = Number(rowEl.dataset.row);
     const r = d.rows[idx];
-    if (!r) return;
-    const dup = d.rows.findIndex((x, i) => i !== idx && x.itemId && x.itemId === selEl.value);
-    if (selEl.value && dup > -1) { toast('الصنف ده موجود في سطر تاني', 'err'); selEl.value = r.itemId || ''; return; }
-    r.itemId = selEl.value;
-    const it = itemById(selEl.value);
-    const costInp = rowEl.querySelector('[data-f="cost"]');
-    const qtyInp = rowEl.querySelector('[data-f="qty"]');
-    if (it) {
-      if (!String(r.unitCost || '').trim()) {
-        const cpu = costPerUnitOf(it);
-        if (cpu !== null && cpu !== undefined && cpu !== '') { r.unitCost = String(cpu); costInp.value = String(cpu); }
-      }
-      if (!String(r.qty || '').trim()) { r.qty = '1'; qtyInp.value = '1'; }
-    }
-    recalc();
+    const inp = rowEl.querySelector('[data-f="search"]');
+    const box = rowEl.querySelector('.ipick-box');
+    const hint = rowEl.querySelector('.ipick-hint');
+    const setHint = (it) => { if (hint) hint.textContent = it ? ('رصيد ' + qtyTxt(stockOf(it.id)) + (it.unitLabel ? ' ' + esc(it.unitLabel) : '')) : ''; };
+    itemSearch({
+      input: inp,
+      box,
+      items,
+      meta: (it) => 'رصيد ' + qtyTxt(stockOf(it.id)) + (it.unitLabel ? ' • ' + it.unitLabel : ''),
+      onPick: (it) => {
+        const dup = d.rows.findIndex((x, j) => j !== idx && x.itemId === it.id);
+        if (dup > -1) { toast('الصنف ده موجود في سطر تاني', 'err'); r.itemId = ''; inp.value = ''; setHint(null); recalc(); return; }
+        r.itemId = it.id;
+        inp.value = it.name;
+        setHint(it);
+        const costInp = rowEl.querySelector('[data-f="cost"]');
+        if (!String(r.unitCost || '').trim()) {
+          const cpu = costPerUnitOf(it);
+          if (cpu !== null && cpu !== undefined && cpu !== '') { r.unitCost = String(cpu); costInp.value = String(cpu); }
+        }
+        const qtyInp = rowEl.querySelector('[data-f="qty"]');
+        if (!String(r.qty || '').trim()) { r.qty = '1'; qtyInp.value = '1'; }
+        recalc();
+      },
+      onNew: () => el.querySelector('#pNewItem').click(),
+    });
+    inp.addEventListener('input', () => {
+      if (inp.value.trim()) return;
+      r.itemId = '';
+      setHint(null);
+      recalc();
+    });
   });
 
   rowsEl.addEventListener('click', (e) => {
@@ -298,7 +316,7 @@ function renderForm(el) {
   const supSel = el.querySelector('#pSup');
   supSel.onchange = () => {
     if (supSel.value === '__new') {
-      import('./suppliers.js?v=1798149776').then(({ supplierModal }) => {
+      import('./suppliers.js?v=1798150365').then(({ supplierModal }) => {
         supplierModal(() => { render(el, 'new'); });
       });
       supSel.value = d.supplierId || '';

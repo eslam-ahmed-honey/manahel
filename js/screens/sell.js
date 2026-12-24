@@ -1,12 +1,13 @@
 // شاشة البيع
-import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, nextInvoiceNumber, customerById, costPerUnitOf } from '../state.js?v=1798149776';
-import { add, update } from '../db.js?v=1798149776';
-import { esc, EGP, num, qtyTxt, toast, modal, vibrate, uid, dayKey, confirmBox, unitOptionsHtml, resolveUnit } from '../util.js?v=1798149776';
-import { showInvoice, printInvoice, whatsappInvoice } from '../ui.js?v=1798149776';
-import { icon } from '../icons.js?v=1798149776';
-import { logEvent } from '../audit.js?v=1798149776';
-import { openScanner } from '../scanner.js?v=1798149776';
-import { itemBarcode, normalizeCode } from '../barcode.js?v=1798149776';
+import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, nextInvoiceNumber, customerById, costPerUnitOf } from '../state.js?v=1798150365';
+import { add, update } from '../db.js?v=1798150365';
+import { esc, EGP, num, qtyTxt, toast, modal, vibrate, uid, dayKey, confirmBox, unitOptionsHtml, resolveUnit } from '../util.js?v=1798150365';
+import { showInvoice, printInvoice, whatsappInvoice } from '../ui.js?v=1798150365';
+import { icon } from '../icons.js?v=1798150365';
+import { logEvent } from '../audit.js?v=1798150365';
+import { openScanner } from '../scanner.js?v=1798150365';
+import { itemSearch, matchesQuery } from '../itemPick.js?v=1798150365';
+import { itemBarcode, normalizeCode } from '../barcode.js?v=1798150365';
 
 let cart = new Map();
 let channel = 'retail';
@@ -133,7 +134,8 @@ function newItemModal(after) {
 
 export function render(el) {
   if (!warehouseId) warehouseId = mainWarehouse().id;
-  const items = activeItems().filter((i) => !search || i.name.includes(search) || (i.type || '').includes(search));
+  const allItems = activeItems();
+  const items = allItems.filter((i) => !search || i.name.includes(search) || (i.type || '').includes(search));
   const whs = activeWarehouses();
   const short = shortageInCart();
 
@@ -150,7 +152,8 @@ export function render(el) {
       </label>` : ''}
     <div class="row sell-search" style="gap:8px;margin-bottom:12px">
       <div style="position:relative;flex:1">
-        <input class="input" id="search" placeholder="دوّر على صنف…" value="${esc(search)}" style="padding-left:44px" autocomplete="off" />
+        <input class="input" id="search" placeholder="اكتب اسم الصنف…" value="${esc(search)}" style="padding-left:44px" autocomplete="off" />
+        <div class="ipick-box" id="searchBox" hidden></div>
         <span style="position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);display:grid;place-items:center">${icon('box', 'ic-sm')}</span>
       </div>
       <button class="btn btn-ghost" id="newItemSell" style="flex:0 0 auto;white-space:nowrap;font-size:13px;padding:0 12px">+ صنف</button>
@@ -217,7 +220,29 @@ export function render(el) {
     render(el);
   });
   const s = el.querySelector('#search');
-  s.oninput = () => { search = s.value; const pos = s.selectionStart; render(el); const n = el.querySelector('#search'); n.focus(); n.setSelectionRange(pos, pos); };
+  const sBox = el.querySelector('#searchBox');
+  itemSearch({
+    input: s,
+    box: sBox,
+    items: allItems,
+    meta: (it) => 'رصيد ' + qtyTxt(stockOf(it.id)) + (it.unitLabel ? ' • ' + it.unitLabel : ''),
+    onPick: (it) => {
+      const cur = cart.get(it.id) || 0;
+      cart.set(it.id, cur + 1);
+      vibrate(12);
+      toast('اتضاف: ' + it.name, 'ok');
+      search = '';
+      render(el);
+    },
+    onNew: () => { const b = el.querySelector('#newItemSell'); if (b) b.click(); },
+  });
+  s.addEventListener('input', () => {
+    search = s.value;
+    el.querySelectorAll('.item-card').forEach((c) => {
+      const nm = c.querySelector('.nm') ? c.querySelector('.nm').textContent : '';
+      c.style.display = matchesQuery(nm, s.value) ? '' : 'none';
+    });
+  });
 
   el.querySelectorAll('.item-card').forEach((c) => {
     const id = c.dataset.id;
