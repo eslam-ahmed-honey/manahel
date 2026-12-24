@@ -1,8 +1,7 @@
 // الرئيسية
-import { S, salesTotal, totalDebt, debtorsList, cashBalance, stagnantItems, lowStockItems, activeItems, stockOf, recurringDue } from '../state.js?v=1798147000';
-import { esc, EGP, num, todayKey, dayKey } from '../util.js?v=1798147000';
-import { showInvoice } from '../ui.js?v=1798147000';
-import { icon } from '../icons.js?v=1798147000';
+import { S, salesTotal, totalDebt, debtorsList, cashBalance, stagnantItems, lowStockItems, activeItems, stockOf, recurringDue } from '../state.js?v=1798147168';
+import { esc, EGP, num, todayKey, dayKey } from '../util.js?v=1798147168';
+import { icon } from '../icons.js?v=1798147168';
 
 export function render(el) {
   const today = new Date();
@@ -14,11 +13,6 @@ export function render(el) {
   const stagnant = stagnantItems(30);
   const stagVal = stagnant.reduce((a, x) => a + num(x.value), 0);
   const dueRecs = S.recurring.filter((r) => recurringDue(r));
-  const recent = S.invoices.filter((i) => !i.canceled).sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 3);
-  const dmShort = (v) => {
-    const d = new Date(v);
-    return isNaN(d) ? '' : String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0');
-  };
 
   // سطر تنبيه واحد بس — أهدى حاجة وأهمها
   let alert = null;
@@ -77,18 +71,6 @@ export function render(el) {
       <span class="hm-alert-go">التفاصيل ‹</span>
     </button>` : ''}
 
-    <div class="hm-sec">
-      <h2>آخر الفواتير</h2>
-      <button class="hm-link" id="allInvoices">كل الفواتير</button>
-    </div>
-
-    ${recent.length ? `<div class="hm-list">${recent.map((inv) => `
-      <div class="hm-inv" data-inv="${inv.id}">
-        <span class="hm-inv-t">${esc(inv.customerName || 'عميل نقدي')}${inv.canceled ? ' <span class="badge danger" style="font-size:10px">ملغية</span>' : ''}</span>
-        <span class="hm-inv-d">${dmShort(inv.date)}</span>
-        <span class="hm-inv-v" style="${inv.canceled ? 'text-decoration:line-through;color:var(--muted)' : ''}">${EGP(inv.total)}</span>
-      </div>`).join('')}</div>` : `<div class="hm-empty">لسه مفيش فواتير</div>`}
-
   </div>`;
 
   el.querySelector('#newSale').onclick = () => { location.hash = '#/sell'; };
@@ -99,12 +81,4 @@ export function render(el) {
   el.querySelector('#kDebt').onclick = () => { location.hash = '#/customers'; };
   const alertLine = el.querySelector('#alertLine');
   if (alertLine) alertLine.onclick = () => { location.hash = alertLine.dataset.go2; };
-  const allInv = el.querySelector('#allInvoices');
-  if (allInv) allInv.onclick = () => { location.hash = '#/invoices'; };
-  el.querySelectorAll('[data-inv]').forEach((row) => {
-    row.onclick = () => {
-      const inv = S.invoices.find((i) => i.id === row.dataset.inv);
-      if (inv) showInvoice(inv);
-    };
-  });
 }
