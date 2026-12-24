@@ -684,3 +684,38 @@ input,select,textarea{max-width:100%;box-sizing:border-box}
 .del-facts-h{font-size:12.5px;font-weight:800;color:var(--muted)}
 .del-fact{font-size:13px;line-height:1.55}
 .del-fact::before{content:'•';color:var(--honey);margin-inline-end:6px;font-weight:900}
+
+/* ---------- فاتورة الشراء: جدول بنود قابل للتعديل ---------- */
+.pur-head{display:none}
+.pur-row{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;padding:10px 12px;margin-bottom:8px;
+  border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.pur-row .c-item{grid-column:1/-1}
+.pur-row .pur-lb{display:block;font-size:11.5px;color:var(--muted);font-weight:800;margin-bottom:3px}
+.pur-row .c-tot{grid-column:1/3;display:flex;flex-direction:column;justify-content:center}
+.pur-row .pur-line-tot{font-weight:900;font-size:15px;font-variant-numeric:tabular-nums}
+.pur-row .line-del{align-self:center;justify-self:end;width:34px;height:34px;border-radius:11px;
+  border:1px solid var(--line);background:var(--card-2);color:var(--danger);display:grid;place-items:center;cursor:pointer;padding:0}
+.pur-big{font-size:20px;font-weight:900;font-variant-numeric:tabular-nums;padding:9px 0}
+.pur-sum{text-align:center;font-weight:800;font-size:13.5px;color:var(--muted);margin:0 0 8px}
+@media(min-width:760px){
+  .pur-head{display:grid;grid-template-columns:1fr 100px 120px 110px 40px;gap:8px;
+    padding:0 8px 6px;font-size:12px;font-weight:800;color:var(--muted)}
+  .pur-row{grid-template-columns:1fr 100px 120px 110px 40px;align-items:center;gap:8px;
+    border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:6px 8px;margin-bottom:0}
+  .pur-row .c-item{grid-column:auto}
+  .pur-row .pur-lb{display:none}
+  .pur-row .c-tot{grid-column:auto;flex-direction:row;justify-content:flex-start}
+}
+
+/* ملخص فاتورة الشراء */
+.pur-tot{display:grid;grid-template-columns:1fr;gap:2px}
+.pur-tline{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 2px;border-bottom:1px dashed var(--line)}
+.pur-tline span{font-size:13.5px;font-weight:800;color:var(--ink-2)}
+.pur-tline b{font-size:17px;font-weight:900;font-variant-numeric:tabular-nums}
+.pur-tline b.pur-big{font-size:21px}
+.pur-tfield{display:block;padding:8px 2px}
+.pur-tfield > span{display:block;font-size:12.5px;font-weight:800;color:var(--muted);margin-bottom:5px}
+@media(min-width:760px){
+  .pur-tot{grid-template-columns:1fr 1fr;gap:4px 22px}
+  .pur-tline{border-bottom:1px dashed var(--line)}
+}
