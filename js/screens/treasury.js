@@ -1,10 +1,10 @@
 // الخزينة — كل الكاش الداخل والخارج ورصيدها
-import { S, cashBalance, cashInRange, CASH_KINDS } from '../state.js?v=1798150365';
-import { add } from '../db.js?v=1798150365';
-import { esc, EGP, num, toast, modal, fmtDateShort, dayKey, monthStart, fmtDate } from '../util.js?v=1798150365';
-import { icon } from '../icons.js?v=1798150365';
-import { logEvent } from '../audit.js?v=1798150365';
-import { showInvoice } from '../ui.js?v=1798150365';
+import { S, cashBalance, cashInRange, CASH_KINDS } from '../state.js?v=1798150587';
+import { add } from '../db.js?v=1798150587';
+import { esc, EGP, num, toast, modal, fmtDateShort, dayKey, monthStart, fmtDate } from '../util.js?v=1798150587';
+import { icon } from '../icons.js?v=1798150587';
+import { logEvent } from '../audit.js?v=1798150587';
+import { showInvoice } from '../ui.js?v=1798150587';
 
 let period = 'month';
 

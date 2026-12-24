@@ -733,3 +733,7 @@ input,select,textarea{max-width:100%;box-sizing:border-box}
 .ipick-new{color:var(--honey);font-weight:900;font-size:13.5px;justify-content:flex-start;border-top:1px dashed var(--line);border-radius:0;margin-top:2px}
 .ipick-hint{font-size:11.5px;color:var(--muted);font-weight:700;margin-top:3px;min-height:0}
 .ipick-hint:empty{display:none}
+
+/* تعديل فاتورة شراء */
+.pur-edit-note{background:var(--honey-soft);border:1px solid color-mix(in srgb,var(--honey) 34%,var(--line));
+  color:var(--ink);border-radius:12px;padding:9px 12px;font-size:12.5px;font-weight:700;margin-bottom:12px}
