@@ -583,11 +583,10 @@ async function saveSale({ payment, customerId, customerName, customerPhone, note
   allowShort = false;
   clearDirty();
   logEvent('invoice_new', inv.number, (inv.customerName || 'عميل نقدي') + ' — ' + Math.round(inv.total) + ' ج' + (ship ? ' (شحن ' + ship + ')' : ''));
-  toast('تم الحفظ', 'ok');
   vibrate(28);
   after && after();
   if (inv.payment === 'credit' && invoiceRemaining(inv) > 0.5) askCollect(inv);
-  else showInvoice(inv);
+  else { toast('تم الحفظ', 'ok'); showInvoice(inv); }
   return inv;
 }
 
