@@ -6,7 +6,7 @@ import { remove, update, add } from './db.js?v=1798158000';
 import { icon } from './icons.js?v=1798158000';
 import { logEvent } from './audit.js?v=1798158000';
 import { MORE_ITEMS } from './menu.js?v=1798158000';
-import { reminderText, whatsappPreview, invoiceStatementText } from './messages.js?v=1798158000';
+import { reminderText, whatsappPreview, invoiceStatementText, sendWhatsApp } from './messages.js?v=1798158000';
 import { openReturnModal } from './returnlog.js?v=1798158000';
 
 export function showMoreMenu() {
@@ -56,10 +56,7 @@ export function invoiceText(inv) {
 }
 
 export function whatsappInvoice(inv) {
-  const text = encodeURIComponent(invoiceText(inv));
-  const phone = String(inv.customerPhone || '').replace(/[^\d]/g, '');
-  const url = phone ? `https://wa.me/${phone.length === 11 ? '2' + phone : phone}?text=${text}` : `https://wa.me/?text=${text}`;
-  window.open(url, '_blank');
+  sendWhatsApp(inv.customerPhone, invoiceText(inv));
 }
 
 /* ---------- الطباعة ---------- */

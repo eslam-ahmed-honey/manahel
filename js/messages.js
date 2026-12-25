@@ -116,10 +116,33 @@ export function reminderText(inv) {
   return lines.join('\n');
 }
 
+/* رقم دولي صح: 01092258824 / 1092258824 / +20 109 225 8824 / 0020… كلهم يبقوا 201092258824 */
+export function waNumber(phone) {
+  let p = String(phone || '').replace(/[^\d]/g, '');
+  if (p.startsWith('00')) p = p.slice(2);
+  if (!p) return '';
+  if (p.startsWith('20')) return p;
+  if (p.startsWith('0')) return '20' + p.slice(1);
+  if (p.length === 10) return '20' + p;
+  if (p.length === 11) return '20' + p;
+  return p;
+}
+
+/* رابط واتساب جاهز — بيفتح واتساب التطبيق نفسه على الموبايل */
+export function waUrl(phone, text) {
+  const p = waNumber(phone);
+  const t = encodeURIComponent(text || '');
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent || '');
+  if (!p) return 'https://wa.me/?text=' + t;
+  return ios ? `whatsapp://send?phone=${p}&text=${t}` : `https://wa.me/${p}?text=${t}`;
+}
+
 export function sendWhatsApp(phone, text) {
-  const p = String(phone || '').replace(/[^\d]/g, '');
-  const url = p ? `https://wa.me/${p.length === 11 ? '2' + p : p}?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}`;
-  window.open(url, '_blank');
+  const url = waUrl(phone, text);
+  if (/^whatsapp:/.test(url)) { location.href = url; return url; }
+  const w = window.open(url, '_blank');
+  if (!w) location.href = url;
+  return url;
 }
 
 /* معاينة الرسالة قبل الإرسال */

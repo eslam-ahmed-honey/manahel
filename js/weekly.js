@@ -130,7 +130,8 @@ export function weeklyText(rep) {
 
 export function whatsappWeekly(rep) {
   const url = 'https://wa.me/?text=' + encodeURIComponent(weeklyText(rep));
-  window.open(url, '_blank');
+  const w = window.open(url, '_blank');
+  if (!w) location.href = url;
 }
 
 export function printWeekly(rep) {
