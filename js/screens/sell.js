@@ -1,9 +1,9 @@
 // شاشة البيع — فاتورة: بحث فوق، والأصناف بتنزل سطور في الفاتورة، وإجمالي ودفع وحفظ تحت
-import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, nextInvoiceNumber, customerById, costPerUnitOf } from '../state.js?v=1798158000';
+import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, nextInvoiceNumber, customerById, costPerUnitOf, invoiceRemaining } from '../state.js?v=1798158000';
 import { setDirty, clearDirty } from '../nav.js?v=1798158000';
 import { add, update } from '../db.js?v=1798158000';
 import { esc, EGP, num, qtyTxt, toast, modal, vibrate, uid, dayKey, confirmBox, unitOptionsHtml, resolveUnit } from '../util.js?v=1798158000';
-import { showInvoice, printInvoice, whatsappInvoice } from '../ui.js?v=1798158000';
+import { showInvoice, printInvoice, whatsappInvoice, collectInvoice } from '../ui.js?v=1798158000';
 import { icon } from '../icons.js?v=1798158000';
 import { logEvent } from '../audit.js?v=1798158000';
 import { openScanner } from '../scanner.js?v=1798158000';
@@ -60,6 +60,8 @@ function showShortage(s) {
 const cartTotal = () => [...cart.entries()].reduce((a, [id, q]) => a + priceOf(S.items.find((i) => i.id === id) || {}) * q, 0);
 const shipVal = () => Math.max(0, num(extra.shipping));
 const grandTotal = () => Math.round((cartTotal() + shipVal()) * 100) / 100;
+/* المبلغ المدفوع دلوقتي في البيعة الآجلة */
+const paidNowVal = () => Math.min(Math.max(0, num(extra.partial)), grandTotal());
 
 /* نافذة صنف جديد من جوه البيعة — الصنف يتضاف للمخزن وينزل في الفاتورة */
 function newItemModal(after) {
@@ -188,6 +190,19 @@ const SELL_CSS = `
   background:linear-gradient(160deg,var(--honey-2),var(--honey));
   box-shadow:0 8px 20px color-mix(in srgb,var(--honey) 34%,transparent)}
 .sx-save:disabled{opacity:.45;box-shadow:none}
+/* الدفعة في البيعة الآجلة — ظاهرة على الشاشة */
+.sx-now{padding:11px 12px 13px;border-top:1px solid var(--line);background:var(--card-2)}
+.sx-now-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px;font-size:13.5px;font-weight:900;color:var(--ink-2)}
+.sx-now-h em{font-style:normal;font-size:11px;font-weight:700;color:var(--muted)}
+.sx-now-in{display:flex;align-items:center;gap:7px}
+.sx-now-in input{flex:1;min-width:0;height:56px;border:1.5px solid color-mix(in srgb,var(--honey) 30%,var(--line));
+  border-radius:13px;background:var(--card);font-family:inherit;font-size:26px;font-weight:900;text-align:center;
+  color:var(--ink);font-variant-numeric:tabular-nums;padding:0 8px}
+.sx-now-in input:focus{outline:none;border-color:var(--honey)}
+.sx-now-in span{font-size:14px;font-weight:900;color:var(--muted)}
+.sx-now-rest{margin-top:7px;font-size:14px;font-weight:800;color:var(--ink-2);display:flex;justify-content:space-between;align-items:center}
+.sx-now-rest b{font-size:17px;font-weight:900;color:var(--danger);font-variant-numeric:tabular-nums}
+.sx-now-rest.zero b{color:var(--ok)}
 @media(min-width:900px){
   .sx-bar{right:236px;bottom:0}
   .sx-bar-in{max-width:1060px}
@@ -308,7 +323,7 @@ export function render(el, opts) {
     <div class="sx-sum">
       ${shipVal() > 0 ? `<div class="sx-sumrow"><span>شحن</span><b>${EGP(shipVal())}</b></div>` : ''}
       <div class="sx-sumrow big"><span>الإجمالي</span><b>${EGP(grandTotal())}</b></div>
-      <button class="sx-more" id="detailsBtn" type="button">+ شحن أو ملاحظة${payment === 'credit' ? ' أو دفعة' : ''}</button>
+      <button class="sx-more" id="detailsBtn" type="button">+ شحن أو ملاحظة</button>
     </div>
 
     <div class="sx-card">
@@ -335,6 +350,17 @@ export function render(el, opts) {
           <button type="button" data-pay="credit">آجل</button>
         </div>
       </div>
+      ${payment === 'credit' ? `
+      <div class="sx-now" id="paidNowBox">
+        <div class="sx-now-h"><span>دفع كام دلوقتي؟</span><em>اختياري — سيبه صفر لو ما دفعش</em></div>
+        <div class="sx-now-in">
+          <input id="paidNow" inputmode="decimal" placeholder="0" value="${esc(extra.partial)}" aria-label="المدفوع الآن" />
+          <span>ج</span>
+        </div>
+        <div class="sx-now-rest${grandTotal() - paidNowVal() <= 0.5 ? ' zero' : ''}" id="paidRest">
+          <span>الباقي على العميل</span><b>${EGP(grandTotal() - paidNowVal())}</b>
+        </div>
+      </div>` : ''}
       ${whs.length > 1 ? `
       <div class="sx-row">
         <span class="sx-k">المخزن</span>
@@ -402,7 +428,17 @@ export function render(el, opts) {
     b.onclick = () => { channel = b.dataset.ch; render(el); };
   });
   el.querySelectorAll('#paySeg button').forEach((b) => {
-    b.onclick = () => { payment = b.dataset.pay === 'credit' ? 'credit' : 'cash'; vibrate(10); render(el); };
+    b.onclick = () => {
+      payment = b.dataset.pay === 'credit' ? 'credit' : 'cash';
+      vibrate(10);
+      render(el);
+      if (payment === 'credit') {
+        setTimeout(() => {
+          const box = el.querySelector('#paidNowBox');
+          if (box) box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 80);
+      }
+    };
   });
   const custSel = el.querySelector('#custSel');
   custSel.onchange = () => {
@@ -417,6 +453,21 @@ export function render(el, opts) {
   el.querySelector('#newCustBtn').onclick = () => openNewCustomer(el);
   const whSel = el.querySelector('#whSel');
   if (whSel) whSel.onchange = () => { warehouseId = whSel.value; render(el); };
+
+  /* --- الدفعة دلوقتي (آجل) --- */
+  const nowInp = el.querySelector('#paidNow');
+  if (nowInp) {
+    const restEl = el.querySelector('#paidRest');
+    const upd = () => {
+      extra.partial = nowInp.value;
+      if (!restEl) return;
+      const rest = grandTotal() - paidNowVal();
+      restEl.querySelector('b').textContent = EGP(rest);
+      restEl.classList.toggle('zero', rest <= 0.5);
+    };
+    nowInp.oninput = upd;
+    nowInp.onfocus = () => nowInp.select();
+  }
 
   /* --- أزرار فوق --- */
   el.querySelector('#newItemSell').onclick = () => newItemModal((newId) => {
@@ -466,9 +517,7 @@ function openDetails(el) {
     <label class="field"><span>نقل / شحن (اختياري)</span>
       <input class="input" id="shipInp" inputmode="decimal" placeholder="0" value="${esc(extra.shipping)}" />
     </label>
-    ${payment === 'credit' ? `<label class="field"><span>دفعة الآن (اختياري)</span>
-      <input class="input" id="partialInp" inputmode="decimal" placeholder="0" value="${esc(extra.partial)}" />
-    </label>` : ''}
+
     <label class="field"><span>ملاحظة (اختياري)</span>
       <input class="input" id="noteInp" placeholder="أي ملاحظة" value="${esc(extra.note)}" />
     </label>
@@ -481,8 +530,6 @@ function openDetails(el) {
   });
   const root = m.el;
   root.querySelector('#shipInp').oninput = (e) => { extra.shipping = e.target.value; };
-  const partInp = root.querySelector('#partialInp');
-  if (partInp) partInp.oninput = (e) => { extra.partial = e.target.value; };
   root.querySelector('#noteInp').oninput = (e) => { extra.note = e.target.value; };
   root.querySelector('#clearCart').onclick = async () => {
     if (!(await confirmBox('مسح الفاتورة', 'هتمسح كل الأصناف اللي في الفاتورة. متأكد؟', 'امسح', true))) return;
@@ -539,8 +586,24 @@ async function saveSale({ payment, customerId, customerName, customerPhone, note
   toast('تم الحفظ', 'ok');
   vibrate(28);
   after && after();
-  showInvoice(inv);
+  if (inv.payment === 'credit' && invoiceRemaining(inv) > 0.5) askCollect(inv);
+  else showInvoice(inv);
   return inv;
+}
+
+/* بعد الحفظ: فاضل مبلغ على العميل — تحصيل بضغطة */
+function askCollect(inv) {
+  const rest = invoiceRemaining(inv);
+  const m = modal({
+    title: 'تم الحفظ',
+    body: `<p style="margin:0 0 4px;font-size:17px;line-height:1.8">فاضل <b style="color:var(--danger)">${EGP(rest)}</b> على <b>${esc(inv.customerName || 'العميل')}</b>.</p>
+      <p style="margin:0;font-size:14px;color:var(--muted)">تحصّلهم دلوقتي؟</p>`,
+    actions: [
+      { label: 'بعدين', cls: 'btn-ghost' },
+      { label: 'تحصيل', cls: 'btn-ok', onClick: () => { setTimeout(() => { collectInvoice(inv, () => {}); }, 120); } },
+    ],
+  });
+  return m;
 }
 
 /* حفظ البيعة من الشريط الثابت */

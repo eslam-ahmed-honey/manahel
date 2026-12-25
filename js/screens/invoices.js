@@ -2,7 +2,7 @@
 import { S, invoiceRemaining } from '../state.js?v=1798158000';
 import { esc, EGP, num, fmtDateShort, fmtTime, toDate, toast } from '../util.js?v=1798158000';
 import { icon } from '../icons.js?v=1798158000';
-import { showInvoice } from '../ui.js?v=1798158000';
+import { showInvoice, collectInvoice } from '../ui.js?v=1798158000';
 import { exportInvoices } from '../excel.js?v=1798158000';
 import { delBtn, selBox, selBar, bindSelection } from '../purge.js?v=1798158000';
 
@@ -61,14 +61,18 @@ export function render(el) {
     ${shown.length ? `<div class="list">${shown.map((inv) => {
       const ch = inv.channel === 'wholesale' ? 'جملة' : 'قطاعي';
       const pay = inv.payment === 'credit' ? 'آجل' : 'كاش';
-      return `<div class="list-row inv-row" data-inv="${inv.id}" style="cursor:pointer">
+      return `<div class="list-row inv-row" data-inv="${inv.id}" style="cursor:pointer;flex-wrap:wrap">
         ${selBox(inv.id, sel.has(inv.id))}
         <span class="grow">
           <span class="t">${esc(inv.number || '')}${inv.canceled ? ' <span class="badge danger" style="font-size:10px">ملغية</span>' : ''}</span>
-          <span class="s">${fmtDateShort(inv.date)} ${fmtTime(inv.date)} • ${esc(inv.customerName || 'عميل نقدي')} • ${ch} / ${pay}${(!inv.canceled && inv.payment === 'credit' && invoiceRemaining(inv) > 0.5) ? ' • باقي ' + EGP(invoiceRemaining(inv)) : ''}</span>
+          <span class="s">${fmtDateShort(inv.date)} ${fmtTime(inv.date)} • ${esc(inv.customerName || 'عميل نقدي')} • ${ch} / ${pay}</span>
         </span>
         <span class="end" style="${inv.canceled ? 'text-decoration:line-through;color:var(--muted)' : ''}">${EGP(inv.total)}</span>
         ${delBtn('invoice', inv.id, true)}
+        ${(!inv.canceled && inv.payment === 'credit' && invoiceRemaining(inv) > 0.5) ? `<div style="flex:0 0 100%;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:7px;padding-top:7px;border-top:1px dashed var(--line)">
+          <span style="font-size:13.5px;font-weight:900;color:var(--danger)">فاضل ${EGP(invoiceRemaining(inv))}</span>
+          <button class="btn btn-ok btn-sm" data-collect="${inv.id}" type="button">تحصيل</button>
+        </div>` : ''}
       </div>`;
     }).join('')}</div>` : '<div class="empty">مفيش فواتير بالفلتر ده</div>'}
     ${rows.length > shown.length ? `<div class="hint" style="text-align:center;margin-top:10px">بيظهر أول ${shown.length} فاتورة — استخدم الفلتر لو عايز توصل لفاتورة أقدم</div>` : ''}
@@ -99,6 +103,13 @@ export function render(el) {
     row.onclick = () => {
       const inv = S.invoices.find((i) => i.id === row.dataset.inv);
       if (inv) showInvoice(inv);
+    };
+  });
+  el.querySelectorAll('[data-collect]').forEach((b) => {
+    b.onclick = (e) => {
+      e.stopPropagation();
+      const inv = S.invoices.find((i) => i.id === b.dataset.collect);
+      if (inv) collectInvoice(inv, () => render(el));
     };
   });
   bindSelection(el, sel, {

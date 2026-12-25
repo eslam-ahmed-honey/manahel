@@ -8,6 +8,8 @@ import { icon } from '../icons.js?v=1798158000';
 import { logEvent } from '../audit.js?v=1798158000';
 import { paymentText, statementText, whatsappPreview, sendWhatsApp, money, businessName, dateTimeText } from '../messages.js?v=1798158000';
 
+const PAY_METHODS = { cash: 'كاش', vodafone: 'فودافون كاش', bank: 'تحويل بنكي', instapay: 'إنستاباي' };
+
 export function render(el) {
   const custs = S.customers.slice().sort((a, b) => customerDebt(b.id) - customerDebt(a.id));
   const total = custs.reduce((a, c) => a + Math.max(0, customerDebt(c.id)), 0);
@@ -116,9 +118,12 @@ function customerPage(cid, after) {
   const m = modal({
     title: c.name,
     body: `
-      <div class="stats" style="margin-bottom:12px">
-        <div class="stat ${debt > 0 ? 'danger' : 'ok'}"><div class="k">الباقي عليه</div><div class="v">${EGP(debt)}</div></div>
-        <div class="stat"><div class="k">عدد الفواتير</div><div class="v">${invs.length}</div></div>
+      <div style="display:flex;align-items:center;gap:10px;background:${debt > 0.5 ? 'var(--danger-soft,#FDECEA)' : 'var(--ok-soft,#EAF7EF)'};border:1px solid ${debt > 0.5 ? 'color-mix(in srgb,#C0392B 25%,#eee)' : 'color-mix(in srgb,#1F7A4D 25%,#eee)'};border-radius:14px;padding:10px 12px;margin-bottom:12px">
+        <div style="flex:1;min-width:0">
+          <div style="font-size:12px;font-weight:800;color:#7A6E5F">عليه</div>
+          <div style="font-size:26px;font-weight:900;line-height:1.1;color:${debt > 0.5 ? '#C0392B' : '#1F7A4D'};font-variant-numeric:tabular-nums">${EGP(debt)}</div>
+        </div>
+        ${debt > 0.5 ? `<button class="btn btn-ok" id="payBtn" style="height:48px;padding:0 18px;font-size:15px">${icon('money', 'ic-sm')} تحصيل</button>` : ''}
       </div>
       ${customerCredit(cid) > 0.5 ? `<div class="s" style="color:#1F7A4D;margin:-4px 0 8px">عنده رصيد دائن ${EGP(customerCredit(cid))} مش مربوط بفاتورة</div>` : ''}
       <div class="s" style="color:var(--muted);margin-bottom:8px">
@@ -129,10 +134,9 @@ function customerPage(cid, after) {
         <button data-ct="wholesale" class="${c.type === 'wholesale' ? 'on' : ''}">جملة</button>
       </div>
       <div class="row" style="margin-bottom:8px">
-        <button class="btn btn-ok btn-sm" id="payBtn" style="flex:1">${icon('money', 'ic-sm')} تحصيل دفعة</button>
         <button class="btn btn-ghost btn-sm" id="waBtn" style="flex:1">${icon('chat', 'ic-sm')} واتساب</button>
+        <button class="btn btn-ghost btn-sm" id="stmtBtn" style="flex:1">${icon('chat', 'ic-sm')} ابعت كشف الحساب</button>
       </div>
-      <button class="btn btn-ghost btn-sm btn-block" id="stmtBtn" style="margin-bottom:12px">${icon('chat', 'ic-sm')} ابعت كشف الحساب</button>
       <div class="sec-title" style="margin:8px 2px"><h2 style="font-size:16px">كشف الحساب</h2></div>
       ${rows || '<div class="empty">مفيش حركات</div>'}
     `,
@@ -152,7 +156,8 @@ function customerPage(cid, after) {
     };
   });
 
-  m.el.querySelector('#payBtn').onclick = () => {
+  const payBtnEl = m.el.querySelector('#payBtn');
+  if (payBtnEl) payBtnEl.onclick = () => {
     m.close();
     paymentModal(c, () => { after && after(); customerPage(cid, after); });
   };
@@ -178,43 +183,50 @@ function customerPage(cid, after) {
 export function paymentModal(c, after) {
   const debt = customerDebt(c.id);
   const open = openInvoicesOf(c.id);
+  let method = 'cash';
   const m = modal({
-    title: 'تحصيل دفعة — ' + c.name,
+    title: 'تحصيل — ' + c.name,
     body: `
-      <div class="s" style="color:#7A6E5F;margin-bottom:10px">الباقي عليه: <b>${EGP(debt)}</b></div>
-      <label class="field"><span>المبلغ</span><input class="input" id="pAmt" inputmode="decimal" placeholder="0" value="${debt > 0 ? debt : ''}" style="font-size:20px;font-weight:800;text-align:center" /></label>
-      ${open.length ? `
-        <div class="sec-title" style="margin:10px 2px 6px"><h2 style="font-size:15px">تتحسب على أي فاتورة؟</h2><span class="hint">الأقدم الأول</span></div>
-        ${open.map((inv) => `<div class="row" style="gap:8px;align-items:center;margin-bottom:8px">
-          <span class="grow" style="font-size:13px;color:#5A4A33">فاتورة ${esc(inv.number || '')}
-            <span style="display:block;color:#8A8078;font-size:11px">باقي ${EGP(invoiceRemaining(inv))}</span></span>
-          <input class="input" data-amt="${inv.id}" inputmode="decimal" style="width:92px;text-align:center" placeholder="0" />
-        </div>`).join('')}
-        <div class="s" id="allocSum" style="color:#7A6E5F;margin:2px 0 8px"></div>` : `<div class="s" style="color:#8A8078">مفيش فواتير مفتوحة — الدفعة هتتسجل رصيد للعميل.</div>`}
-      <label class="field"><span>ملاحظة</span><input class="input" id="pNote" placeholder="اختياري" /></label>`,
+      <div class="s" style="color:#7A6E5F;margin-bottom:8px;font-size:14px">عليه: <b style="color:#C0392B;font-size:17px">${EGP(debt)}</b></div>
+      <label class="field"><span>المبلغ المحصّل</span><input class="input" id="pAmt" inputmode="decimal" placeholder="0" value="${debt > 0 ? debt : ''}" style="font-size:24px;font-weight:900;text-align:center" /></label>
+      <div class="field"><span>طريقة الدفع</span>
+        <div class="chips" id="pMethod">
+          ${Object.entries(PAY_METHODS).map(([k, v]) => `<button type="button" class="chip${k === 'cash' ? ' on' : ''}" data-m="${k}">${v}</button>`).join('')}
+        </div>
+      </div>
+      <label class="field"><span>ملاحظة (اختياري)</span><input class="input" id="pNote" placeholder="" /></label>
+      <div class="s" id="pRest" style="color:#7A6E5F;font-size:14px;font-weight:800"></div>
+      <div class="s" style="color:#8A8078;font-size:12px;margin-top:4px">المبلغ بيتوزع على أقدم الفواتير، ويدخل الخزينة، ويظهر في كشف حسابه.</div>`,
     actions: [
       { label: 'إلغاء', cls: 'btn-ghost' },
       {
-        label: 'تسجيل', cls: 'btn-ok', onClick: async () => {
-          const amount = num(m.el.querySelector('#pAmt').value);
+        label: 'حفظ التحصيل', cls: 'btn-ok', onClick: async () => {
+          const amount = Math.round(num(m.el.querySelector('#pAmt').value) * 100) / 100;
           if (amount <= 0) { toast('اكتب مبلغ', 'err'); return false; }
-          const allocs = readAlloc().filter((a) => a.amount > 0);
-          const used = allocs.reduce((a, b) => a + b.amount, 0);
-          if (used > amount + 0.001) { toast('التوزيع أكبر من المبلغ', 'err'); return false; }
+          let left = amount;
+          const allocs = [];
+          for (const inv of open) {
+            if (left <= 0.001) break;
+            const rem = invoiceRemaining(inv);
+            if (rem <= 0.5) continue;
+            const take = Math.round(Math.min(left, rem) * 100) / 100;
+            allocs.push({ invoiceId: inv.id, amount: take });
+            left = Math.round((left - take) * 100) / 100;
+          }
           const nowIso = new Date().toISOString();
           await add('payments', {
-            customerId: c.id, amount, date: nowIso,
+            customerId: c.id, amount, date: nowIso, method,
             note: m.el.querySelector('#pNote').value.trim(),
-            allocations: allocs.map((a) => ({ invoiceId: a.invoiceId, amount: Math.round(a.amount * 100) / 100 })),
+            allocations: allocs,
           });
-          logEvent('customer_payment', c.name, amount + ' ج');
+          logEvent('customer_payment', c.name, amount + ' ج — ' + (PAY_METHODS[method] || ''));
           toast('اتسجل التحصيل', 'ok');
           after && after();
-          const left = Math.round((debt - amount) * 100) / 100;
+          const rest = Math.round((debt - amount) * 100) / 100;
           setTimeout(() => {
             whatsappPreview(
               'رسالة التحصيل — ' + c.name,
-              paymentText({ customerName: c.name, before: debt, paid: amount, after: left, date: nowIso }),
+              paymentText({ customerName: c.name, before: debt, paid: amount, after: rest, date: nowIso }),
               c.phone
             );
           }, 120);
@@ -224,29 +236,23 @@ export function paymentModal(c, after) {
   });
 
   const amtInp = m.el.querySelector('#pAmt');
-  const inputs = [...m.el.querySelectorAll('[data-amt]')];
-  const sumEl = m.el.querySelector('#allocSum');
-  const readAlloc = () => inputs.map((i) => ({ invoiceId: i.dataset.amt, amount: num(i.value) }));
-  const updateSum = () => {
-    if (!sumEl) return;
+  const restEl = m.el.querySelector('#pRest');
+  const updRest = () => {
     const amount = num(amtInp.value);
-    const used = readAlloc().reduce((a, b) => a + b.amount, 0);
-    const rest = Math.round((amount - used) * 100) / 100;
-    sumEl.textContent = used > 0 ? 'اتوزّع ' + EGP(used) + ' — غير مخصص ' + EGP(Math.max(0, rest)) : '';
-    sumEl.style.color = rest < -0.001 ? '#C0392B' : '#7A6E5F';
-  };
-  const fifo = (amount) => {
-    let left = amount;
-    for (const inp of inputs) {
-      const inv = open.find((i) => i.id === inp.dataset.amt);
-      const rem = invoiceRemaining(inv);
-      const take = Math.max(0, Math.min(left, rem));
-      inp.value = take > 0.001 ? String(Math.round(take * 100) / 100) : '';
-      left = Math.round((left - take) * 100) / 100;
+    const rest = Math.round((debt - amount) * 100) / 100;
+    if (restEl) {
+      restEl.innerHTML = rest > 0.5
+        ? 'الباقي عليه بعد الدفعة: <b style="color:#C0392B;font-size:16px">' + EGP(rest) + '</b>'
+        : (rest < -0.5 ? 'دفع زيادة <b style="color:#1F7A4D">' + EGP(-rest) + '</b> — هيبقى رصيد دائن' : 'حسابه هيبقى مسدد');
     }
-    updateSum();
   };
-  amtInp.oninput = () => fifo(num(amtInp.value));
-  inputs.forEach((i) => { i.oninput = updateSum; });
-  fifo(num(amtInp.value));
+  amtInp.oninput = updRest;
+  amtInp.onfocus = () => amtInp.select();
+  m.el.querySelectorAll('#pMethod .chip').forEach((b) => {
+    b.onclick = () => {
+      method = b.dataset.m;
+      m.el.querySelectorAll('#pMethod .chip').forEach((x) => x.classList.toggle('on', x === b));
+    };
+  });
+  updRest();
 }
