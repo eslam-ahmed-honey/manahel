@@ -255,6 +255,8 @@ export function render(el) {
   const whs = activeWarehouses();
   const short = shortageInCart();
   const custs = activeCusts();
+  /* لو العميل اللي مختاره اتشال من العملاء نرجع لعميل نقدي */
+  if (customerId && customerId !== '__new' && !customerById(customerId)) { customerId = ''; pendingNew = null; }
 
   el.innerHTML = `
     <div class="sell-cust" id="custCard">
