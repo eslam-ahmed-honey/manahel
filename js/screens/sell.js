@@ -152,7 +152,7 @@ const SELL_CSS = `
 .sell-cust-h{display:flex;align-items:center;gap:8px;margin-bottom:8px}
 .sell-step{width:22px;height:22px;border-radius:7px;background:var(--honey);color:#fff;font-weight:900;font-size:13px;
   display:grid;place-items:center;flex:0 0 auto;font-variant-numeric:tabular-nums}
-.sell-cust-t{font-weight:800;font-size:15.5px;flex:1;min-width:0}
+.sell-cust-t{font-weight:800;font-size:15.5px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sell-newcust{border:1px solid var(--honey-3);background:var(--honey-soft);color:var(--honey);font-weight:800;
   font-size:13px;border-radius:10px;padding:5px 10px;cursor:pointer;font-family:inherit;white-space:nowrap}
 .sell-newcust:active{transform:scale(.96)}
@@ -168,13 +168,15 @@ const SELL_CSS = `
   border-top:1px solid color-mix(in srgb,var(--honey) 30%,var(--line));
   box-shadow:0 -8px 24px rgba(40,28,10,.10);padding:8px 14px}
 .sell-bar-in{max-width:900px;margin:0 auto}
-.sell-sum{display:flex;align-items:center;justify-content:space-between;width:100%;background:none;border:0;
-  padding:2px 2px 6px;font-family:inherit;font-size:13.5px;font-weight:700;color:var(--ink-2);cursor:pointer;text-align:right}
-.sell-sum b{font-size:22px;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.4px}
+.sell-sum{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;background:none;border:0;
+  padding:0 2px 4px;font-family:inherit;font-size:12.5px;font-weight:700;color:var(--ink-2);cursor:pointer;text-align:right}
+.sell-sum span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sell-sum b{font-size:20px;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.4px}
 .sell-payrow{display:flex;align-items:center;gap:8px;margin-bottom:5px}
 .sell-pay{flex:1}
-.sell-pay button{min-height:44px;font-size:16px;font-weight:900}
-.sell-payhint{font-size:12.5px;font-weight:800;color:var(--muted);margin:0 2px 6px}
+.sell-pay button{min-height:42px;font-size:15.5px;font-weight:900}
+.sell-save{min-height:52px;height:52px;padding:0 14px;font-size:17px;border-radius:14px}
+.sell-payhint{font-size:12px;font-weight:800;color:var(--muted);margin:0 2px 5px;line-height:1.4}
 .sell-payhint:empty{display:none}
 .sell-payhint.err{color:var(--danger)}
 .sell-short{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;
@@ -339,7 +341,7 @@ export function render(el) {
           </div>
         </div>
         <div class="sell-payhint" id="payHint"></div>
-        <button type="button" class="btn btn-primary btn-xl btn-block" id="saveBtn" ${cartCount() ? '' : 'disabled'}>حفظ البيعة</button>
+        <button type="button" class="btn btn-primary btn-block sell-save" id="saveBtn" ${cartCount() ? '' : 'disabled'}>حفظ البيعة</button>
       </div>
     </div>
     <div id="sellPad"></div>
