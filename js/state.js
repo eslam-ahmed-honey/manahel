@@ -1,6 +1,6 @@
 // حالة التطبيق والحسابات المشتقة
-import { watch, add, update, isCloud, dbState } from './db.js?v=1798154200';
-import { num, dayKey, toDate, todayKey, uid } from './util.js?v=1798154200';
+import { watch, add, update, isCloud, dbState } from './db.js?v=1798155200';
+import { num, dayKey, toDate, todayKey, uid } from './util.js?v=1798155200';
 
 export const S = {
   items: [], warehouses: [], movements: [], invoices: [], customers: [],
@@ -8,7 +8,7 @@ export const S = {
   suppliers: [], purchases: [], supplierPayments: [], cash: [], returns: [], supplierReturns: [], productions: [], consignments: [], auditLog: [],
 };
 
-const COLLS = ['items', 'warehouses', 'movements', 'invoices', 'customers', 'payments', 'expenses', 'recurring', 'weeklyReports', 'hiveLogs', 'orders', 'seasons', 'settings',
+export const COLLS = ['items', 'warehouses', 'movements', 'invoices', 'customers', 'payments', 'expenses', 'recurring', 'weeklyReports', 'hiveLogs', 'orders', 'seasons', 'settings',
   'suppliers', 'purchases', 'supplierPayments', 'cash', 'returns', 'supplierReturns', 'productions', 'consignments', 'auditLog'];
 const loaded = new Set();
 let onChange = () => {};

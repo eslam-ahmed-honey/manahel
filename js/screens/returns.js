@@ -1,10 +1,10 @@
 // المرتجعات — أرشيف البضاعة اللي رجعت من العملاء
-import { S, returnsTotal, invoiceById } from '../state.js?v=1798154200';
-import { esc, EGP, num, qtyTxt, fmtDate, fmtTime, modal } from '../util.js?v=1798154200';
-import { icon } from '../icons.js?v=1798154200';
-import { cancelReturn } from '../returnlog.js?v=1798154200';
-import { showInvoice } from '../ui.js?v=1798154200';
-import { delBtn, runDelete, selBox, selBar, bindSelection } from '../purge.js?v=1798154200';
+import { S, returnsTotal, invoiceById } from '../state.js?v=1798155200';
+import { esc, EGP, num, qtyTxt, fmtDate, fmtTime, modal } from '../util.js?v=1798155200';
+import { icon } from '../icons.js?v=1798155200';
+import { cancelReturn } from '../returnlog.js?v=1798155200';
+import { showInvoice } from '../ui.js?v=1798155200';
+import { delBtn, runDelete, selBox, selBar, bindSelection } from '../purge.js?v=1798155200';
 
 const sel = new Set();
 

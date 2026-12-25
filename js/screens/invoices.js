@@ -1,10 +1,10 @@
 // أرشيف الفواتير — كل بيعة فاتورة مستقلة، وترجع لأي فاتورة في أي وقت
-import { S, invoiceRemaining } from '../state.js?v=1798154200';
-import { esc, EGP, num, fmtDateShort, fmtTime, toDate, toast } from '../util.js?v=1798154200';
-import { icon } from '../icons.js?v=1798154200';
-import { showInvoice } from '../ui.js?v=1798154200';
-import { exportInvoices } from '../excel.js?v=1798154200';
-import { delBtn, selBox, selBar, bindSelection } from '../purge.js?v=1798154200';
+import { S, invoiceRemaining } from '../state.js?v=1798155200';
+import { esc, EGP, num, fmtDateShort, fmtTime, toDate, toast } from '../util.js?v=1798155200';
+import { icon } from '../icons.js?v=1798155200';
+import { showInvoice } from '../ui.js?v=1798155200';
+import { exportInvoices } from '../excel.js?v=1798155200';
+import { delBtn, selBox, selBar, bindSelection } from '../purge.js?v=1798155200';
 
 let q = '';
 let fromDate = '';
