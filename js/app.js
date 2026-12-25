@@ -8,6 +8,7 @@ import { isDirty, runCleanup, clearDirty } from './nav.js?v=1798158000';
 import * as home from './screens/home.js?v=1798158000';
 import * as sell from './screens/sell.js?v=1798158000';
 import * as stock from './screens/stock.js?v=1798158000';
+import * as supply from './screens/supply.js?v=1798158000';
 import * as customers from './screens/customers.js?v=1798158000';
 import * as expenses from './screens/expenses.js?v=1798158000';
 import * as reports from './screens/reports.js?v=1798158000';
@@ -39,8 +40,8 @@ import { icon } from './icons.js?v=1798158000';
 
 const suppliersList = { render: (el) => { suppliers.setTab('list'); suppliers.render(el); } };
 const suppliersBills = { render: (el) => { suppliers.setTab('bills'); suppliers.render(el); } };
-const SCREENS = { home, sell, stock, customers, expenses, reports: reportsHub, report: reports, settings, movements, invoices, backup, prices, count, profits, priceadjust, hives, orders, qrcards, seasons, suppliers: suppliersList, bills: suppliersBills, purchases, treasury, returns, production, consignments, opening, log: auditlog, compare };
-const NAV_MAP = { home: 'home', sell: 'sell', stock: 'stock', customers: 'customers', reports: 'reports', report: 'reports', seasons: 'reports', profits: 'reports', expenses: 'reports', settings: '', movements: '', invoices: '', backup: '', prices: '', count: '', priceadjust: '', hives: '', orders: '', qrcards: '', suppliers: '', bills: '', purchases: '', treasury: '', returns: '', production: '', consignments: '', opening: '', log: '', compare: '' };
+const SCREENS = { home, sell, stock, supply, customers, expenses, reports: reportsHub, report: reports, settings, movements, invoices, backup, prices, count, profits, priceadjust, hives, orders, qrcards, seasons, suppliers: suppliersList, bills: suppliersBills, purchases, treasury, returns, production, consignments, opening, log: auditlog, compare };
+const NAV_MAP = { home: 'home', sell: 'sell', stock: 'stock', supply: 'stock', customers: 'customers', reports: 'reports', report: 'reports', seasons: 'reports', profits: 'reports', expenses: 'reports', settings: '', movements: '', invoices: '', backup: '', prices: '', count: '', priceadjust: '', hives: '', orders: '', qrcards: '', suppliers: '', bills: '', purchases: '', treasury: '', returns: '', production: '', consignments: '', opening: '', log: '', compare: '' };
 let currentRoute = 'home';
 
 /* ---------- الرجوع: تاريخ حقيقي جوه البرنامج ---------- */
