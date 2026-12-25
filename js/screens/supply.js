@@ -100,7 +100,10 @@ export function render(el, opts) {
   el.innerHTML = `
     <div class="sp-top">
       <div class="sp-title">توريد من مورد<span>البضاعة تدخل المخزن على طول</span></div>
-      <button class="sp-x" id="spBack" type="button" aria-label="رجوع">${icon('x', 'ic-sm')}</button>
+      <div style="display:flex;gap:6px;align-items:center">
+        <button class="sp-mini" id="spArchive" type="button" style="height:38px">الأرشيف</button>
+        <button class="sp-x" id="spBack" type="button" aria-label="رجوع">${icon('x', 'ic-sm')}</button>
+      </div>
     </div>
 
     <div class="sp-card">
@@ -167,6 +170,8 @@ export function render(el, opts) {
 
   const back = el.querySelector('#spBack');
   if (back) back.onclick = () => { location.hash = '#/stock'; };
+  const arch = el.querySelector('#spArchive');
+  if (arch) arch.onclick = () => { location.hash = '#/bills'; };
 
   const supSel = el.querySelector('#spSup');
   supSel.onchange = () => { supplierId = supSel.value; render(el); };

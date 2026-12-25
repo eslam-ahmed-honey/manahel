@@ -68,7 +68,7 @@ export function render(el) {
     b.onclick = () => { supFilter = b.dataset.f; render(el); };
   });
   el.querySelector('#addSup').onclick = () => supplierModal(() => render(el));
-  el.querySelector('#newPur').onclick = () => { location.hash = '#/purchases/new'; };
+  el.querySelector('#newPur').onclick = () => { location.hash = '#/supply'; };
   el.querySelectorAll('[data-sid]').forEach((row) => {
     row.onclick = () => supplierPage(row.dataset.sid, () => render(el));
   });
