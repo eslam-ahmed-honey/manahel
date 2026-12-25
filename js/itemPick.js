@@ -75,12 +75,20 @@ export function itemSearch({ input, box, items, meta, onPick, onNew, limit }) {
     else if (e.key === 'Enter') { if (cur > -1) { e.preventDefault(); pick(cur); } }
     else if (e.key === 'Escape') { close(); }
   };
-  const onBoxDown = (e) => {
+  let lastPickAt = 0;
+  const handleRow = (e) => {
     const row = e.target.closest('.ipick-row');
     if (!row) return;
     e.preventDefault();
+    lastPickAt = Date.now();
     if (row.dataset.new) { close(); onNew && onNew(); return; }
     pick(Number(row.dataset.i));
+  };
+  const onBoxDown = (e) => { handleRow(e); };
+  /* احتياطي: بعض الموبايلات وقارئ الشاشة بيبعتوا click من غير pointerdown */
+  const onBoxClick = (e) => {
+    if (Date.now() - lastPickAt < 800) return;
+    handleRow(e);
   };
 
   input.addEventListener('input', onInput);
@@ -88,6 +96,7 @@ export function itemSearch({ input, box, items, meta, onPick, onNew, limit }) {
   input.addEventListener('blur', onBlur);
   input.addEventListener('keydown', onKey);
   box.addEventListener('pointerdown', onBoxDown);
+  box.addEventListener('click', onBoxClick);
 
   return () => {
     input.removeEventListener('input', onInput);
@@ -95,5 +104,6 @@ export function itemSearch({ input, box, items, meta, onPick, onNew, limit }) {
     input.removeEventListener('blur', onBlur);
     input.removeEventListener('keydown', onKey);
     box.removeEventListener('pointerdown', onBoxDown);
+    box.removeEventListener('click', onBoxClick);
   };
 }
