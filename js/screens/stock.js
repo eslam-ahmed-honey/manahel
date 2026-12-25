@@ -33,12 +33,12 @@ const STOCK_CSS = `
 .stk-card.neg{border-color:color-mix(in srgb,var(--danger) 35%,var(--line));background:color-mix(in srgb,var(--danger-soft) 45%,var(--card))}
 .stk-nm{font-size:12.5px;font-weight:900;line-height:1.4;color:var(--ink);min-height:35px;
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.stk-mid{display:flex;align-items:baseline;gap:6px;flex-wrap:nowrap}
-.stk-badge{font-size:10px;font-weight:900;padding:3px 6px;border-radius:7px;white-space:nowrap;margin-inline-start:auto}
+.stk-mid{display:flex;align-items:baseline;gap:5px;flex-wrap:wrap}
+.stk-badge{font-size:10px;font-weight:900;padding:3px 6px;border-radius:7px;white-space:nowrap;flex:0 0 auto}
 .stk-card.low .stk-badge{background:color-mix(in srgb,#B4700F 14%,transparent);color:#8A5406}
 .stk-card.out .stk-badge{background:color-mix(in srgb,#8A8078 16%,transparent);color:#6E6459}
 .stk-card.neg .stk-badge{background:color-mix(in srgb,var(--danger) 14%,transparent);color:#8A2A20}
-.stk-in{flex:0 0 auto;min-width:0;border:0;background:none;font-family:inherit;font-size:25px;font-weight:900;
+.stk-in{flex:0 0 auto;min-width:0;padding:0;border:0;background:none;font-family:inherit;font-size:25px;font-weight:900;
   color:var(--ink);font-variant-numeric:tabular-nums;padding:0;line-height:1.1}
 .stk-in:focus{outline:none}
 .stk-unit{font-size:12px;font-weight:800;color:var(--muted);white-space:nowrap}
