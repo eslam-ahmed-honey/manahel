@@ -1,11 +1,11 @@
 // المشتريات — فواتير الشراء من الموردين
-import { S, activeItems, activeWarehouses, mainWarehouse, itemById, supplierById, nextPurchaseNumber, purchaseRemaining, stockOf, costPerUnitOf, allocatedToPurchase } from '../state.js?v=1798152140';
-import { add, update } from '../db.js?v=1798152140';
-import { esc, EGP, num, qtyTxt, toast, dayKey, fmtDateShort, fmtDate, fmtTime, uid, modal, confirmBox, unitOptionsHtml, resolveUnit } from '../util.js?v=1798152140';
-import { icon } from '../icons.js?v=1798152140';
-import { delBtn, runDelete, selBox, selBar, bindSelection, recomputeCost } from '../purge.js?v=1798152140';
-import { logEvent } from '../audit.js?v=1798152140';
-import { itemSearch } from '../itemPick.js?v=1798152140';
+import { S, activeItems, activeWarehouses, mainWarehouse, itemById, supplierById, nextPurchaseNumber, purchaseRemaining, stockOf, costPerUnitOf, allocatedToPurchase, nextSupplierReturnNumber, supplierReturnsOf, supplierReturnedQty, purchaseReturnedTotal } from '../state.js?v=1798154200';
+import { add, update } from '../db.js?v=1798154200';
+import { esc, EGP, num, qtyTxt, toast, dayKey, fmtDateShort, fmtDate, fmtTime, uid, modal, confirmBox, unitOptionsHtml, resolveUnit } from '../util.js?v=1798154200';
+import { icon } from '../icons.js?v=1798154200';
+import { delBtn, runDelete, selBox, selBar, bindSelection, recomputeCost } from '../purge.js?v=1798154200';
+import { logEvent } from '../audit.js?v=1798154200';
+import { itemSearch } from '../itemPick.js?v=1798154200';
 
 const sel = new Set();
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
@@ -22,6 +22,8 @@ export function startPurchase(supplierId) {
     paid: '',
     warehouseId: mainWarehouse().id,
     note: '',
+    supplierInvNo: '',
+    supplierInvDate: '',
   };
   if (location.hash === '#/purchases/new') window.appGo && window.appGo('purchases/new');
   else location.hash = '#/purchases/new';
@@ -42,13 +44,15 @@ export function startEditPurchase(p) {
     warehouseId: p.warehouseId || mainWarehouse().id,
     note: p.note || '',
     date: p.date,
+    supplierInvNo: p.supplierInvNo || '',
+    supplierInvDate: p.supplierInvDate || '',
   };
   if (location.hash === '#/purchases/new') { if (window.appGo) window.appGo('purchases/new'); }
   else location.hash = '#/purchases/new';
 }
 
 function ensureDraft() {
-  if (!draft) draft = { supplierId: '', rows: [], discount: 0, payment: 'cash', paid: '', warehouseId: mainWarehouse().id, note: '' };
+  if (!draft) draft = { supplierId: '', rows: [], discount: 0, payment: 'cash', paid: '', warehouseId: mainWarehouse().id, note: '', supplierInvNo: '', supplierInvDate: '' };
   return draft;
 }
 
@@ -150,6 +154,20 @@ function newRow(pre) {
   return { key: uid('row'), itemId: (pre && pre.itemId) || '', qty: pre && pre.qty != null ? String(pre.qty) : '', unitCost: pre && pre.unitCost != null ? String(pre.unitCost) : '' };
 }
 
+/* آخر سعر اشترى بيه الصنف ده (من غير الفاتورة اللي بتتعدل) */
+function lastPurchaseCost(itemId, excludeId) {
+  let best = null;
+  for (const p of S.purchases || []) {
+    if (p.canceled || p.id === excludeId) continue;
+    for (const l of p.lines || []) {
+      if (l.itemId !== itemId) continue;
+      const t = new Date(p.date).getTime() || 0;
+      if (!best || t > best.t) best = { t, cost: num(l.unitCost) };
+    }
+  }
+  return best ? best.cost : null;
+}
+
 function renderForm(el) {
   const d = ensureDraft();
   if (!d.rows.length) d.rows.push(newRow());
@@ -169,7 +187,8 @@ function renderForm(el) {
         <div class="ipick-hint">${sel ? 'رصيد ' + qtyTxt(stockOf(sel.id)) + (sel.unitLabel ? ' ' + esc(sel.unitLabel) : '') : ''}</div>
       </div>
       <label><span class="pur-lb">الكمية</span><input class="input" data-f="qty" inputmode="decimal" value="${esc(r.qty)}" placeholder="0" /></label>
-      <label><span class="pur-lb">سعر الوحدة</span><input class="input" data-f="cost" inputmode="decimal" value="${esc(r.unitCost)}" placeholder="0" /></label>
+      <label><span class="pur-lb">سعر الوحدة</span><input class="input" data-f="cost" inputmode="decimal" value="${esc(r.unitCost)}" placeholder="0" />
+        <div class="price-alert" data-alert="${i}" hidden></div></label>
       <div class="c-tot"><span class="pur-lb">الإجمالي</span><b class="pur-line-tot" data-tot="${i}">0 ج</b></div>
       <button class="line-del" data-delrow="${i}" aria-label="مسح السطر">${icon('trash', 'ic-sm')}</button>
     </div>`; };
@@ -188,6 +207,11 @@ function renderForm(el) {
         <option value="__new">+ مورد جديد</option>
       </select>
     </label>
+
+    <div class="grid2">
+      <label class="field"><span>رقم فاتورة المورد (اختياري)</span><input class="input" id="pSupInvNo" value="${esc(d.supplierInvNo || '')}" placeholder="مثلاً 4521" /></label>
+      <label class="field"><span>تاريخ فاتورة المورد (اختياري)</span><input class="input" id="pSupInvDate" type="date" value="${esc(d.supplierInvDate || '')}" /></label>
+    </div>
 
     <div class="pur-head"><span>الصنف</span><span>الكمية</span><span>سعر الوحدة</span><span>الإجمالي</span><span></span></div>
     <div id="purRows">${d.rows.map(rowHtml).join('')}</div>
@@ -251,6 +275,22 @@ function renderForm(el) {
     leftEl.textContent = EGP(r2(tot - paidNow));
     const n = d.rows.filter((r) => r.itemId && num(r.qty) > 0).length;
     sumEl.textContent = n ? (n + (n === 1 ? ' صنف' : ' أصناف') + ' — الإجمالي ' + EGP(tot)) : 'لسه مفيش أصناف';
+    // تنبيه السعر: أعلى من آخر شراء أو من متوسط التكلفة
+    d.rows.forEach((r, i) => {
+      const al = rowsEl.querySelector('[data-alert="' + i + '"]');
+      if (!al) return;
+      const it = r.itemId ? itemById(r.itemId) : null;
+      const nowCost = num(r.unitCost);
+      if (!it || !(nowCost > 0)) { al.hidden = true; al.textContent = ''; return; }
+      const last = lastPurchaseCost(r.itemId, d.editId);
+      const avgRaw = costPerUnitOf(it);
+      const avg = (avgRaw === null || avgRaw === undefined || avgRaw === '') ? null : num(avgRaw);
+      const ref = last !== null ? last : avg;
+      if (ref !== null && nowCost > ref + 0.004) {
+        al.hidden = false;
+        al.textContent = (last !== null ? 'آخر مرة اشتريت بـ' : 'متوسط التكلفة ') + EGP(ref) + ' — النهاردة ' + EGP(nowCost);
+      } else { al.hidden = true; al.textContent = ''; }
+    });
   };
 
   rowsEl.addEventListener('input', (e) => {
@@ -332,12 +372,16 @@ function renderForm(el) {
   discEl.oninput = () => { d.discount = num(discEl.value); recalc(); };
   el.querySelector('#pWh').onchange = () => { d.warehouseId = el.querySelector('#pWh').value; };
   el.querySelector('#pNote').oninput = () => { d.note = el.querySelector('#pNote').value; };
+  const invNoEl = el.querySelector('#pSupInvNo');
+  if (invNoEl) invNoEl.oninput = () => { d.supplierInvNo = invNoEl.value; };
+  const invDateEl = el.querySelector('#pSupInvDate');
+  if (invDateEl) invDateEl.onchange = () => { d.supplierInvDate = invDateEl.value; };
   if (paidEl) paidEl.oninput = () => { d.paid = paidEl.value; recalc(); };
 
   const supSel = el.querySelector('#pSup');
   supSel.onchange = () => {
     if (supSel.value === '__new') {
-      import('./suppliers.js?v=1798152140').then(({ supplierModal }) => {
+      import('./suppliers.js?v=1798154200').then(({ supplierModal }) => {
         supplierModal(() => { render(el, 'new'); });
       });
       supSel.value = d.supplierId || '';
@@ -369,6 +413,8 @@ async function savePurchase(el) {
   const paidEl = dom('#pPaid'); if (paidEl) d.paid = paidEl.value;
   const whEl = dom('#pWh'); if (whEl) d.warehouseId = whEl.value;
   const noteEl = dom('#pNote'); if (noteEl) d.note = noteEl.value;
+  const invNoEl = dom('#pSupInvNo'); if (invNoEl) d.supplierInvNo = invNoEl.value;
+  const invDateEl = dom('#pSupInvDate'); if (invDateEl) d.supplierInvDate = invDateEl.value;
   if (!d.supplierId) { toast('اختار المورد', 'err'); return; }
   const usable = d.rows.filter((r) => r.itemId && num(r.qty) > 0);
   if (!usable.length) { toast('ضيف صنف واحد على الأقل', 'err'); return; }
@@ -406,6 +452,8 @@ async function savePurchase(el) {
       supplierName: sup ? sup.name : '',
       payment: d.payment === 'credit' ? 'credit' : 'cash',
       note: (d.note || '').trim(),
+      supplierInvNo: (d.supplierInvNo || '').trim(),
+      supplierInvDate: d.supplierInvDate || '',
     }, btn);
     return;
   }
@@ -430,6 +478,8 @@ async function savePurchase(el) {
       paidAmount,
       warehouseId,
       note: (d.note || '').trim(),
+      supplierInvNo: (d.supplierInvNo || '').trim(),
+      supplierInvDate: d.supplierInvDate || '',
       createdAt: now,
     });
     for (const l of lines) {
@@ -493,6 +543,8 @@ async function applyPurchaseEdit(el, d, next, btn) {
     }
   }
 
+  const retTotal = purchaseReturnedTotal(p);
+  const netTotal = Math.max(0, r2(next.total - retTotal));
   const diffText = whChanged
     ? 'المخزن اتغير — الكميات هتتنقل من المخزن القديم للجديد.'
     : (diffs.length
@@ -501,7 +553,7 @@ async function applyPurchaseEdit(el, d, next, btn) {
         return ((it && it.name) || 'صنف') + ': ' + (x.delta > 0 ? '+' : '−') + qtyTxt(Math.abs(x.delta));
       }).join(' • ')
       : 'الكميات زي ما هي — التغيير في الأسعار/الخصم بس.');
-  const money = 'الإجمالي بقى ' + EGP(next.total) + ' (كان ' + EGP(num(p.total)) + ')، والمتبقي على الفاتورة ' + EGP(Math.max(0, r2(next.total - next.paidAmount - allocatedToPurchase(p.id)))) + '.';
+  const money = 'الإجمالي بقى ' + EGP(netTotal) + (retTotal > 0 ? ' (بعد مرتجع ' + EGP(retTotal) + ')' : '') + ' (كان ' + EGP(num(p.total)) + ')، والمتبقي على الفاتورة ' + EGP(Math.max(0, r2(netTotal - next.paidAmount - allocatedToPurchase(p.id)))) + '.';
   const ok = await confirmBox('تعديل فاتورة شراء', 'المخزون هيتظبط على الفرق:\n' + diffText + '\n' + money + '\nمتأكد؟', 'احفظ التعديل');
   if (!ok) return;
 
@@ -541,13 +593,15 @@ async function applyPurchaseEdit(el, d, next, btn) {
       lines: next.lines,
       subtotal: next.subtotal,
       discount: next.discount,
-      total: next.total,
+      total: netTotal,
       payment: next.payment,
       paidAmount: next.paidAmount,
       warehouseId: next.warehouseId,
       supplierId: next.supplierId,
       supplierName: next.supplierName,
       note: next.note,
+      supplierInvNo: next.supplierInvNo || '',
+      supplierInvDate: next.supplierInvDate || '',
       editedAt: now,
       editCount: num(p.editCount) + 1,
     });
@@ -647,9 +701,11 @@ export function showPurchase(p, after) {
     title: 'فاتورة شراء ' + (p.number || ''),
     body: `
       <div class="s" style="color:var(--muted);margin-bottom:8px">${fmtDate(p.date)} ${fmtTime(p.date)} • ${esc(p.supplierName || '')} • ${p.payment === 'credit' ? 'آجل' : 'كاش'}${p.canceled ? ' • <b style="color:#C0392B">ملغية</b>' : ''}${p.editedAt ? ' • <b style="color:var(--honey)">معدّلة ' + fmtDateShort(p.editedAt) + '</b>' : ''}</div>
+      ${(p.supplierInvNo || p.supplierInvDate) ? `<div class="s" style="color:var(--muted);margin:-4px 0 8px">فاتورة المورد: ${esc(p.supplierInvNo || '—')}${p.supplierInvDate ? ' • ' + fmtDate(p.supplierInvDate) : ''}</div>` : ''}
       ${rows}
       <div class="cart-line" style="border-top:2px solid var(--line)"><span class="nm">الإجمالي</span><span class="end" style="font-size:19px">${EGP(p.total)}</span></div>
       ${num(p.discount) > 0 ? `<div class="cart-line"><span class="nm">الخصم</span><span class="end">−${EGP(p.discount)}</span></div>` : ''}
+      ${purchaseReturnedTotal(p) > 0 ? `<div class="cart-line"><span class="nm">مرتجع</span><span class="end" style="color:#C0392B">−${EGP(purchaseReturnedTotal(p))}</span></div>` : ''}
       ${(p.payment === 'credit' || allocatedToPurchase(p.id) > 0) ? `<div class="cart-line"><span class="nm">مدفوع</span><span class="end">${EGP(num(p.total) - purchaseRemaining(p))}</span></div>
       <div class="cart-line"><span class="nm">باقي</span><span class="end" style="color:${purchaseRemaining(p) > 0.5 ? '#C0392B' : '#1F7A4D'}">${EGP(purchaseRemaining(p))}</span></div>` : ''}
       ${p.note ? `<div class="s" style="color:var(--muted);margin-top:6px">ملاحظة: ${esc(p.note)}</div>` : ''}`,
@@ -658,6 +714,9 @@ export function showPurchase(p, after) {
       (!p.canceled && purchaseRemaining(p) > 0.5)
         ? { label: 'دفع للمورد', cls: 'btn-ok', onClick: () => { setTimeout(() => payPurchase(p, after), 60); } }
         : null,
+      (!p.canceled && (p.lines || []).some((l) => supplierReturnedQty(p.id, l.itemId) < num(l.qty) - 0.0005)) ? {
+        label: 'مرتجع', cls: 'btn-ghost', onClick: () => { setTimeout(() => { m.close(); supplierReturnModal(p, after); }, 60); },
+      } : null,
       p.canceled ? null : {
         label: 'تعديل الفاتورة', cls: 'btn-primary', onClick: () => { setTimeout(() => { m.close(); startEditPurchase(p); }, 60); },
       },
@@ -702,4 +761,113 @@ export async function cancelPurchase(p, after) {
     toast('مش قادر ألغي الفاتورة', 'err');
     return false;
   }
+}
+
+
+/* ---------- مرتجع للمورد من نفس فاتورة الشراء ---------- */
+export function supplierReturnModal(p, after) {
+  const cur = (S.purchases || []).find((x) => x.id === p.id) || p;
+  if (!cur) return;
+  if (cur.canceled) { toast('الفاتورة ملغية — مينفعش ترجع منها', 'err'); return; }
+  const rows = (cur.lines || []).map((l, i) => {
+    const back = supplierReturnedQty(cur.id, l.itemId);
+    const max = Math.max(0, r3(num(l.qty) - back));
+    const it = itemById(l.itemId);
+    const unit = (it && it.unitLabel) || l.unitLabel || '';
+    return { i, l, back, max, unit };
+  });
+  if (!rows.some((r) => r.max > 0.0005)) { toast('كل الكميات اترجعت قبل كده', 'err'); return; }
+
+  const m = modal({
+    title: 'مرتجع للمورد — ' + (cur.number || ''),
+    body: `
+      <div class="s" style="color:var(--muted);margin-bottom:10px">${esc(cur.supplierName || 'مورد')} • إجمالي الفاتورة ${EGP(cur.total)}${purchaseReturnedTotal(cur) > 0 ? ' • مرتجع قبل كده ' + EGP(purchaseReturnedTotal(cur)) : ''}</div>
+      ${rows.map((r) => `
+        <div class="list-row" style="margin-bottom:8px;align-items:flex-start">
+          <span class="grow">
+            <span class="t">${esc(String(r.l.name || '').split('—')[0].trim())}</span>
+            <span class="s">اتشرى ${qtyTxt(num(r.l.qty))}${r.unit ? ' ' + esc(r.unit) : ''} • اترجع ${qtyTxt(r.back)} • سعر ${EGP(r.l.unitCost)}</span>
+            ${r.max > 0.0005 ? `<input class="input" data-rq="${r.i}" inputmode="decimal" placeholder="0" style="margin-top:6px" />
+            <span class="s" style="font-size:11.5px">أقصى كمية ترجع: ${qtyTxt(r.max)}</span>` : '<span class="s" style="font-size:11.5px;color:var(--muted)">اترجعت بالكامل</span>'}
+          </span>
+        </div>`).join('')}
+      <label class="field" style="margin-top:8px"><span>سبب المرتجع (اختياري)</span><input class="input" id="sretReason" placeholder="مثلاً: بضاعة بايظة" /></label>
+      <div class="s" style="color:var(--muted);font-size:12px">المخزون هينقص بالكميات دي، وإجمالي الفاتورة والمتبقي للمورد هيتظبطوا، وتتسجل حركة مرتجع مربوطة بالفاتورة.</div>`,
+    actions: [
+      { label: 'إلغاء', cls: 'btn-ghost' },
+      {
+        label: 'سجّل المرتجع', cls: 'btn-danger', onClick: async () => {
+          const out = [];
+          for (const r of rows) {
+            const inp = m.el.querySelector('[data-rq="' + r.i + '"]');
+            if (!inp) continue;
+            const q = r3(num(inp.value));
+            if (!(q > 0)) continue;
+            if (q > r.max + 0.0005) { toast('الكمية أكبر من المسموح في ' + String(r.l.name || '').split('—')[0].trim(), 'err'); return false; }
+            out.push({ itemId: r.l.itemId, name: r.l.name || '', qty: q, unitCost: r2(num(r.l.unitCost)), total: r2(q * num(r.l.unitCost)), unitLabel: r.l.unitLabel || '', weightKg: num(r.l.weightKg) });
+          }
+          if (!out.length) { toast('حدد كمية مرتجعة', 'err'); return false; }
+          const total = r2(out.reduce((a, l) => a + l.total, 0));
+          const newTotal = Math.max(0, r2(num(cur.total) - total));
+          const newRem = Math.max(0, r2(newTotal - num(cur.paidAmount) - allocatedToPurchase(cur.id)));
+          const ok = await confirmBox(
+            'تسجيل مرتجع للمورد',
+            'المخزون هينقص:\n' + out.map((l) => '• ' + String(l.name || '').split('—')[0].trim() + ': −' + qtyTxt(l.qty)).join('\n')
+              + '\nإجمالي الفاتورة هيبقى ' + EGP(newTotal) + ' (كان ' + EGP(num(cur.total)) + ')، والمتبقي للمورد ' + EGP(newRem) + '.\nمتأكد؟',
+            'سجّل المرتجع',
+            true,
+          );
+          if (!ok) return false;
+          const btn = m.el.querySelector('.modal-foot .btn-danger') || null;
+          if (btn) { btn.disabled = true; btn.textContent = 'بيسجل…'; }
+          const id = uid('sret');
+          const now = new Date().toISOString();
+          const reason = (m.el.querySelector('#sretReason').value || '').trim();
+          try {
+            await add('supplierReturns', {
+              id,
+              number: nextSupplierReturnNumber(),
+              date: now,
+              supplierId: cur.supplierId || '',
+              supplierName: cur.supplierName || '',
+              purchaseId: cur.id,
+              purchaseNumber: cur.number || '',
+              lines: out,
+              total,
+              reason,
+              createdAt: now,
+            });
+            for (const l of out) {
+              await add('movements', {
+                id: 'mvret-' + id + '-' + l.itemId,
+                itemId: l.itemId,
+                warehouseId: cur.warehouseId || mainWarehouse().id,
+                dir: 'out',
+                reason: 'purchase_return',
+                qty: l.qty,
+                date: now,
+                refType: 'purchase',
+                refId: cur.id,
+                note: 'مرتجع شراء ' + (cur.number || ''),
+              });
+            }
+            await update('purchases', cur.id, {
+              returnedTotal: r2(num(cur.returnedTotal) + total),
+              total: newTotal,
+            });
+            for (const l of out) await recomputeCost(l.itemId);
+            logEvent('purchase_return', cur.number || '', (cur.supplierName || '') + ' — ' + total + ' ج');
+            toast('اتسجل المرتجع', 'ok');
+            setTimeout(() => { m.close(); after && after(); }, 300);
+          } catch (e) {
+            console.error(e);
+            toast('مش قادر أسجل المرتجع', 'err');
+            if (btn) { btn.disabled = false; btn.textContent = 'سجّل المرتجع'; }
+            return false;
+          }
+        },
+      },
+    ],
+  });
+  return m;
 }

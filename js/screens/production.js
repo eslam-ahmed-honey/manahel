@@ -1,10 +1,10 @@
 // الإنتاج / العصرة — العسل الداخل من المناحل، بيدخل المخزن لوحده
-import { S, activeWarehouses, mainWarehouse, honeyTypes, itemForHoneyType, productionsIn, productionKg, warehouseEconomy, seasonAt, seasonById } from '../state.js?v=1798152140';
-import { add, update } from '../db.js?v=1798152140';
-import { esc, EGP, num, qtyTxt, toast, todayKey, fmtDate, fmtDateShort, modal, confirmBox, uid, monthStart, toDate, seasonLabel } from '../util.js?v=1798152140';
-import { icon } from '../icons.js?v=1798152140';
-import { logEvent } from '../audit.js?v=1798152140';
-import { delBtn } from '../purge.js?v=1798152140';
+import { S, activeWarehouses, mainWarehouse, honeyTypes, itemForHoneyType, productionsIn, productionKg, warehouseEconomy, seasonAt, seasonById } from '../state.js?v=1798154200';
+import { add, update } from '../db.js?v=1798154200';
+import { esc, EGP, num, qtyTxt, toast, todayKey, fmtDate, fmtDateShort, modal, confirmBox, uid, monthStart, toDate, seasonLabel } from '../util.js?v=1798154200';
+import { icon } from '../icons.js?v=1798154200';
+import { logEvent } from '../audit.js?v=1798154200';
+import { delBtn } from '../purge.js?v=1798154200';
 
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const r3 = (n) => Math.round((Number(n) || 0) * 1000) / 1000;

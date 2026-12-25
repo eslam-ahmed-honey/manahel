@@ -1,11 +1,11 @@
 // الإعدادات
-import { S, stockOf, costPerUnitOf, seasonsSorted, seasonStatus } from '../state.js?v=1798152140';
-import { add, update, remove, isCloud, signOutNow } from '../db.js?v=1798152140';
-import { esc, EGP, num, qtyTxt, fmtDate, toast, modal, confirmBox, downloadJson, dayKey, UNIT_OPTIONS, unitOptionsHtml, resolveUnit } from '../util.js?v=1798152140';
-import { icon } from '../icons.js?v=1798152140';
-import { pushSupported, permissionState, notifPrefs, saveNotifPrefs, enablePush, disablePush, currentSubscription, NOTIF_TYPES, SENDER_READY } from '../push.js?v=1798152140';
-import { makeInternalBarcode, showBarcode } from '../barcode.js?v=1798152140';
-import { delBtn } from '../purge.js?v=1798152140';
+import { S, stockOf, costPerUnitOf, seasonsSorted, seasonStatus } from '../state.js?v=1798154200';
+import { add, update, remove, isCloud, signOutNow } from '../db.js?v=1798154200';
+import { esc, EGP, num, qtyTxt, fmtDate, toast, modal, confirmBox, downloadJson, dayKey, UNIT_OPTIONS, unitOptionsHtml, resolveUnit } from '../util.js?v=1798154200';
+import { icon } from '../icons.js?v=1798154200';
+import { pushSupported, permissionState, notifPrefs, saveNotifPrefs, enablePush, disablePush, currentSubscription, NOTIF_TYPES, SENDER_READY } from '../push.js?v=1798154200';
+import { makeInternalBarcode, showBarcode } from '../barcode.js?v=1798154200';
+import { delBtn } from '../purge.js?v=1798154200';
 
 export function render(el) {
   const st = S.settings || {};

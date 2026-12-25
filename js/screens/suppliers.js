@@ -1,12 +1,12 @@
 // الموردين — اللي بنشتري منهم، ورصيد كل واحد
-import { S, supplierById, supplierDebt, totalSupplierDebt, supplierPurchases, supplierPaymentsOf, purchaseRemaining, activeWarehouses, mainWarehouse, oldestOpenPurchaseDays } from '../state.js?v=1798152140';
-import { add, update } from '../db.js?v=1798152140';
-import { esc, EGP, num, toast, modal, fmtDate, fmtTime, confirmBox, dayKey } from '../util.js?v=1798152140';
-import { delBtn } from '../purge.js?v=1798152140';
-import { icon } from '../icons.js?v=1798152140';
-import { logEvent } from '../audit.js?v=1798152140';
-import { whatsappPreview, money, businessName, dateTimeText } from '../messages.js?v=1798152140';
-import { showPurchase, startPurchase, payPurchase, payMethodLabel } from './purchases.js?v=1798152140';
+import { S, supplierById, supplierDebt, totalSupplierDebt, supplierPurchases, supplierPaymentsOf, purchaseRemaining, activeWarehouses, mainWarehouse, oldestOpenPurchaseDays } from '../state.js?v=1798154200';
+import { add, update } from '../db.js?v=1798154200';
+import { esc, EGP, num, toast, modal, fmtDate, fmtTime, confirmBox, dayKey } from '../util.js?v=1798154200';
+import { delBtn } from '../purge.js?v=1798154200';
+import { icon } from '../icons.js?v=1798154200';
+import { logEvent } from '../audit.js?v=1798154200';
+import { whatsappPreview, money, businessName, dateTimeText } from '../messages.js?v=1798154200';
+import { showPurchase, startPurchase, payPurchase, payMethodLabel } from './purchases.js?v=1798154200';
 
 export const SUP_TYPES = [
   { id: 'beekeeper', label: 'نحّال' },
@@ -197,8 +197,10 @@ export function supplierPage(sid, after) {
   const debt = supplierDebt(sid);
   const purs = supplierPurchases(sid).slice().sort((a, b) => new Date(a.date) - new Date(b.date));
   const pays = supplierPaymentsOf(sid).slice().sort((a, b) => new Date(a.date) - new Date(b.date));
+  const srets = (S.supplierReturns || []).filter((r) => r.supplierId === sid && !r.canceled);
   const events = [
     ...purs.map((p) => ({ date: p.date, kind: 'pur', p, amount: p.canceled ? 0 : num(p.total) })),
+    ...srets.map((r) => ({ date: r.date, kind: 'sret', p: r, amount: -num(r.total) })),
     ...pays.map((p) => ({ date: p.date, kind: 'pay', p, amount: -num(p.amount) })),
   ].sort((a, b) => new Date(a.date) - new Date(b.date));
 
@@ -208,8 +210,15 @@ export function supplierPage(sid, after) {
     if (e.kind === 'pur') {
       return `<div class="list-row" data-pur="${e.p.id}" style="cursor:pointer">
         <span class="grow"><span class="t">شراء ${esc(e.p.number || '')}${e.p.canceled ? ' <span class="badge danger" style="font-size:10px">ملغية</span>' : ''}</span>
-          <span class="s">${fmtDate(e.date)} • ${e.p.payment === 'credit' ? 'آجل' : 'كاش'}${purchaseRemaining(e.p) > 0 ? ' • باقي ' + EGP(purchaseRemaining(e.p)) + ' • ' + ageTxt(ageDays(e.p.date)) : ' • مدفوعة'}</span></span>
+          <span class="s">${fmtDate(e.date)} • ${e.p.payment === 'credit' ? 'آجل' : 'كاش'}${e.p.supplierInvNo ? ' • فاتورة المورد ' + esc(e.p.supplierInvNo) : ''}${purchaseRemaining(e.p) > 0 ? ' • باقي ' + EGP(purchaseRemaining(e.p)) + ' • ' + ageTxt(ageDays(e.p.date)) : ' • مدفوعة'}</span></span>
         <span class="end" style="${e.p.canceled ? 'text-decoration:line-through;color:var(--muted)' : 'color:#C0392B'}">+${EGP(num(e.p.total))}</span>
+      </div>`;
+    }
+    if (e.kind === 'sret') {
+      return `<div class="list-row" data-pur="${esc(e.p.purchaseId)}" style="cursor:pointer">
+        <span class="grow"><span class="t">مرتجع شراء ${esc(e.p.number || '')}</span>
+          <span class="s">${fmtDate(e.date)} • فاتورة ${esc(e.p.purchaseNumber || '')}${e.p.reason ? ' • ' + esc(e.p.reason) : ''}</span></span>
+        <span class="end" style="color:#1F7A4D">−${EGP(num(e.p.total))}</span>
       </div>`;
     }
     return `<div class="list-row">
@@ -226,8 +235,9 @@ export function supplierPage(sid, after) {
       num(s.openingBalance) ? 'رصيد افتتاحي: ' + money(num(s.openingBalance)) : '',
       ...purs.filter((p) => !p.canceled).map((p) => {
         const rem = purchaseRemaining(p);
-        return 'شراء ' + (p.number || '') + ' — ' + fmtDate(p.date) + ': ' + money(num(p.total)) + (rem > 0.5 ? ' — باقي ' + money(rem) + ' (' + ageTxt(ageDays(p.date)) + ')' : ' — مدفوعة');
+        return 'شراء ' + (p.number || '') + (p.supplierInvNo ? ' (فاتورة المورد ' + p.supplierInvNo + ')' : '') + ' — ' + fmtDate(p.date) + ': ' + money(num(p.total)) + (rem > 0.5 ? ' — باقي ' + money(rem) + ' (' + ageTxt(ageDays(p.date)) + ')' : ' — مدفوعة');
       }),
+      ...srets.map((r) => 'مرتجع ' + (r.number || '') + ' — ' + fmtDate(r.date) + ' (فاتورة ' + (r.purchaseNumber || '') + '): ' + money(num(r.total)) + (r.reason ? ' — ' + r.reason : '')),
       ...pays.map((p) => 'دفعة ' + fmtDate(p.date) + (p.method ? ' (' + payMethodLabel(p.method) + ')' : '') + ': ' + money(num(p.amount))),
       'الباقي عليك: ' + money(Math.max(0, debt)),
       businessName(),

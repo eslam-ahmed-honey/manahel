@@ -1,15 +1,15 @@
 // حالة التطبيق والحسابات المشتقة
-import { watch, add, update, isCloud, dbState } from './db.js?v=1798152140';
-import { num, dayKey, toDate, todayKey, uid } from './util.js?v=1798152140';
+import { watch, add, update, isCloud, dbState } from './db.js?v=1798154200';
+import { num, dayKey, toDate, todayKey, uid } from './util.js?v=1798154200';
 
 export const S = {
   items: [], warehouses: [], movements: [], invoices: [], customers: [],
   payments: [], expenses: [], recurring: [], weeklyReports: [], hiveLogs: [], orders: [], seasons: [], settings: null, ready: false,
-  suppliers: [], purchases: [], supplierPayments: [], cash: [], returns: [], productions: [], consignments: [], auditLog: [],
+  suppliers: [], purchases: [], supplierPayments: [], cash: [], returns: [], supplierReturns: [], productions: [], consignments: [], auditLog: [],
 };
 
 const COLLS = ['items', 'warehouses', 'movements', 'invoices', 'customers', 'payments', 'expenses', 'recurring', 'weeklyReports', 'hiveLogs', 'orders', 'seasons', 'settings',
-  'suppliers', 'purchases', 'supplierPayments', 'cash', 'returns', 'productions', 'consignments', 'auditLog'];
+  'suppliers', 'purchases', 'supplierPayments', 'cash', 'returns', 'supplierReturns', 'productions', 'consignments', 'auditLog'];
 const loaded = new Set();
 let onChange = () => {};
 
@@ -638,6 +638,20 @@ function nextSeq(coll, prefix) {
 }
 export const nextPurchaseNumber = () => nextSeq('purchases', 'PUR');
 export const nextReturnNumber = () => nextSeq('returns', 'RET');
+export const nextSupplierReturnNumber = () => nextSeq('supplierReturns', 'SRT');
+/* مرتجعات فاتورة شراء معينة */
+export const supplierReturnsOf = (purchaseId) => (S.supplierReturns || []).filter((r) => r.purchaseId === purchaseId && !r.canceled);
+export function purchaseReturnedTotal(p) {
+  if (!p) return 0;
+  return r2n(supplierReturnsOf(p.id).reduce((a, r) => a + num(r.total), 0));
+}
+export function supplierReturnedQty(purchaseId, itemId) {
+  let n = 0;
+  for (const r of supplierReturnsOf(purchaseId)) {
+    for (const l of r.lines || []) if (l.itemId === itemId) n += num(l.qty);
+  }
+  return Math.round(n * 1000) / 1000;
+}
 
 /* ==================================================================
    المرتجعات
@@ -992,6 +1006,8 @@ export const AUDIT_ACTIONS = {
   purchase_new: 'فاتورة شراء',
   purchase_cancel: 'إلغاء شراء',
   purchase_delete: 'حذف شراء نهائي',
+  purchase_return: 'مرتجع شراء',
+  purchase_return_delete: 'حذف مرتجع شراء',
   supplier_new: 'مورد جديد',
   supplier_edit: 'تعديل مورد',
   supplier_payment: 'دفعة لمورد',

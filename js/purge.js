@@ -1,9 +1,9 @@
 // الحذف النهائي — تحذير واضح، وبعدين بيعكس كل آثار المستند ويمسحه خلاص
-import { S, invoiceById, customerById, supplierById, itemById, customerDebt, supplierDebt, purchaseRemaining, invoiceRemaining, allocatedTo, cashBalance, stockOf } from './state.js?v=1798152140';
-import { update, remove } from './db.js?v=1798152140';
-import { num, esc, EGP, toast, modal, qtyTxt, fmtDate } from './util.js?v=1798152140';
-import { icon } from './icons.js?v=1798152140';
-import { logEvent } from './audit.js?v=1798152140';
+import { S, invoiceById, customerById, supplierById, itemById, customerDebt, supplierDebt, purchaseRemaining, invoiceRemaining, allocatedTo, cashBalance, stockOf } from './state.js?v=1798154200';
+import { update, remove } from './db.js?v=1798154200';
+import { num, esc, EGP, toast, modal, qtyTxt, fmtDate } from './util.js?v=1798154200';
+import { icon } from './icons.js?v=1798154200';
+import { logEvent } from './audit.js?v=1798154200';
 
 const r2 = (n) => Math.round(num(n) * 100) / 100;
 const r3 = (n) => Math.round(num(n) * 1000) / 1000;
@@ -183,6 +183,9 @@ export async function purgePurchase(id, opts) {
   }
   try {
     await dropMovements('purchase', p.id);
+    for (const r of (S.supplierReturns || [])) {
+      if (r.purchaseId === p.id) await remove('supplierReturns', r.id);
+    }
     await remove('purchases', p.id);
     for (const pay of (S.supplierPayments || [])) {
       if ((pay.allocations || []).some((a) => a.purchaseId === p.id)) {
