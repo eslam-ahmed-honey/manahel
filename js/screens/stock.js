@@ -91,6 +91,7 @@ export function render(el) {
       <button class="btn btn-ok" id="btnIn" style="grid-column:span 2">${icon('arrowIn', 'ic-sm')} إضافة بضاعة</button>
       <button class="btn btn-danger" id="btnOut">${icon('arrowOut', 'ic-sm')} خروج</button>
     </div>
+    <button class="btn btn-primary btn-block" id="btnSupply" style="margin-bottom:10px">${icon('transfer', 'ic-sm')} توريد من مورد — البضاعة تدخل المخزن</button>
     <div class="stk-tools">
       <button class="stk-tool" id="mvLink">${icon('transfer', 'ic-sm')} الحركات</button>
       <button class="stk-tool" id="priceAdjLink">${icon('money', 'ic-sm')} الأسعار</button>
@@ -141,6 +142,8 @@ export function render(el) {
     if (sel) { sel.value = '__new'; sel.dispatchEvent(new Event('change')); }
   };
   el.querySelector('#btnIn').onclick = () => movementModal('in', () => render(el));
+  const supBtn = el.querySelector('#btnSupply');
+  if (supBtn) supBtn.onclick = () => { location.hash = '#/supply'; };
   el.querySelector('#btnOut').onclick = () => movementModal('out', () => render(el));
   bindQuickStock(el, shown);
   const mvBtn = el.querySelector('#mvLink');
