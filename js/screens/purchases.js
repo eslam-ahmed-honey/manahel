@@ -1,12 +1,12 @@
 // المشتريات — فواتير الشراء من الموردين
-import { S, activeItems, activeWarehouses, mainWarehouse, itemById, supplierById, nextPurchaseNumber, purchaseRemaining, stockOf, costPerUnitOf, allocatedToPurchase, nextSupplierReturnNumber, supplierReturnsOf, supplierReturnedQty, purchaseReturnedTotal } from '../state.js?v=1798156000';
-import { add, update } from '../db.js?v=1798156000';
-import { esc, EGP, num, qtyTxt, toast, dayKey, fmtDateShort, fmtDate, fmtTime, uid, modal, confirmBox, unitOptionsHtml, resolveUnit } from '../util.js?v=1798156000';
-import { icon } from '../icons.js?v=1798156000';
-import { delBtn, runDelete, selBox, selBar, bindSelection, recomputeCost } from '../purge.js?v=1798156000';
-import { logEvent } from '../audit.js?v=1798156000';
-import { itemSearch } from '../itemPick.js?v=1798156000';
-import { setDirty, clearDirty } from '../nav.js?v=1798156000';
+import { S, activeItems, activeWarehouses, mainWarehouse, itemById, supplierById, nextPurchaseNumber, purchaseRemaining, stockOf, costPerUnitOf, allocatedToPurchase, nextSupplierReturnNumber, supplierReturnsOf, supplierReturnedQty, purchaseReturnedTotal } from '../state.js?v=1798157000';
+import { add, update } from '../db.js?v=1798157000';
+import { esc, EGP, num, qtyTxt, toast, dayKey, fmtDateShort, fmtDate, fmtTime, uid, modal, confirmBox, unitOptionsHtml, resolveUnit } from '../util.js?v=1798157000';
+import { icon } from '../icons.js?v=1798157000';
+import { delBtn, runDelete, selBox, selBar, bindSelection, recomputeCost } from '../purge.js?v=1798157000';
+import { logEvent } from '../audit.js?v=1798157000';
+import { itemSearch } from '../itemPick.js?v=1798157000';
+import { setDirty, clearDirty } from '../nav.js?v=1798157000';
 
 const sel = new Set();
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
@@ -382,7 +382,7 @@ function renderForm(el) {
   const supSel = el.querySelector('#pSup');
   supSel.onchange = () => {
     if (supSel.value === '__new') {
-      import('./suppliers.js?v=1798156000').then(({ supplierModal }) => {
+      import('./suppliers.js?v=1798157000').then(({ supplierModal }) => {
         supplierModal(() => { render(el, 'new'); });
       });
       supSel.value = d.supplierId || '';

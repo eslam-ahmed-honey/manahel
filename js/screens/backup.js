@@ -1,15 +1,15 @@
 // النسخة الاحتياطية: حفظ كل البيانات في ملف، واسترجاعها
-import { S, COLLS } from '../state.js?v=1798156000';
+import { S, COLLS } from '../state.js?v=1798157000';
 
 // كل المجموعات ما عدا الإعدادات (بتتحفظ لوحدها)
 const DATA_COLLS = COLLS.filter((c) => c !== 'settings');
-import { add, remove, update } from '../db.js?v=1798156000';
-import { esc, toast, modal, fmtDate, fmtTime, downloadJson } from '../util.js?v=1798156000';
+import { add, remove, update } from '../db.js?v=1798157000';
+import { esc, toast, modal, fmtDate, fmtTime, downloadJson } from '../util.js?v=1798157000';
 
 const LAST_KEY = 'manahel-last-backup';
 const lastBackupAt = () => { try { return localStorage.getItem(LAST_KEY) || ''; } catch (e) { return ''; } };
 const setLastBackupAt = (v) => { try { localStorage.setItem(LAST_KEY, v); } catch (e) {} };
-import { icon } from '../icons.js?v=1798156000';
+import { icon } from '../icons.js?v=1798157000';
 
 const two = (n) => String(n).padStart(2, '0');
 function stamp() {
