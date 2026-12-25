@@ -1,9 +1,9 @@
 // الحذف النهائي — تحذير واضح، وبعدين بيعكس كل آثار المستند ويمسحه خلاص
-import { S, invoiceById, customerById, supplierById, itemById, customerDebt, supplierDebt, purchaseRemaining, invoiceRemaining, allocatedTo, cashBalance, stockOf } from './state.js?v=1798157000';
-import { update, remove } from './db.js?v=1798157000';
-import { num, esc, EGP, toast, modal, qtyTxt, fmtDate } from './util.js?v=1798157000';
-import { icon } from './icons.js?v=1798157000';
-import { logEvent } from './audit.js?v=1798157000';
+import { S, invoiceById, customerById, supplierById, itemById, customerDebt, supplierDebt, purchaseRemaining, invoiceRemaining, allocatedTo, cashBalance, stockOf } from './state.js?v=1798158000';
+import { update, remove } from './db.js?v=1798158000';
+import { num, esc, EGP, toast, modal, qtyTxt, fmtDate } from './util.js?v=1798158000';
+import { icon } from './icons.js?v=1798158000';
+import { logEvent } from './audit.js?v=1798158000';
 
 const r2 = (n) => Math.round(num(n) * 100) / 100;
 const r3 = (n) => Math.round(num(n) * 1000) / 1000;
@@ -51,6 +51,14 @@ function askDelete({ meta, facts, warn }) {
     const obs = new MutationObserver(() => { if (!document.body.contains(m.el) && !done) { done = true; resolve(false); obs.disconnect(); } });
     obs.observe(document.getElementById('modalRoot'), { childList: true });
   });
+}
+
+/* جملة رصيد واضحة: عليك له / ليه عندك / مصفّر */
+function acctLine(name, v) {
+  const x = r2(v);
+  const nm = name || 'الحساب';
+  if (Math.abs(x) < 0.005) return 'حساب ' + nm + ' هيبقى مصفّر';
+  return x > 0 ? ('عليك لـ' + nm + ' بعد الحذف: ' + EGP(x)) : ('هيبقى لـ' + nm + ' عندك: ' + EGP(Math.abs(x)));
 }
 
 /* مسح كل حركات المخزون المربوطة بمستند */
@@ -101,7 +109,7 @@ export async function purgeInvoice(id, opts) {
   facts.push(cash > 0 ? 'الخزينة: هتتخصم ' + EGP(cash) + ' (كانت دخلت من الفاتورة)' : 'الخزينة: مفيش كاش مسجل على الفاتورة');
   if (cust) {
     const after = r2(customerDebt(cust.id) - invoiceRemaining(inv) - allocatedTo(inv.id));
-    facts.push('رصيد ' + cust.name + ' بعد الحذف: ' + EGP(Math.max(0, after)) + (after < 0 ? ' (ليه عنده)' : ''));
+    facts.push(acctLine(cust.name, after));
   }
   if (rets.length) facts.push(rets.length + ' مرتجع مربوط بالفاتورة هيتشال كمان');
   if (pays.length) facts.push(pays.length + ' دفعة كانت متوزعة عليها هتفضل في حساب العميل كرصيد');
@@ -164,7 +172,7 @@ export async function purgePurchase(id, opts) {
   facts.push(cash > 0 ? 'الخزينة: هترجع +' + EGP(cash) : 'الخزينة: مفيش كاش مسجل على الفاتورة');
   if (sup) {
     const after = r2(supplierDebt(sup.id) - purchaseRemaining(p));
-    facts.push('حساب ' + sup.name + ' بعد الحذف: ' + EGP(Math.max(0, after)));
+    facts.push(acctLine(sup.name, after));
   }
   facts.push('تكلفة الأصناف هتتحسب من جديد على فواتير الشراء الباقية');
   facts.push('هتختفي من التقارير والأرباح وسجل الحركات');
@@ -283,7 +291,7 @@ export async function purgePayment(id, opts) {
   const c = customerById(p.customerId);
   const after = c ? r2(customerDebt(c.id) + num(p.amount)) : null;
   const facts = ['الخزينة: هتتخصم ' + EGP(p.amount) + ' (الفلوس كانت اتحصلت)'];
-  if (c) facts.push('رصيد ' + c.name + ' بعد الحذف: ' + EGP(Math.max(0, after)));
+  if (c) facts.push(acctLine(c.name, after));
   if ((p.allocations || []).length) facts.push('التوزيع على ' + p.allocations.length + ' فاتورة هيتشال');
   facts.push('هتتشال من التقارير وسجل الحركات');
   if (!silent) {
@@ -316,7 +324,7 @@ export async function purgeSupplierPayment(id, opts) {
   if (!p) { toast('الدفعة مش موجودة — يمكن اتحذفت قبل كده', 'err'); return false; }
   const s = supplierById(p.supplierId);
   const facts = ['الخزينة: هترجع +' + EGP(p.amount)];
-  if (s) facts.push('حساب ' + s.name + ' بعد الحذف: ' + EGP(Math.max(0, r2(supplierDebt(s.id) + num(p.amount)))));
+  if (s) facts.push(acctLine(s.name, r2(supplierDebt(s.id) + num(p.amount))));
   facts.push('هتتشال من التقارير وسجل الحركات');
   if (!silent) {
   const ok = await askDelete({

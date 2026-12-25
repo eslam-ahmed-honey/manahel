@@ -1,12 +1,12 @@
 // الموردين — اللي بنشتري منهم، ورصيد كل واحد
-import { S, supplierById, supplierDebt, totalSupplierDebt, supplierPurchases, supplierPaymentsOf, purchaseRemaining, activeWarehouses, mainWarehouse, oldestOpenPurchaseDays } from '../state.js?v=1798157000';
-import { add, update } from '../db.js?v=1798157000';
-import { esc, EGP, num, toast, modal, fmtDate, fmtTime, confirmBox, dayKey } from '../util.js?v=1798157000';
-import { delBtn } from '../purge.js?v=1798157000';
-import { icon } from '../icons.js?v=1798157000';
-import { logEvent } from '../audit.js?v=1798157000';
-import { whatsappPreview, money, businessName, dateTimeText } from '../messages.js?v=1798157000';
-import { showPurchase, startPurchase, payPurchase, payMethodLabel } from './purchases.js?v=1798157000';
+import { S, supplierById, supplierDebt, totalSupplierDebt, supplierPurchases, supplierPaymentsOf, purchaseRemaining, activeWarehouses, mainWarehouse, oldestOpenPurchaseDays } from '../state.js?v=1798158000';
+import { add, update } from '../db.js?v=1798158000';
+import { esc, EGP, num, toast, modal, fmtDate, fmtTime, confirmBox, dayKey } from '../util.js?v=1798158000';
+import { delBtn } from '../purge.js?v=1798158000';
+import { icon } from '../icons.js?v=1798158000';
+import { logEvent } from '../audit.js?v=1798158000';
+import { whatsappPreview, money, businessName, dateTimeText } from '../messages.js?v=1798158000';
+import { showPurchase, startPurchase, payPurchase, payMethodLabel } from './purchases.js?v=1798158000';
 
 export const SUP_TYPES = [
   { id: 'beekeeper', label: 'نحّال' },
@@ -51,7 +51,7 @@ export function render(el) {
           <span class="ico-box">${icon('user')}</span>
           <span class="grow">
             <span class="t">${esc(s.name)}</span>
-            <span class="s">${supTypeLabel(s.type) ? supTypeLabel(s.type) + ' • ' : ''}${s.phone ? esc(s.phone) + ' • ' : ''}${cnt === 0 ? 'مفيش مشتريات' : cnt === 1 ? 'فاتورة شراء واحدة' : cnt + ' فواتير شراء'}${d < 0 ? ' • ليه عندك ' + EGP(Math.abs(d)) : ''}</span>
+            <span class="s">${supTypeLabel(s.type) ? supTypeLabel(s.type) + ' • ' : ''}${s.phone ? esc(s.phone) + ' • ' : ''}${cnt === 0 ? 'مفيش مشتريات' : cnt === 1 ? 'فاتورة شراء واحدة' : cnt + ' فواتير شراء'}${d > 0 ? ' • عليك له ' + EGP(d) : d < 0 ? ' • ليه عندك ' + EGP(Math.abs(d)) : ' • الحساب مصفّر'}</span>
           </span>
           <span class="end" style="color:${d > 0 ? '#C0392B' : d < 0 ? '#1F7A4D' : 'var(--muted)'}">${d > 0 ? EGP(d) : d < 0 ? '−' + EGP(Math.abs(d)) : '0 ج'}</span>
           ${delBtn('supplier', s.id, true)}
@@ -239,7 +239,7 @@ export function supplierPage(sid, after) {
       }),
       ...srets.map((r) => 'مرتجع ' + (r.number || '') + ' — ' + fmtDate(r.date) + ' (فاتورة ' + (r.purchaseNumber || '') + '): ' + money(num(r.total)) + (r.reason ? ' — ' + r.reason : '')),
       ...pays.map((p) => 'دفعة ' + fmtDate(p.date) + (p.method ? ' (' + payMethodLabel(p.method) + ')' : '') + ': ' + money(num(p.amount))),
-      'الباقي عليك: ' + money(Math.max(0, debt)),
+      debt > 0 ? ('عليك له: ' + money(debt)) : debt < 0 ? ('ليه عندك: ' + money(Math.abs(debt))) : 'الحساب مصفّر',
       businessName(),
     ].filter(Boolean);
     return lines.join('\n');
@@ -249,10 +249,15 @@ export function supplierPage(sid, after) {
     title: s.name,
     body: `
       <div class="stats" style="margin-bottom:12px">
-        <div class="stat ${debt > 0 ? 'danger' : 'ok'}"><div class="k">${debt < 0 ? 'ليه عندك' : 'الباقي عليه'}</div><div class="v">${EGP(Math.abs(debt))}</div></div>
+        <div class="stat ${debt > 0 ? 'danger' : 'ok'}"><div class="k">${debt > 0 ? 'عليك له' : debt < 0 ? 'ليه عندك' : 'الحساب مصفّر'}</div><div class="v">${EGP(Math.abs(debt))}</div></div>
         <div class="stat"><div class="k">${oldestOpenPurchaseDays(sid) === null ? 'مفيش فواتير مفتوحة' : 'أقدم فاتورة مفتوحة'}</div><div class="v" style="font-size:19px">${oldestOpenPurchaseDays(sid) === null ? '—' : ageTxt(oldestOpenPurchaseDays(sid))}</div></div>
       </div>
       <div class="s" style="color:var(--muted);margin:-4px 0 8px">${[supTypeLabel(s.type), s.phone, s.note].filter(Boolean).map((x) => esc(x)).join(' • ')}</div>
+      <div class="stats" style="margin-bottom:10px">
+        <div class="stat"><div class="k">إجمالي المشتريات</div><div class="v" style="font-size:17px">${EGP(purs.filter((p) => !p.canceled).reduce((a, p) => a + num(p.total), 0))}</div></div>
+        <div class="stat ok"><div class="k">إجمالي اللي دفعته</div><div class="v" style="font-size:17px">${EGP(pays.reduce((a, p) => a + num(p.amount), 0))}</div></div>
+        <div class="stat ${debt > 0 ? 'danger' : debt < 0 ? 'ok' : ''}"><div class="k">${debt > 0 ? 'عليك له' : debt < 0 ? 'ليه عندك' : 'الحساب مصفّر'}</div><div class="v" style="font-size:17px">${EGP(Math.abs(debt))}</div></div>
+      </div>
       <div class="row" style="gap:8px;margin-bottom:8px">
         <button class="btn btn-ok btn-sm" id="payBtn" style="flex:1">${icon('money', 'ic-sm')} دفعة للمورد</button>
         <button class="btn btn-ghost btn-sm" id="purBtn" style="flex:1">${icon('arrowIn', 'ic-sm')} فاتورة شراء</button>
@@ -300,7 +305,7 @@ export function supplierPaymentModal(sup, after) {
   const m = modal({
     title: 'دفعة لمورد — ' + sup.name,
     body: `
-      <div class="s" style="color:var(--muted);margin-bottom:10px">الباقي عليه: <b>${EGP(Math.max(0, debt))}</b></div>
+      <div class="s" style="color:var(--muted);margin-bottom:10px">${debt > 0 ? 'عليك له' : debt < 0 ? 'ليه عندك' : 'الحساب مصفّر'}: <b>${EGP(Math.abs(debt))}</b></div>
       <label class="field"><span>المبلغ</span><input class="input" id="spAmt" inputmode="decimal" value="${debt > 0 ? debt : ''}" placeholder="0" style="font-size:20px;font-weight:800;text-align:center" /></label>
       <label class="field"><span>التاريخ</span><input class="input" id="spDate" type="date" value="${dayKey(new Date())}" /></label>
       <div class="field"><span>طريقة الدفع</span>

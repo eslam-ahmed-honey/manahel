@@ -1,13 +1,13 @@
 // الخزينة — كل الكاش الداخل والخارج ورصيدها
-import { S, cashBalance, cashInRange, CASH_KINDS, customerById, supplierById } from '../state.js?v=1798157000';
-import { add, update } from '../db.js?v=1798157000';
-import { esc, EGP, num, toast, modal, fmtDateShort, dayKey, monthStart, fmtDate, fmtTime, confirmBox } from '../util.js?v=1798157000';
-import { icon } from '../icons.js?v=1798157000';
-import { logEvent } from '../audit.js?v=1798157000';
-import { showInvoice } from '../ui.js?v=1798157000';
-import { delBtn, runDelete, purgePayment, purgeSupplierPayment, purgeExpense } from '../purge.js?v=1798157000';
-import { showPurchase, payMethodLabel } from './purchases.js?v=1798157000';
-import { showReturn } from './returns.js?v=1798157000';
+import { S, cashBalance, cashInRange, CASH_KINDS, customerById, supplierById } from '../state.js?v=1798158000';
+import { add, update } from '../db.js?v=1798158000';
+import { esc, EGP, num, toast, modal, fmtDateShort, dayKey, monthStart, fmtDate, fmtTime, confirmBox } from '../util.js?v=1798158000';
+import { icon } from '../icons.js?v=1798158000';
+import { logEvent } from '../audit.js?v=1798158000';
+import { showInvoice } from '../ui.js?v=1798158000';
+import { delBtn, runDelete, purgePayment, purgeSupplierPayment, purgeExpense } from '../purge.js?v=1798158000';
+import { showPurchase, payMethodLabel } from './purchases.js?v=1798158000';
+import { showReturn } from './returns.js?v=1798158000';
 
 let period = 'month';
 
