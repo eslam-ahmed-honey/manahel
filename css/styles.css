@@ -748,3 +748,8 @@ input,select,textarea{max-width:100%;box-sizing:border-box}
   background:var(--card-2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
 .bk-grid span{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bk-grid b{color:var(--ink);font-variant-numeric:tabular-nums;margin-inline-end:4px}
+
+/* زرار الرجوع في الهيدر */
+.icon-btn[hidden]{display:none}
+#backBtn{background:var(--card-2)}
+#backBtn .ic{width:22px;height:22px}

@@ -1,11 +1,12 @@
 // المشتريات — فواتير الشراء من الموردين
-import { S, activeItems, activeWarehouses, mainWarehouse, itemById, supplierById, nextPurchaseNumber, purchaseRemaining, stockOf, costPerUnitOf, allocatedToPurchase, nextSupplierReturnNumber, supplierReturnsOf, supplierReturnedQty, purchaseReturnedTotal } from '../state.js?v=1798155200';
-import { add, update } from '../db.js?v=1798155200';
-import { esc, EGP, num, qtyTxt, toast, dayKey, fmtDateShort, fmtDate, fmtTime, uid, modal, confirmBox, unitOptionsHtml, resolveUnit } from '../util.js?v=1798155200';
-import { icon } from '../icons.js?v=1798155200';
-import { delBtn, runDelete, selBox, selBar, bindSelection, recomputeCost } from '../purge.js?v=1798155200';
-import { logEvent } from '../audit.js?v=1798155200';
-import { itemSearch } from '../itemPick.js?v=1798155200';
+import { S, activeItems, activeWarehouses, mainWarehouse, itemById, supplierById, nextPurchaseNumber, purchaseRemaining, stockOf, costPerUnitOf, allocatedToPurchase, nextSupplierReturnNumber, supplierReturnsOf, supplierReturnedQty, purchaseReturnedTotal } from '../state.js?v=1798156000';
+import { add, update } from '../db.js?v=1798156000';
+import { esc, EGP, num, qtyTxt, toast, dayKey, fmtDateShort, fmtDate, fmtTime, uid, modal, confirmBox, unitOptionsHtml, resolveUnit } from '../util.js?v=1798156000';
+import { icon } from '../icons.js?v=1798156000';
+import { delBtn, runDelete, selBox, selBar, bindSelection, recomputeCost } from '../purge.js?v=1798156000';
+import { logEvent } from '../audit.js?v=1798156000';
+import { itemSearch } from '../itemPick.js?v=1798156000';
+import { setDirty, clearDirty } from '../nav.js?v=1798156000';
 
 const sel = new Set();
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
@@ -381,7 +382,7 @@ function renderForm(el) {
   const supSel = el.querySelector('#pSup');
   supSel.onchange = () => {
     if (supSel.value === '__new') {
-      import('./suppliers.js?v=1798155200').then(({ supplierModal }) => {
+      import('./suppliers.js?v=1798156000').then(({ supplierModal }) => {
         supplierModal(() => { render(el, 'new'); });
       });
       supSel.value = d.supplierId || '';
@@ -399,9 +400,20 @@ function renderForm(el) {
     };
   });
 
-  el.querySelector('#backPur').onclick = () => { draft = null; location.hash = '#/purchases'; };
+  el.querySelector('#backPur').onclick = () => {
+    if (window.__manahelGoBack) window.__manahelGoBack();
+    else { draft = null; location.hash = '#/purchases'; }
+  };
   el.querySelector('#savePur').onclick = () => savePurchase(el);
   recalc();
+  // حماية: فيه تعديلات مش محفوظة؟
+  setDirty(() => {
+    const dd = draft;
+    if (!dd) return false;
+    if (dd.editId) return true;
+    if (dd.supplierId || num(dd.discount) > 0 || String(dd.note || '').trim() || String(dd.supplierInvNo || '').trim() || dd.supplierInvDate) return true;
+    return (dd.rows || []).some((r) => r.itemId || num(r.qty) > 0 || num(r.unitCost) > 0);
+  }, () => { draft = null; });
 }
 
 async function savePurchase(el) {
@@ -511,6 +523,7 @@ async function savePurchase(el) {
       await update('items', it.id, patch);
     }
     draft = null;
+    clearDirty();
     logEvent('purchase_new', 'شراء', (sup ? sup.name : '') + ' — ' + total + ' ج');
     toast('اتحفظت فاتورة الشراء', 'ok');
     location.hash = '#/purchases';
@@ -610,6 +623,7 @@ async function applyPurchaseEdit(el, d, next, btn) {
     logEvent('purchase_edit', p.number || '', (next.supplierName || '') + ' — ' + next.total + ' ج');
     toast('اتحفظ التعديل', 'ok');
     draft = null;
+    clearDirty();
     location.hash = '#/purchases';
   } catch (e) {
     console.error(e);

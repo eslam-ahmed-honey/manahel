@@ -1,46 +1,100 @@
 // نقطة البداية
-import { firebaseConfig } from './firebase-config.js?v=1798155200';
-import { initDb, onAuth, signIn, signOutNow, dbState, isCloud } from './db.js?v=1798155200';
-import { S, startState } from './state.js?v=1798155200';
-import { esc, toast } from './util.js?v=1798155200';
-import { bindDeleteClicks } from './purge.js?v=1798155200';
-import * as home from './screens/home.js?v=1798155200';
-import * as sell from './screens/sell.js?v=1798155200';
-import * as stock from './screens/stock.js?v=1798155200';
-import * as customers from './screens/customers.js?v=1798155200';
-import * as expenses from './screens/expenses.js?v=1798155200';
-import * as reports from './screens/reports.js?v=1798155200';
-import * as reportsHub from './screens/reportsHub.js?v=1798155200';
-import * as settings from './screens/settings.js?v=1798155200';
-import * as movements from './screens/movements.js?v=1798155200';
-import * as invoices from './screens/invoices.js?v=1798155200';
-import * as backup from './screens/backup.js?v=1798155200';
-import * as prices from './screens/prices.js?v=1798155200';
-import * as count from './screens/count.js?v=1798155200';
-import * as profits from './screens/profits.js?v=1798155200';
-import * as priceadjust from './screens/priceadjust.js?v=1798155200';
-import * as hives from './screens/hives.js?v=1798155200';
-import * as orders from './screens/orders.js?v=1798155200';
-import * as qrcards from './screens/qrcards.js?v=1798155200';
-import * as seasons from './screens/seasons.js?v=1798155200';
-import * as suppliers from './screens/suppliers.js?v=1798155200';
-import * as purchases from './screens/purchases.js?v=1798155200';
-import * as treasury from './screens/treasury.js?v=1798155200';
-import * as returns from './screens/returns.js?v=1798155200';
-import * as production from './screens/production.js?v=1798155200';
-import * as consignments from './screens/consignments.js?v=1798155200';
-import * as opening from './screens/opening.js?v=1798155200';
-import * as auditlog from './screens/log.js?v=1798155200';
-import * as compare from './screens/compare.js?v=1798155200';
-import { ensureWeeklyReport } from './weekly.js?v=1798155200';
-import { MORE_ITEMS } from './menu.js?v=1798155200';
-import { icon } from './icons.js?v=1798155200';
+import { firebaseConfig } from './firebase-config.js?v=1798156000';
+import { initDb, onAuth, signIn, signOutNow, dbState, isCloud } from './db.js?v=1798156000';
+import { S, startState } from './state.js?v=1798156000';
+import { esc, toast, confirmBox } from './util.js?v=1798156000';
+import { bindDeleteClicks } from './purge.js?v=1798156000';
+import { isDirty, runCleanup, clearDirty } from './nav.js?v=1798156000';
+import * as home from './screens/home.js?v=1798156000';
+import * as sell from './screens/sell.js?v=1798156000';
+import * as stock from './screens/stock.js?v=1798156000';
+import * as customers from './screens/customers.js?v=1798156000';
+import * as expenses from './screens/expenses.js?v=1798156000';
+import * as reports from './screens/reports.js?v=1798156000';
+import * as reportsHub from './screens/reportsHub.js?v=1798156000';
+import * as settings from './screens/settings.js?v=1798156000';
+import * as movements from './screens/movements.js?v=1798156000';
+import * as invoices from './screens/invoices.js?v=1798156000';
+import * as backup from './screens/backup.js?v=1798156000';
+import * as prices from './screens/prices.js?v=1798156000';
+import * as count from './screens/count.js?v=1798156000';
+import * as profits from './screens/profits.js?v=1798156000';
+import * as priceadjust from './screens/priceadjust.js?v=1798156000';
+import * as hives from './screens/hives.js?v=1798156000';
+import * as orders from './screens/orders.js?v=1798156000';
+import * as qrcards from './screens/qrcards.js?v=1798156000';
+import * as seasons from './screens/seasons.js?v=1798156000';
+import * as suppliers from './screens/suppliers.js?v=1798156000';
+import * as purchases from './screens/purchases.js?v=1798156000';
+import * as treasury from './screens/treasury.js?v=1798156000';
+import * as returns from './screens/returns.js?v=1798156000';
+import * as production from './screens/production.js?v=1798156000';
+import * as consignments from './screens/consignments.js?v=1798156000';
+import * as opening from './screens/opening.js?v=1798156000';
+import * as auditlog from './screens/log.js?v=1798156000';
+import * as compare from './screens/compare.js?v=1798156000';
+import { ensureWeeklyReport } from './weekly.js?v=1798156000';
+import { MORE_ITEMS } from './menu.js?v=1798156000';
+import { icon } from './icons.js?v=1798156000';
 
 const suppliersList = { render: (el) => { suppliers.setTab('list'); suppliers.render(el); } };
 const suppliersBills = { render: (el) => { suppliers.setTab('bills'); suppliers.render(el); } };
 const SCREENS = { home, sell, stock, customers, expenses, reports: reportsHub, report: reports, settings, movements, invoices, backup, prices, count, profits, priceadjust, hives, orders, qrcards, seasons, suppliers: suppliersList, bills: suppliersBills, purchases, treasury, returns, production, consignments, opening, log: auditlog, compare };
 const NAV_MAP = { home: 'home', sell: 'sell', stock: 'stock', customers: 'customers', reports: 'reports', report: 'reports', seasons: 'reports', profits: 'reports', expenses: 'reports', settings: '', movements: '', invoices: '', backup: '', prices: '', count: '', priceadjust: '', hives: '', orders: '', qrcards: '', suppliers: '', bills: '', purchases: '', treasury: '', returns: '', production: '', consignments: '', opening: '', log: '', compare: '' };
 let currentRoute = 'home';
+
+/* ---------- الرجوع: تاريخ حقيقي جوه البرنامج ---------- */
+const NAV_KEY = 'manahel-nav';
+const navStack = () => { try { return JSON.parse(sessionStorage.getItem(NAV_KEY) || '[]'); } catch (e) { return []; } };
+const saveNav = (a) => { try { sessionStorage.setItem(NAV_KEY, JSON.stringify(a.slice(-50))); } catch (e) {} };
+let backNav = false;      // إحنا اللي طالبين الرجوع
+let leavingOk = false;    // وافقنا نسيب التعديلات — مفيش سؤال تاني
+let lastHash = location.hash || '#/home';
+
+async function askLeaveDirty() {
+  const ok = await confirmBox('فيه تعديلات مش محفوظة', 'اللي كتبته في الشاشة دي لسه ما اتحفظش. تحب تسيبه؟', 'سيبها واخرج', true);
+  if (ok) runCleanup();
+  return ok;
+}
+
+function goBackNow() {
+  const st = navStack();
+  const prev = st.length > 1 ? st[st.length - 2] : 'home';
+  if (st.length) st.pop();
+  saveNav(st);
+  const target = '#/' + prev;
+  leavingOk = true;
+  if ((location.hash || '#/home') === target) { backNav = false; renderRoute(); }
+  else { backNav = true; location.hash = target; }
+  setTimeout(() => { backNav = false; leavingOk = false; }, 700);
+}
+
+/* زرار الرجوع اللي في الهيدر */
+export async function goBack() {
+  if (isDirty()) {
+    const ok = await askLeaveDirty();
+    if (!ok) return false;
+  }
+  goBackNow();
+  return true;
+}
+window.__manahelGoBack = goBack;
+
+/* أي تغيير في العنوان (زرار رجوع الأندرويد أو المتصفح): لو فيه تعديلات مش محفوظة نسأل الأول */
+window.addEventListener('hashchange', async () => {
+  if (!S.ready) return;
+  const next = location.hash || '#/home';
+  if (isDirty() && !leavingOk) {
+    try { history.replaceState(null, '', lastHash || '#/home'); } catch (e) {}
+    const ok = await askLeaveDirty();
+    if (!ok) return;
+    leavingOk = true;
+    location.hash = next;
+    return;
+  }
+  leavingOk = false;
+  renderFromHash();
+});
 
 const $ = (id) => document.getElementById(id);
 
@@ -141,6 +195,15 @@ function markSidebar(route) {
   });
 }
 
+function renderFromHash() {
+  const h = (location.hash || '#/home').replace('#/', '');
+  lastHash = location.hash || '#/home';
+  const st = navStack();
+  if (backNav) { backNav = false; }
+  else if (st[st.length - 1] !== h) { st.push(h); saveNav(st); }
+  renderRoute();
+}
+
 function renderRoute() {
   const h = (location.hash || '#/home').replace('#/', '');
   const [name, param] = h.split('/');
@@ -154,6 +217,9 @@ function renderRoute() {
     a.classList.toggle('on', !!navKey && a.dataset.route === navKey);
   });
   markSidebar(key);
+  clearDirty();
+  const bb = $('backBtn');
+  if (bb) bb.hidden = key === 'home';
   try {
     SCREENS[key].render(el, param);
   } catch (e) {
@@ -170,7 +236,9 @@ function renderApp() {
   if (S.settings && S.settings.businessName) $('brandName').textContent = S.settings.businessName;
   $('brandSub').textContent = isCloud() ? 'البيانات متزامنة' : 'وضع المعاينة';
   buildSidebar();
-  renderRoute();
+  const bb = $('backBtn');
+  if (bb) bb.onclick = () => { goBack(); };
+  renderFromHash();
 }
 
 function go(route) {
@@ -182,7 +250,7 @@ export function openMenu() {
   import('./ui.js').then(({ showMoreMenu }) => showMoreMenu());
 }
 
-window.addEventListener('hashchange', () => { if (S.ready) renderRoute(); });
+/* (الرجوع بيتعامل معاه فوق في hashchange) */
 window.addEventListener('online', () => { setNet(); toast('رجع الاتصال — جاري المزامنة', 'ok'); });
 window.addEventListener('offline', () => { setNet(); toast('بدون إنترنت — الشغل بيتسجل على الجهاز'); });
 

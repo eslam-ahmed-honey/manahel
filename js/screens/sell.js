@@ -1,13 +1,14 @@
 // شاشة البيع
-import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, nextInvoiceNumber, customerById, costPerUnitOf } from '../state.js?v=1798155200';
-import { add, update } from '../db.js?v=1798155200';
-import { esc, EGP, num, qtyTxt, toast, modal, vibrate, uid, dayKey, confirmBox, unitOptionsHtml, resolveUnit } from '../util.js?v=1798155200';
-import { showInvoice, printInvoice, whatsappInvoice } from '../ui.js?v=1798155200';
-import { icon } from '../icons.js?v=1798155200';
-import { logEvent } from '../audit.js?v=1798155200';
-import { openScanner } from '../scanner.js?v=1798155200';
-import { itemSearch, matchesQuery } from '../itemPick.js?v=1798155200';
-import { itemBarcode, normalizeCode } from '../barcode.js?v=1798155200';
+import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, nextInvoiceNumber, customerById, costPerUnitOf } from '../state.js?v=1798156000';
+import { setDirty, clearDirty } from '../nav.js?v=1798156000';
+import { add, update } from '../db.js?v=1798156000';
+import { esc, EGP, num, qtyTxt, toast, modal, vibrate, uid, dayKey, confirmBox, unitOptionsHtml, resolveUnit } from '../util.js?v=1798156000';
+import { showInvoice, printInvoice, whatsappInvoice } from '../ui.js?v=1798156000';
+import { icon } from '../icons.js?v=1798156000';
+import { logEvent } from '../audit.js?v=1798156000';
+import { openScanner } from '../scanner.js?v=1798156000';
+import { itemSearch, matchesQuery } from '../itemPick.js?v=1798156000';
+import { itemBarcode, normalizeCode } from '../barcode.js?v=1798156000';
 
 let cart = new Map();
 let channel = 'retail';
@@ -133,6 +134,7 @@ function newItemModal(after) {
 }
 
 export function render(el) {
+  setDirty(() => cart.size > 0, () => { cart = new Map(); });
   if (!warehouseId) warehouseId = mainWarehouse().id;
   const allItems = activeItems();
   const items = allItems.filter((i) => !search || i.name.includes(search) || (i.type || '').includes(search));
@@ -321,6 +323,7 @@ async function saveSale({ payment, customerId, customerName, customerPhone, note
   }
   cart = new Map();
   allowShort = false;
+  clearDirty();
   logEvent('invoice_new', inv.number, (inv.customerName || 'عميل نقدي') + ' — ' + Math.round(inv.total) + ' ج' + (ship ? ' (شحن ' + ship + ')' : ''));
   toast('تم الحفظ', 'ok');
   vibrate(28);
