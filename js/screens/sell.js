@@ -341,7 +341,7 @@ export function render(el) {
           </div>
         </div>
         <div class="sell-payhint" id="payHint"></div>
-        <button type="button" class="btn btn-primary btn-block sell-save" id="saveBtn" ${cartCount() ? '' : 'disabled'}>حفظ البيعة</button>
+        <button type="button" class="btn btn-primary btn-block sell-save" id="saveBtn" ${cartCount() ? '' : 'disabled'}>${cartCount() ? 'حفظ البيعة' : 'اختار الأصناف الأول'}</button>
       </div>
     </div>
     <div id="sellPad"></div>
