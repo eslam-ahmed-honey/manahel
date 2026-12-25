@@ -16,6 +16,12 @@ let warehouseId = null;
 let search = '';
 let allowShort = false;
 
+/* الاختيارات دي بتفضل زي ما هي طول ما إنت في شاشة البيع */
+let customerId = '';      // '' = عميل نقدي
+let pendingNew = null;    // عميل جديد لسه ما اتحفظش: { name, phone, type }
+let payment = 'cash';     // cash | credit
+let extra = { shipping: '', note: '', partial: '' };
+
 const priceOf = (it) => num(channel === 'wholesale' ? it.wholesalePrice : it.retailPrice);
 const cartCount = () => [...cart.values()].reduce((a, b) => a + b, 0);
 const availOf = (id) => stockOf(id, warehouseId);
@@ -26,6 +32,11 @@ const itemTitle = (it) => {
   return cut || n;
 };
 const unitOf = (it) => (it && it.unitLabel ? it.unitLabel : '');
+const activeCusts = () => (S.customers || []).filter((c) => c.active !== false);
+const pickedCustomer = () => (customerId && customerId !== '__new' ? customerById(customerId) : null);
+const customerLabel = () => (pendingNew
+  ? 'عميل جديد: ' + pendingNew.name
+  : (pickedCustomer() ? pickedCustomer().name : 'عميل نقدي'));
 
 /* أول صنف في السلة كميته أكبر من المتاح */
 function shortageInCart() {
@@ -133,18 +144,137 @@ function newItemModal(after) {
   });
 }
 
+/* ---------- ستايل الشاشة (شاشة بيع واضحة: عميل ← أصناف ← دفع ← حفظ) ---------- */
+const SELL_CSS = `
+.sell-cust{background:var(--card);border:1px solid color-mix(in srgb,var(--honey) 30%,var(--line));border-radius:var(--r);
+  padding:10px 12px;margin-bottom:10px;box-shadow:var(--shadow-sm)}
+.sell-cust.need{border-color:var(--danger);box-shadow:0 0 0 3px color-mix(in srgb,var(--danger) 16%,transparent)}
+.sell-cust-h{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.sell-step{width:22px;height:22px;border-radius:7px;background:var(--honey);color:#fff;font-weight:900;font-size:13px;
+  display:grid;place-items:center;flex:0 0 auto;font-variant-numeric:tabular-nums}
+.sell-cust-t{font-weight:800;font-size:15.5px;flex:1;min-width:0}
+.sell-newcust{border:1px solid var(--honey-3);background:var(--honey-soft);color:var(--honey);font-weight:800;
+  font-size:13px;border-radius:10px;padding:5px 10px;cursor:pointer;font-family:inherit;white-space:nowrap}
+.sell-newcust:active{transform:scale(.96)}
+.sell-cust-sel{min-height:50px;font-weight:800;font-size:16px}
+.sell-price{display:flex;align-items:center;gap:8px;margin-top:8px}
+.sell-price-l{font-size:12.5px;font-weight:800;color:var(--muted);white-space:nowrap}
+.sell-price .seg{flex:1}
+.sell-price .seg button{min-height:38px;font-size:13.5px}
+.sell-items-h{display:flex;align-items:center;gap:8px;margin:12px 2px 8px;font-weight:800;font-size:15.5px}
+.sell-items-c{margin-inline-start:auto;font-size:12px;font-weight:800;color:var(--muted)}
+.sell-bar{position:fixed;left:0;right:0;bottom:calc(var(--nav-h) + 2px);z-index:35;
+  background:color-mix(in srgb,var(--card) 97%,var(--honey-soft));
+  border-top:1px solid color-mix(in srgb,var(--honey) 30%,var(--line));
+  box-shadow:0 -8px 24px rgba(40,28,10,.10);padding:8px 14px}
+.sell-bar-in{max-width:900px;margin:0 auto}
+.sell-sum{display:flex;align-items:center;justify-content:space-between;width:100%;background:none;border:0;
+  padding:2px 2px 6px;font-family:inherit;font-size:13.5px;font-weight:700;color:var(--ink-2);cursor:pointer;text-align:right}
+.sell-sum b{font-size:22px;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.4px}
+.sell-payrow{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+.sell-pay{flex:1}
+.sell-pay button{min-height:44px;font-size:16px;font-weight:900}
+.sell-payhint{font-size:12.5px;font-weight:800;color:var(--muted);margin:0 2px 6px}
+.sell-payhint:empty{display:none}
+.sell-payhint.err{color:var(--danger)}
+.sell-short{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;
+  background:var(--danger-soft);color:#8A2A20;border:1px solid color-mix(in srgb,var(--danger) 30%,var(--line));
+  border-radius:12px;padding:6px 10px;font-size:12px;font-weight:800;line-height:1.5}
+.sell-short.ok{background:var(--ok-soft);color:#1B5C3D;border-color:color-mix(in srgb,var(--ok) 30%,var(--line))}
+.sell-deed{background:var(--card-2);border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:10px;
+  font-size:13px;font-weight:800;color:var(--ink-2)}
+.sell-deed b{color:var(--ink)}
+@media(min-width:900px){
+  .sell-bar{right:236px;bottom:0}
+  .sell-bar-in{max-width:1060px}
+}
+`;
+
+function ensureStyles() {
+  if (document.getElementById('sellStyles')) return;
+  const st = document.createElement('style');
+  st.id = 'sellStyles';
+  st.textContent = SELL_CSS;
+  document.head.appendChild(st);
+}
+
+/* تلميح الدفع: بيوضح الكاش/الآجل والعميل اللي هيتسجل عليه */
+function syncPay(el) {
+  const seg = el.querySelector('#paySeg');
+  if (seg) seg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.pay === payment));
+  const hint = el.querySelector('#payHint');
+  const card = el.querySelector('#custCard');
+  const needCust = payment === 'credit' && !customerId;
+  if (card) card.classList.toggle('need', needCust);
+  if (hint) {
+    hint.classList.toggle('err', needCust);
+    hint.textContent = needCust
+      ? 'الآجل بيتسجل على عميل — اختار العميل من فوق'
+      : (payment === 'credit' ? 'آجل على: ' + customerLabel() : 'كاش — ' + customerLabel());
+  }
+}
+
+function openNewCustomer(el) {
+  const m = modal({
+    title: 'عميل جديد',
+    body: `
+      <label class="field"><span>اسم العميل</span><input class="input" id="ncName" placeholder="الاسم" value="${esc(pendingNew ? pendingNew.name : '')}" /></label>
+      <label class="field"><span>الموبايل</span><input class="input" id="ncPhone" inputmode="tel" placeholder="01…" value="${esc(pendingNew ? pendingNew.phone : '')}" /></label>
+      <label class="field"><span>نوع العميل</span>
+        <select class="input" id="ncType">
+          <option value="retail">قطاعي</option>
+          <option value="wholesale">جملة</option>
+        </select>
+      </label>`,
+    actions: [
+      { label: 'إلغاء', cls: 'btn-ghost', onClick: () => { render(el); } },
+      {
+        label: 'تمام', cls: 'btn-primary', onClick: () => {
+          const name = m.el.querySelector('#ncName').value.trim();
+          if (!name) { toast('اكتب اسم العميل', 'err'); return false; }
+          const phone = m.el.querySelector('#ncPhone').value.trim();
+          const type = m.el.querySelector('#ncType').value === 'wholesale' ? 'wholesale' : 'retail';
+          pendingNew = { name, phone, type };
+          customerId = '__new';
+          channel = type;
+          vibrate(10);
+          render(el);
+        }
+      },
+    ],
+  });
+  setTimeout(() => { const i = m.el.querySelector('#ncName'); if (i) i.focus(); }, 80);
+}
+
 export function render(el) {
+  ensureStyles();
   setDirty(() => cart.size > 0, () => { cart = new Map(); });
   if (!warehouseId) warehouseId = mainWarehouse().id;
   const allItems = activeItems();
   const items = allItems.filter((i) => !search || i.name.includes(search) || (i.type || '').includes(search));
   const whs = activeWarehouses();
   const short = shortageInCart();
+  const custs = activeCusts();
 
   el.innerHTML = `
-    <div class="seg" id="chSeg" style="margin-bottom:12px">
-      <button data-ch="retail" class="${channel === 'retail' ? 'on' : ''}">قطاعي</button>
-      <button data-ch="wholesale" class="${channel === 'wholesale' ? 'on' : ''}">جملة</button>
+    <div class="sell-cust" id="custCard">
+      <div class="sell-cust-h">
+        <span class="sell-step">1</span>
+        <span class="sell-cust-t">البيع لمين؟</span>
+        <button type="button" class="sell-newcust" id="newCustBtn">+ عميل جديد</button>
+      </div>
+      <select class="input sell-cust-sel" id="custSel" aria-label="العميل">
+        <option value="" ${!customerId ? 'selected' : ''}>عميل نقدي (من غير اسم)</option>
+        ${custs.map((c) => `<option value="${c.id}" ${c.id === customerId ? 'selected' : ''}>${esc(c.name)}${c.phone ? ' — ' + esc(c.phone) : ''}</option>`).join('')}
+        ${pendingNew ? `<option value="__new" selected>عميل جديد: ${esc(pendingNew.name)}</option>` : ''}
+      </select>
+      <div class="sell-price">
+        <span class="sell-price-l">السعر</span>
+        <div class="seg" id="chSeg">
+          <button type="button" data-ch="retail" class="${channel === 'retail' ? 'on' : ''}">قطاعي</button>
+          <button type="button" data-ch="wholesale" class="${channel === 'wholesale' ? 'on' : ''}">جملة</button>
+        </div>
+      </div>
     </div>
     ${whs.length > 1 ? `
       <label class="field"><span style="font-size:13px">المخزن</span>
@@ -152,6 +282,11 @@ export function render(el) {
           ${whs.map((w) => `<option value="${w.id}" ${w.id === warehouseId ? 'selected' : ''}>${esc(w.name)}</option>`).join('')}
         </select>
       </label>` : ''}
+    <div class="sell-items-h">
+      <span class="sell-step">2</span>
+      <span>الأصناف من المخزن</span>
+      <span class="sell-items-c">${items.length} صنف</span>
+    </div>
     <div class="row sell-search" style="gap:8px;margin-bottom:12px">
       <div style="position:relative;flex:1">
         <input class="input" id="search" placeholder="اكتب اسم الصنف…" value="${esc(search)}" style="padding-left:44px" autocomplete="off" />
@@ -185,24 +320,44 @@ export function render(el) {
     </div>
     ${items.length === 0 ? '<div class="empty">مفيش أصناف — ضيف أصناف من الإعدادات</div>' : ''}
 
-    <div class="total-bar" id="totalBar">
-      ${short ? (allowShort
-        ? `<div class="short-note ok">البيعة هتسجل والرصيد هيبقى بالسالب — تمام</div>`
-        : `<div class="short-note"><span>الرصيد مش كفاية: ${esc(itemTitle(short.item))} — المتاح ${qtyTxt(short.avail)} والمطلوب ${qtyTxt(short.qty)}</span><button class="btn btn-ghost btn-sm" id="allowShortBtn">كمّل</button></div>`) : ''}
-      <button class="sum" id="sumBtn" type="button">
-        <span>${cart.size ? cart.size + (cart.size === 1 ? ' صنف في السلة' : ' أصناف في السلة') : 'اختار الأصناف'}</span>
-        <b>${EGP(cartTotal())}</b>
-      </button>
-      <div class="row" style="gap:8px">
-        <button class="btn btn-primary btn-xl" id="checkoutBtn" style="flex:2" ${cartCount() ? '' : 'disabled'}>إتمام البيعة</button>
-        <button class="btn btn-ghost btn-xl" id="optionsBtn" style="flex:1;font-size:15px" ${cartCount() ? '' : 'disabled'}>آجل / عميل</button>
+    <div class="sell-bar" id="sellBar">
+      <div class="sell-bar-in">
+        ${short ? (allowShort
+          ? `<div class="sell-short ok">البيعة هتسجل والرصيد هيبقى بالسالب — تمام</div>`
+          : `<div class="sell-short"><span>الرصيد مش كفاية: ${esc(itemTitle(short.item))} — المتاح ${qtyTxt(short.avail)} والمطلوب ${qtyTxt(short.qty)}</span><button class="btn btn-ghost btn-sm" id="allowShortBtn" type="button">كمّل</button></div>`) : ''}
+        <button type="button" class="sell-sum" id="sumBtn">
+          <span>${cart.size ? (cart.size + (cart.size === 1 ? ' صنف في السلة · تعديل' : ' أصناف في السلة · تعديل')) : 'السلة فاضية — دوس على الأصناف'}</span>
+          <b>${EGP(cartTotal())}</b>
+        </button>
+        <div class="sell-payrow">
+          <span class="sell-step">3</span>
+          <div class="seg sell-pay" id="paySeg">
+            <button type="button" data-pay="cash">كاش</button>
+            <button type="button" data-pay="credit">آجل</button>
+          </div>
+        </div>
+        <div class="sell-payhint" id="payHint"></div>
+        <button type="button" class="btn btn-primary btn-xl btn-block" id="saveBtn" ${cartCount() ? '' : 'disabled'}>حفظ البيعة</button>
       </div>
     </div>
+    <div id="sellPad"></div>
   `;
 
   el.querySelectorAll('#chSeg button').forEach((b) => {
     b.onclick = () => { channel = b.dataset.ch; render(el); };
   });
+  const custSel = el.querySelector('#custSel');
+  if (custSel) custSel.onchange = () => {
+    const v = custSel.value;
+    if (v === '__new') { openNewCustomer(el); return; }
+    customerId = v;
+    pendingNew = null;
+    const c = v ? customerById(v) : null;
+    if (c && c.type) channel = c.type === 'wholesale' ? 'wholesale' : 'retail';
+    render(el);
+  };
+  const newCustBtn = el.querySelector('#newCustBtn');
+  if (newCustBtn) newCustBtn.onclick = () => openNewCustomer(el);
   const whSel = el.querySelector('#whSel');
   if (whSel) whSel.onchange = () => { warehouseId = whSel.value; render(el); };
   const niBtn = el.querySelector('#newItemSell');
@@ -275,11 +430,137 @@ export function render(el) {
   const allowBtn = el.querySelector('#allowShortBtn');
   if (allowBtn) allowBtn.onclick = () => { allowShort = true; render(el); };
   const sumBtn = el.querySelector('#sumBtn');
-  if (sumBtn) sumBtn.onclick = () => openCheckout(() => render(el));
-  const co = el.querySelector('#checkoutBtn');
-  if (co) co.onclick = () => quickSave(() => render(el));
-  const ob = el.querySelector('#optionsBtn');
-  if (ob) ob.onclick = () => openCheckout(() => render(el));
+  if (sumBtn) sumBtn.onclick = () => openDetails(el);
+  el.querySelectorAll('#paySeg button').forEach((b) => {
+    b.onclick = () => {
+      payment = b.dataset.pay === 'credit' ? 'credit' : 'cash';
+      vibrate(10);
+      syncPay(el);
+    };
+  });
+  const saveBtn = el.querySelector('#saveBtn');
+  if (saveBtn) saveBtn.onclick = () => saveCurrent(el);
+
+  syncPay(el);
+
+  /* مساحة تحت خالص عشان الشريط الثابت ما يغطّيش آخر صنف */
+  const bar = el.querySelector('#sellBar');
+  const pad = el.querySelector('#sellPad');
+  if (bar && pad) pad.style.height = (bar.offsetHeight + 12) + 'px';
+}
+
+/* ---------- تفاصيل البيعة: تعديل السلة + شحن + ملاحظة (اختياري) ---------- */
+function openDetails(el) {
+  const payTxt = payment === 'credit' ? 'آجل' : 'كاش';
+  const body = `
+    <div class="sell-deed">العميل: <b>${esc(customerLabel())}</b> · الدفع: <b>${payTxt}</b></div>
+    <div id="linesBox"></div>
+    <div id="emptyCart" hidden>
+      <div class="empty" style="padding:16px 8px">السلة فاضية — اقفل وضيف أصناف من شاشة البيع</div>
+    </div>
+    <div class="cart-line" id="totalLine" style="border-top:2px solid var(--line);margin-top:4px">
+      <span class="nm" style="font-size:17px">الإجمالي</span>
+      <span class="end" id="totalVal" style="font-size:22px">0 ج</span>
+    </div>
+    <button class="btn btn-ghost btn-block" id="clearCart" style="margin:10px 0 2px">${icon('trash', 'ic-sm')} مسح كل السلة</button>
+    <label class="field"><span>نقل / شحن (اختياري)</span>
+      <input class="input" id="shipInp" inputmode="decimal" placeholder="0" value="${esc(extra.shipping)}" />
+    </label>
+    ${payment === 'credit' ? `<label class="field"><span>دفعة الآن (اختياري)</span>
+      <input class="input" id="partialInp" inputmode="decimal" placeholder="0" value="${esc(extra.partial)}" />
+    </label>` : ''}
+    <label class="field"><span>ملاحظة (اختياري)</span>
+      <input class="input" id="noteInp" placeholder="أي ملاحظة" value="${esc(extra.note)}" />
+    </label>
+  `;
+
+  const m = modal({
+    title: 'تفاصيل البيعة',
+    body,
+    actions: [
+      { label: 'رجوع', cls: 'btn-ghost', onClick: () => { render(el); } },
+    ],
+  });
+
+  const root = m.el;
+
+  function setQty(id, next) {
+    if (next <= 0) { cart.delete(id); return; }
+    cart.set(id, next);
+  }
+
+  function refresh() {
+    const box = root.querySelector('#linesBox');
+    const empty = root.querySelector('#emptyCart');
+    const totalLine = root.querySelector('#totalLine');
+    const clearBtn = root.querySelector('#clearCart');
+    const isEmpty = cart.size === 0;
+
+    box.innerHTML = [...cart.entries()].map(([id, q]) => {
+      const it = S.items.find((i) => i.id === id);
+      return `<div class="cart-line cart-edit" data-lid="${id}">
+        <span class="nm">${esc(itemTitle(it))}<span class="unit-sm">${esc(unitOf(it))} • ${EGP(priceOf(it))}</span></span>
+        <span class="stepper">
+          <button data-act="minus" aria-label="أنقص">−</button>
+          <input class="qty-in" data-qty inputmode="decimal" value="${qtyTxt(q)}" aria-label="الكمية" />
+          <button data-act="plus" aria-label="زود">+</button>
+        </span>
+        <span class="end" style="min-width:66px;text-align:left">${EGP(priceOf(it) * q)}</span>
+        <button class="line-del" data-del aria-label="مسح">${icon('trash', 'ic-sm')}</button>
+      </div>`;
+    }).join('');
+
+    empty.hidden = !isEmpty;
+    totalLine.hidden = isEmpty;
+    clearBtn.hidden = isEmpty;
+    root.querySelector('#totalVal').textContent = EGP(cartTotal());
+    bind();
+  }
+
+  function bind() {
+    root.querySelectorAll('#linesBox .cart-line').forEach((row) => {
+      const id = row.dataset.lid;
+      row.querySelectorAll('.stepper button').forEach((b) => {
+        b.onclick = () => {
+          const cur = cart.get(id) || 0;
+          setQty(id, b.dataset.act === 'plus' ? cur + 1 : cur - 1);
+          refresh();
+        };
+      });
+      const inp = row.querySelector('[data-qty]');
+      if (inp) {
+        inp.onchange = () => {
+          const v = Math.round(num(inp.value) * 1000) / 1000;
+          if (!(v > 0)) { setQty(id, 0); refresh(); return; }
+          setQty(id, v);
+          refresh();
+        };
+        inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } };
+      }
+      const del = row.querySelector('[data-del]');
+      if (del) del.onclick = () => { cart.delete(id); refresh(); };
+    });
+  }
+
+  const shipInp = root.querySelector('#shipInp');
+  if (shipInp) shipInp.oninput = () => {
+    extra.shipping = shipInp.value;
+    const t = cartTotal() + Math.max(0, num(shipInp.value));
+    const el2 = root.querySelector('#totalVal');
+    if (el2) el2.textContent = EGP(Math.round(t * 100) / 100);
+  };
+  const partInp = root.querySelector('#partialInp');
+  if (partInp) partInp.oninput = () => { extra.partial = partInp.value; };
+  const noteInp = root.querySelector('#noteInp');
+  if (noteInp) noteInp.oninput = () => { extra.note = noteInp.value; };
+
+  root.querySelector('#clearCart').onclick = async () => {
+    if (!(await confirmBox('مسح السلة', 'هتمسح كل الأصناف اللي في السلة. متأكد؟', 'امسح', true))) return;
+    cart = new Map();
+    refresh();
+  };
+
+  refresh();
 }
 
 async function saveSale({ payment, customerId, customerName, customerPhone, note, paidAmountInput, shipping }, after, onError) {
@@ -332,240 +613,67 @@ async function saveSale({ payment, customerId, customerName, customerPhone, note
   return inv;
 }
 
-async function quickSave(after) {
+/* حفظ البيعة من الشريط الثابت */
+async function saveCurrent(el) {
   if (!cartCount()) return;
+  if (payment === 'credit' && !customerId) {
+    toast('الآجل بيتسجل على عميل — اختار العميل الأول', 'err');
+    const card = el.querySelector('#custCard');
+    if (card) {
+      card.classList.add('need');
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const cs = el.querySelector('#custSel');
+      if (cs) setTimeout(() => cs.focus(), 260);
+    }
+    return;
+  }
   if (shortageInCart() && !allowShort) { toast('الرصيد مش كفاية — دوس «كمّل» الأول', 'err'); return; }
-  const btn = document.getElementById('checkoutBtn');
+  const btn = el.querySelector('#saveBtn');
   if (btn) { btn.disabled = true; btn.textContent = 'بيحفظ…'; }
   try {
-    await saveSale({ payment: 'cash' }, after);
+    let cid = (customerId && customerId !== '__new') ? customerId : null;
+    let cName = '';
+    let cPhone = '';
+    if (pendingNew) {
+      cName = pendingNew.name;
+      cPhone = pendingNew.phone || '';
+      if (payment === 'credit') {
+        cid = await add('customers', {
+          name: cName, phone: cPhone, type: pendingNew.type || 'retail', active: true, createdAt: new Date().toISOString(),
+        });
+      }
+    } else if (cid) {
+      const c = customerById(cid);
+      cName = c ? c.name : '';
+      cPhone = c ? (c.phone || '') : '';
+    }
+    await saveSale({
+      payment,
+      customerId: cid,
+      customerName: cName,
+      customerPhone: cPhone,
+      note: extra.note,
+      paidAmountInput: extra.partial,
+      shipping: extra.shipping,
+    }, () => {
+      customerId = '';
+      pendingNew = null;
+      payment = 'cash';
+      extra = { shipping: '', note: '', partial: '' };
+      render(el);
+    });
   } catch (e) {
     console.error(e);
     toast('مشكلة في الحفظ: ' + e.message, 'err');
-    if (btn) { btn.disabled = false; btn.textContent = 'إتمام البيعة'; }
+    if (btn) { btn.disabled = false; btn.textContent = 'حفظ البيعة'; }
   }
 }
 
-function openCheckout(after) {
-  const custs = S.customers.filter((c) => c.active !== false);
-  let payment = 'cash';
-  let customerId = '';
-
-  const body = `
-    <div id="linesBox"></div>
-    <div id="emptyCart" hidden>
-      <div class="empty" style="padding:16px 8px">السلة فاضية — اقفل وضيف أصناف من شاشة البيع</div>
-    </div>
-    <div class="cart-line" id="totalLine" style="border-top:2px solid var(--line);margin-top:4px">
-      <span class="nm" style="font-size:17px">الإجمالي</span>
-      <span class="end" id="totalVal" style="font-size:22px">0 ج</span>
-    </div>
-    <button class="btn btn-ghost btn-block" id="clearCart" style="margin:10px 0 2px">${icon('trash', 'ic-sm')} مسح كل السلة</button>
-
-    <div class="seg" id="paySeg" style="margin:12px 0 10px">
-      <button data-pay="cash" class="on">كاش</button>
-      <button data-pay="credit">آجل</button>
-    </div>
-
-    <div class="seg" id="priceSeg" style="margin:0 0 10px">
-      <button data-mode="retail" class="${channel === 'retail' ? 'on' : ''}">سعر قطاعي</button>
-      <button data-mode="wholesale" class="${channel === 'wholesale' ? 'on' : ''}">سعر جملة</button>
-    </div>
-    <div class="s" id="priceHint" style="color:var(--muted);font-size:12px;margin:-6px 0 10px"></div>
-
-    <div class="field" id="custField" hidden>
-      <label>العميل</label>
-      <select class="input" id="custSel">
-        <option value="">— اختار عميل —</option>
-        ${custs.map((c) => `<option value="${c.id}">${esc(c.name)}${c.phone ? ' — ' + esc(c.phone) : ''}</option>`).join('')}
-        <option value="__new">+ عميل جديد</option>
-      </select>
-    </div>
-    <div id="newCustBox" hidden>
-      <div class="grid2">
-        <label class="field"><span>اسم العميل</span><input class="input" id="ncName" placeholder="الاسم" /></label>
-        <label class="field"><span>الموبايل</span><input class="input" id="ncPhone" inputmode="tel" placeholder="01…" /></label>
-      </div>
-      <label class="field"><span>نوع العميل</span>
-        <select class="input" id="ncType">
-          <option value="retail">قطاعي</option>
-          <option value="wholesale">جملة</option>
-        </select>
-      </label>
-    </div>
-    <label class="field" id="partialField" hidden>
-      <span>دفعة الآن (اختياري)</span>
-      <input class="input" id="partialInp" inputmode="decimal" placeholder="0" />
-    </label>
-    <label class="field"><span>نقل / شحن (اختياري)</span>
-      <input class="input" id="shipInp" inputmode="decimal" placeholder="0" />
-    </label>
-    <label class="field"><span>ملاحظة (اختياري)</span><input class="input" id="noteInp" placeholder="أي ملاحظة" /></label>
-  `;
-
-  const m = modal({
-    title: 'السلة',
-    body,
-    actions: [
-      { label: 'إغلاق', cls: 'btn-ghost', onClick: () => { after && after(); } },
-      { label: 'حفظ البيعة', cls: 'btn-primary', onClick: () => { save(); return false; } },
-    ],
-  });
-
-  const root = m.el;
-  const saveBtn = root.querySelector('.modal-actions .btn-primary');
-  const priceHint = root.querySelector('#priceHint');
-  const syncPriceSeg = () => {
-    root.querySelectorAll('#priceSeg button').forEach((b) => b.classList.toggle('on', b.dataset.mode === channel));
-  };
-  const setChannel = (ch, who) => {
-    channel = ch === 'wholesale' ? 'wholesale' : 'retail';
-    syncPriceSeg();
-    if (priceHint) priceHint.textContent = who ? (who + ' — السعر ' + (channel === 'wholesale' ? 'جملة' : 'قطاعي')) : '';
-    refresh();
-  };
-
-  function setQty(id, next) {
-    const it = S.items.find((i) => i.id === id);
-    const avail = availOf(id);
-    if (next <= 0) { cart.delete(id); return; }
-    cart.set(id, next);
-  }
-
-  function refresh() {
-    const box = root.querySelector('#linesBox');
-    const empty = root.querySelector('#emptyCart');
-    const totalLine = root.querySelector('#totalLine');
-    const clearBtn = root.querySelector('#clearCart');
-    const isEmpty = cart.size === 0;
-
-    box.innerHTML = [...cart.entries()].map(([id, q]) => {
-      const it = S.items.find((i) => i.id === id);
-      return `<div class="cart-line cart-edit" data-lid="${id}">
-        <span class="nm">${esc(itemTitle(it))}<span class="unit-sm">${esc(unitOf(it))} • ${EGP(priceOf(it))}</span></span>
-        <span class="stepper">
-          <button data-act="minus" aria-label="أنقص">−</button>
-          <input class="qty-in" data-qty inputmode="decimal" value="${qtyTxt(q)}" aria-label="الكمية" />
-          <button data-act="plus" aria-label="زود">+</button>
-        </span>
-        <span class="end" style="min-width:66px;text-align:left">${EGP(priceOf(it) * q)}</span>
-        <button class="line-del" data-del aria-label="مسح">${icon('trash', 'ic-sm')}</button>
-      </div>`;
-    }).join('');
-
-    empty.hidden = !isEmpty;
-    totalLine.hidden = isEmpty;
-    clearBtn.hidden = isEmpty;
-    root.querySelector('#totalVal').textContent = EGP(cartTotal());
-    if (saveBtn) { saveBtn.disabled = isEmpty; }
-    bind();
-  }
-
-  function bind() {
-    root.querySelectorAll('#linesBox .cart-line').forEach((row) => {
-      const id = row.dataset.lid;
-      row.querySelectorAll('.stepper button').forEach((b) => {
-        b.onclick = () => {
-          const cur = cart.get(id) || 0;
-          setQty(id, b.dataset.act === 'plus' ? cur + 1 : cur - 1);
-          refresh();
-        };
-      });
-      const inp = row.querySelector('[data-qty]');
-      if (inp) {
-        inp.onchange = () => {
-          const v = Math.round(num(inp.value) * 1000) / 1000;
-          if (!(v > 0)) { setQty(id, 0); refresh(); return; }
-          setQty(id, v);
-          refresh();
-        };
-        inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } };
-      }
-      const del = row.querySelector('[data-del]');
-      if (del) del.onclick = () => { cart.delete(id); refresh(); };
-    });
-  }
-
-  const shipInp = root.querySelector('#shipInp');
-  if (shipInp) shipInp.oninput = () => {
-    const t = cartTotal() + Math.max(0, num(shipInp.value));
-    const el2 = root.querySelector('#totalVal');
-    if (el2) el2.textContent = EGP(Math.round(t * 100) / 100);
-  };
-  root.querySelector('#clearCart').onclick = async () => {
-    if (!(await confirmBox('مسح السلة', 'هتمسح كل الأصناف اللي في السلة. متأكد؟', 'امسح', true))) return;
-    cart = new Map();
-    refresh();
-  };
-
-  root.querySelectorAll('#paySeg button').forEach((b) => {
-    b.onclick = () => {
-      payment = b.dataset.pay;
-      root.querySelectorAll('#paySeg button').forEach((x) => x.classList.toggle('on', x === b));
-      root.querySelector('#custField').hidden = payment !== 'credit';
-      root.querySelector('#partialField').hidden = payment !== 'credit';
-    };
-  });
-  const custSel = root.querySelector('#custSel');
-  const applyCustType = (c) => {
-    if (!c) return;
-    setChannel(c.type === 'wholesale' ? 'wholesale' : 'retail', c.name);
-  };
-  custSel.onchange = () => {
-    customerId = custSel.value;
-    root.querySelector('#newCustBox').hidden = custSel.value !== '__new';
-    if (custSel.value === '__new') {
-      const t = root.querySelector('#ncType');
-      setChannel(t && t.value === 'wholesale' ? 'wholesale' : 'retail', 'عميل جديد');
-    } else if (custSel.value) {
-      applyCustType(customerById(custSel.value));
-    } else {
-      setChannel(channel, '');
-    }
-  };
-  const ncType = root.querySelector('#ncType');
-  if (ncType) ncType.onchange = () => setChannel(ncType.value === 'wholesale' ? 'wholesale' : 'retail', 'عميل جديد');
-  root.querySelectorAll('#priceSeg button').forEach((b) => {
-    b.onclick = () => setChannel(b.dataset.mode, 'تغيير يدوي');
-  });
-
-  refresh();
-
-  async function save() {
-    if (cart.size === 0) return;
-    if (shortageInCart() && !allowShort) { toast('الرصيد مش كفاية — دوس «كمّل» في شاشة البيع', 'err'); return; }
-    saveBtn.disabled = true; saveBtn.textContent = 'بيحفظ…';
-    try {
-      let cName = '', cPhone = '', cid = null;
-      if (payment === 'credit') {
-        if (customerId === '__new') {
-          cName = root.querySelector('#ncName').value.trim();
-          cPhone = root.querySelector('#ncPhone').value.trim();
-          if (!cName) { toast('اكتب اسم العميل', 'err'); saveBtn.disabled = false; saveBtn.textContent = 'حفظ البيعة'; return; }
-          const cType = root.querySelector('#ncType') ? root.querySelector('#ncType').value : 'retail';
-          cid = await add('customers', { name: cName, phone: cPhone, type: cType, active: true, createdAt: new Date().toISOString() });
-        } else if (customerId) {
-          const c = customerById(customerId);
-          cid = customerId;
-          cName = c ? c.name : ''; cPhone = c ? (c.phone || '') : '';
-        } else { toast('اختار العميل للآجل', 'err'); saveBtn.disabled = false; saveBtn.textContent = 'حفظ البيعة'; return; }
-      }
-      m.close();
-      await saveSale({
-        payment,
-        customerId: cid,
-        customerName: cName,
-        customerPhone: cPhone,
-        note: root.querySelector('#noteInp').value.trim(),
-        paidAmountInput: root.querySelector('#partialInp') ? root.querySelector('#partialInp').value : 0,
-        shipping: shipInp ? shipInp.value : 0,
-      }, after);
-    } catch (e) {
-      console.error(e);
-      toast('مشكلة في الحفظ: ' + e.message, 'err');
-      saveBtn.disabled = false; saveBtn.textContent = 'حفظ البيعة';
-    }
-  }
+export function resetCart() {
+  cart = new Map();
+  allowShort = false;
+  customerId = '';
+  pendingNew = null;
+  payment = 'cash';
+  extra = { shipping: '', note: '', partial: '' };
 }
-
-export function resetCart() { cart = new Map(); allowShort = false; }
