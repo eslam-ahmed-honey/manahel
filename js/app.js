@@ -26,7 +26,6 @@ import * as orders from './screens/orders.js?v=1798158000';
 import * as qrcards from './screens/qrcards.js?v=1798158000';
 import * as seasons from './screens/seasons.js?v=1798158000';
 import * as suppliers from './screens/suppliers.js?v=1798158000';
-import * as purchases from './screens/purchases.js?v=1798158000';
 import * as treasury from './screens/treasury.js?v=1798158000';
 import * as returns from './screens/returns.js?v=1798158000';
 import * as production from './screens/production.js?v=1798158000';
@@ -40,7 +39,7 @@ import { icon } from './icons.js?v=1798158000';
 
 const suppliersList = { render: (el) => { suppliers.setTab('list'); suppliers.render(el); } };
 const suppliersBills = { render: (el) => { suppliers.setTab('bills'); suppliers.render(el); } };
-const SCREENS = { home, sell, stock, supply, customers, expenses, reports: reportsHub, report: reports, settings, movements, invoices, backup, prices, count, profits, priceadjust, hives, orders, qrcards, seasons, suppliers: suppliersList, bills: suppliersBills, purchases, treasury, returns, production, consignments, opening, log: auditlog, compare };
+const SCREENS = { home, sell, stock, supply, customers, expenses, reports: reportsHub, report: reports, settings, movements, invoices, backup, prices, count, profits, priceadjust, hives, orders, qrcards, seasons, suppliers: suppliersList, bills: suppliersBills, purchases: supply, treasury, returns, production, consignments, opening, log: auditlog, compare };
 const NAV_MAP = { home: 'home', sell: 'sell', stock: 'stock', supply: 'stock', customers: 'customers', reports: 'reports', report: 'reports', seasons: 'reports', profits: 'reports', expenses: 'reports', settings: '', movements: '', invoices: '', backup: '', prices: '', count: '', priceadjust: '', hives: '', orders: '', qrcards: '', suppliers: '', bills: '', purchases: '', treasury: '', returns: '', production: '', consignments: '', opening: '', log: '', compare: '' };
 let currentRoute = 'home';
 
