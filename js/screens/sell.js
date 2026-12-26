@@ -1,5 +1,5 @@
 // شاشة البيع — فاتورة: بحث فوق، والأصناف بتنزل سطور في الفاتورة، وإجمالي ودفع وحفظ تحت
-import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, nextInvoiceNumber, customerById, costPerUnitOf, invoiceRemaining } from '../state.js?v=1798158000';
+import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, nextInvoiceNumber, customerById, customerDebt, costPerUnitOf, invoiceRemaining } from '../state.js?v=1798158000';
 import { setDirty, clearDirty } from '../nav.js?v=1798158000';
 import { add, update } from '../db.js?v=1798158000';
 import { esc, EGP, num, qtyTxt, toast, modal, vibrate, uid, dayKey, confirmBox, unitOptionsHtml, resolveUnit } from '../util.js?v=1798158000';
@@ -13,6 +13,12 @@ import { itemBarcode, normalizeCode } from '../barcode.js?v=1798158000';
 let cart = new Map();
 /* الكمية اللي بتتكتب في الخانة دلوقتي — بتتسجل على طول عشان ما تضيعش لو الشاشة اتعادت */
 let qtyDraft = new Map();
+/* شكل أزرار البيع: 1 شرائح · 2 كروت · 3 زجاجي (للمعاينة من الرابط ?modes=2) */
+const MODE_STYLE = (() => {
+  try { const v = new URLSearchParams(location.search).get('modes'); return ['1', '2', '3'].includes(v) ? v : '1'; } catch (e) { return '1'; }
+})();
+/* تصميم شاشة البيع: عمود شمال على الديسكتوب + صفوف فوق على الموبايل */
+const DESIGN = 'L';
 let channel = 'retail';
 let warehouseId = null;
 let allowShort = false;
@@ -232,6 +238,62 @@ const SELL_CSS = `
 }
 `;
 
+const SELL_CSS3 = `
+/* ===== عمود الشمال (ديسكتوب) — نفس شكل القايمة اليمين ===== */
+.sell-left{display:none}
+@media(min-width:900px){
+  .sell-left{display:block;position:fixed;top:0;left:0;bottom:0;width:236px;height:100dvh;margin:0;padding:0;
+    background:var(--side-bg);border:0;border-right:1px solid var(--side-line);border-radius:0;
+    box-shadow:10px 0 24px -18px rgba(72,52,20,.35);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;z-index:41}
+  .sl-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;font-weight:900;font-size:14px;color:var(--ink);
+    padding:16px 16px 12px;margin:0;background:var(--side-bg);border-bottom:1px solid var(--side-line)}
+  .sl-head .ic{color:var(--honey)}
+  .sl-body{display:flex;flex-direction:column;padding:6px 8px 22px}
+  .sl-group{display:flex;flex-direction:column;gap:2px;padding:2px 0 6px}
+  .sl-group + .sl-group{border-top:1px solid color-mix(in srgb,var(--side-line) 70%,transparent);margin-top:4px;padding-top:6px}
+  .sl-gt{font-size:10.5px;font-weight:900;letter-spacing:.4px;color:var(--muted);padding:10px 12px 5px}
+  .sl-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 8px}
+  .sl-sq{height:62px;border-radius:12px;border:1px solid var(--side-line);background:var(--card);font-family:inherit;
+    font-size:13.5px;font-weight:800;color:var(--ink-2);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+    transition:background .16s var(--ease),color .16s var(--ease)}
+  .sl-sq .ic{width:18px;height:18px;color:var(--muted);opacity:.9}
+  .sl-sq.on{background:var(--honey-soft);color:var(--honey);border-color:color-mix(in srgb,var(--honey) 32%,var(--side-line));box-shadow:inset 3px 0 0 var(--honey)}
+  .sl-sq.on .ic{color:var(--honey);opacity:1}
+  .sx-wrap{display:block!important;padding-left:236px}
+  .sx-modes{display:none!important}
+}
+`;
+
+const SELL_CSS2 = `
+.sx-wrap{display:block}
+.sx-modes{margin-bottom:10px}
+.sx-mg{margin-bottom:8px}
+.sx-mh{font-size:11.5px;font-weight:800;color:var(--muted);margin:0 2px 5px}
+.sx-mrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sx-mb{font-family:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;transition:transform .06s;height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-size:14.5px;color:var(--ink-2)}
+.sx-mb.on{background:linear-gradient(160deg,var(--honey-2),var(--honey));color:#fff;border-color:var(--honey);box-shadow:var(--shadow-sm)}
+.sx-mb:active{transform:scale(.97)}
+.sx-mi{display:inline-flex;align-items:center;opacity:.9}.sx-mb.on .sx-mi{opacity:1}
+.sx-mt{font-weight:800}
+
+/* (اتشالت) */
+.sx-modes.m3{padding:10px;border-radius:18px;background:color-mix(in srgb,var(--card) 55%,transparent);border:1px solid color-mix(in srgb,var(--line) 70%,transparent);backdrop-filter:blur(8px)}
+.sx-modes.m3 .sx-mrow{gap:8px}
+.sx-modes.m3 .sx-mb{height:44px;border-radius:999px;border:1px solid color-mix(in srgb,var(--line) 80%,transparent);background:color-mix(in srgb,var(--card) 70%,transparent);font-size:14px;color:var(--muted)}
+.sx-modes.m3 .sx-mb.on{background:var(--honey);color:#fff;border-color:var(--honey);box-shadow:0 4px 12px -6px color-mix(in srgb,var(--honey) 80%,transparent)}
+
+
+@media(min-width:900px){
+  .sx-wrap{display:grid;grid-template-columns:1fr 214px;gap:16px;align-items:start}
+  .sx-main{grid-column:1;grid-row:1;min-width:0}
+  .sx-modes{grid-column:2;grid-row:1;position:sticky;top:14px;margin:0;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px;box-shadow:var(--shadow-sm)}
+  .sx-mrow{grid-template-columns:1fr}
+  .sx-modes.m1 .sx-mb{height:54px;font-size:15px}
+  .sx-modes.m2 .sx-mb{height:86px}
+  .sx-modes.m3 .sx-mb{height:46px}
+}
+`;
+
 function ensureStyles() {
   let st = document.getElementById('sellStyles');
   if (!st) {
@@ -239,7 +301,7 @@ function ensureStyles() {
     st.id = 'sellStyles';
     document.head.appendChild(st);
   }
-  st.textContent = SELL_CSS;
+  st.textContent = SELL_CSS + SELL_CSS2 + SELL_CSS3;
 }
 
 /* تلميح الدفع */
@@ -300,7 +362,51 @@ export function render(el, opts) {
   if (customerId && customerId !== '__new' && !customerById(customerId)) { customerId = ''; pendingNew = null; }
   const rows = [...cart.entries()].filter(([id]) => S.items.some((i) => i.id === id));
 
+  const modesHtml = `
+    <div class="sx-modes m${MODE_STYLE}" id="sxModes">
+      <div class="sx-mg">
+        <div class="sx-mh">نوع السعر</div>
+        <div class="sx-mrow">
+          <button type="button" class="sx-mb ${channel === 'retail' ? 'on' : ''}" data-ch="retail"><span class="sx-mi">${icon('users','ic-sm')}</span><span class="sx-mt">قطاعي</span></button>
+          <button type="button" class="sx-mb ${channel === 'wholesale' ? 'on' : ''}" data-ch="wholesale"><span class="sx-mi">${icon('box','ic-sm')}</span><span class="sx-mt">جملة</span></button>
+        </div>
+      </div>
+      <div class="sx-mg">
+        <div class="sx-mh">الدفع</div>
+        <div class="sx-mrow">
+          <button type="button" class="sx-mb ${payment === 'cash' ? 'on' : ''}" data-pay="cash"><span class="sx-mi">${icon('money','ic-sm')}</span><span class="sx-mt">كاش</span></button>
+          <button type="button" class="sx-mb ${payment === 'credit' ? 'on' : ''}" data-pay="credit"><span class="sx-mi">${icon('calendar','ic-sm')}</span><span class="sx-mt">آجل</span></button>
+        </div>
+      </div>
+    </div>`;
+
+  const posHtml = '';
+  const bandHtml = '';
+
   el.innerHTML = `
+    <div class="sell-left" aria-label="نوع البيعة">
+      <div class="sl-head">${icon('sell', 'ic-sm')} البيعة</div>
+      <div class="sl-body">
+        <div class="sl-group">
+          <div class="sl-gt">نوع السعر</div>
+          <div class="sl-grid">
+            <button type="button" class="sl-sq ${channel === 'retail' ? 'on' : ''}" data-ch="retail">${icon('users', 'ic-sm')}قطاعي</button>
+            <button type="button" class="sl-sq ${channel === 'wholesale' ? 'on' : ''}" data-ch="wholesale">${icon('box', 'ic-sm')}جملة</button>
+          </div>
+        </div>
+        <div class="sl-group">
+          <div class="sl-gt">الدفع</div>
+          <div class="sl-grid">
+            <button type="button" class="sl-sq ${payment === 'cash' ? 'on' : ''}" data-pay="cash">${icon('money', 'ic-sm')}كاش</button>
+            <button type="button" class="sl-sq ${payment === 'credit' ? 'on' : ''}" data-pay="credit">${icon('calendar', 'ic-sm')}آجل</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="sx-wrap">
+    ${modesHtml}
+    <div class="sx-main">
+    ${bandHtml}
     <div class="sx-top">
       <div class="sx-searchrow">
         <div class="sx-field">
@@ -312,6 +418,8 @@ export function render(el, opts) {
         <button class="sx-ico accent" id="newItemSell" type="button" aria-label="صنف جديد">${icon('plus')}</button>
       </div>
     </div>
+
+    ${posHtml}
 
     <div class="sx-inv" id="invoiceCard">
       <div class="sx-inv-h">
@@ -362,20 +470,6 @@ export function render(el, opts) {
         </select>
         <button class="sx-mini" id="newCustBtn" type="button">+ جديد</button>
       </div>
-      <div class="sx-row">
-        <span class="sx-k">السعر</span>
-        <div class="seg" id="chSeg">
-          <button type="button" data-ch="retail" class="${channel === 'retail' ? 'on' : ''}">قطاعي</button>
-          <button type="button" data-ch="wholesale" class="${channel === 'wholesale' ? 'on' : ''}">جملة</button>
-        </div>
-      </div>
-      <div class="sx-row">
-        <span class="sx-k">الدفع</span>
-        <div class="seg" id="paySeg">
-          <button type="button" data-pay="cash">كاش</button>
-          <button type="button" data-pay="credit">آجل</button>
-        </div>
-      </div>
       ${payment === 'credit' ? `
       <div class="sx-now" id="paidNowBox">
         <div class="sx-now-h"><span>دفع كام دلوقتي؟</span><em>اختياري — سيبه صفر لو ما دفعش</em></div>
@@ -397,7 +491,9 @@ export function render(el, opts) {
       <p class="sx-need" id="payNeed" hidden></p>
     </div>
 
-    <div class="sx-bar" id="sellBar">
+    </div><!-- /sx-main -->
+    </div><!-- /sx-wrap -->
+    <div class="sx-bar bar${DESIGN}" id="sellBar">
       <div class="sx-bar-in">
         ${short ? (allowShort
           ? `<div class="sx-warn ok">البيعة هتسجل والرصيد هيبقى بالسالب — تمام</div>`
@@ -447,10 +543,24 @@ export function render(el, opts) {
     });
     const g = grandTotal();
     const gEl = el.querySelector('#grandVal'); if (gEl) gEl.textContent = EGP(g);
+    const bd = el.querySelector('#bandTot'); if (bd) bd.textContent = EGP(g);
+    const bw = el.querySelector('.sb-wt'); if (bw) bw.textContent = qtyTxt(cartWeightKg()) + ' كجم';
     const bEl = el.querySelector('#barVal'); if (bEl) bEl.textContent = EGP(g);
     const wEl = el.querySelector('#wtVal'); if (wEl) wEl.textContent = qtyTxt(cartWeightKg()) + ' كجم';
     const rEl = el.querySelector('#paidRest b'); if (rEl) rEl.textContent = EGP(g - paidNowVal());
   };
+
+  /* --- كروت الأصناف (تصميم A) --- */
+  el.querySelectorAll('[data-add]').forEach((b) => {
+    b.onclick = () => {
+      const id = b.dataset.add;
+      const cur = effQty(id);
+      qtyDraft.delete(id);
+      cart.set(id, cur + 1);
+      vibrate(10);
+      render(el);
+    };
+  });
 
   /* --- سطور الفاتورة --- */
   el.querySelectorAll('.sx-line').forEach((row) => {
@@ -484,10 +594,10 @@ export function render(el, opts) {
   });
 
   /* --- إعدادات --- */
-  el.querySelectorAll('#chSeg button').forEach((b) => {
-    b.onclick = () => { channel = b.dataset.ch; render(el); };
+  el.querySelectorAll('[data-ch]').forEach((b) => {
+    b.onclick = () => { channel = b.dataset.ch; vibrate(8); render(el); };
   });
-  el.querySelectorAll('#paySeg button').forEach((b) => {
+  el.querySelectorAll('[data-pay]').forEach((b) => {
     b.onclick = () => {
       payment = b.dataset.pay === 'credit' ? 'credit' : 'cash';
       vibrate(10);
@@ -507,7 +617,11 @@ export function render(el, opts) {
     customerId = v;
     pendingNew = null;
     const c = v ? customerById(v) : null;
-    if (c && c.type) channel = c.type === 'wholesale' ? 'wholesale' : 'retail';
+    if (c) {
+      if (c.type) channel = c.type === 'wholesale' ? 'wholesale' : 'retail';
+      /* عميل عليه باقي → آجل تلقائي */
+      if (customerDebt(v) > 0.5) payment = 'credit';
+    }
     render(el);
   };
   el.querySelector('#newCustBtn').onclick = () => openNewCustomer(el);
