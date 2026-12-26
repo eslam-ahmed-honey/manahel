@@ -11,6 +11,8 @@ import { itemSearch, matchesQuery } from '../itemPick.js?v=1798158000';
 import { itemBarcode, normalizeCode } from '../barcode.js?v=1798158000';
 
 let cart = new Map();
+/* الكمية اللي بتتكتب في الخانة دلوقتي — بتتسجل على طول عشان ما تضيعش لو الشاشة اتعادت */
+let qtyDraft = new Map();
 let channel = 'retail';
 let warehouseId = null;
 let allowShort = false;
@@ -22,6 +24,16 @@ let payment = 'cash';     // cash | credit
 let extra = { shipping: '', note: '', partial: '' };
 
 const priceOf = (it) => num(channel === 'wholesale' ? it.wholesalePrice : it.retailPrice);
+/* الكمية المعتمدة للسطر: اللي في الخانة لو لسه بتتكتب، وإلا اللي في السلة */
+const effQty = (id) => (qtyDraft.has(id) ? Math.max(0, num(qtyDraft.get(id))) : (cart.get(id) || 0));
+const commitQtyDrafts = () => {
+  if (!qtyDraft.size) return;
+  for (const [id, raw] of [...qtyDraft.entries()]) {
+    const n = Math.round((Number(raw) || 0) * 1000) / 1000;
+    if (n <= 0) cart.delete(id); else cart.set(id, n);
+  }
+  qtyDraft.clear();
+};
 const cartCount = () => [...cart.values()].reduce((a, b) => a + b, 0);
 const availOf = (id) => stockOf(id, warehouseId);
 const itemTitle = (it) => {
@@ -39,7 +51,8 @@ const customerLabel = () => (pendingNew
 
 /* أول صنف في السلة كميته أكبر من المتاح */
 function shortageInCart() {
-  for (const [id, q] of cart.entries()) {
+  for (const id of cart.keys()) {
+    const q = effQty(id);
     const avail = availOf(id);
     if (q > avail) return { id, qty: q, avail, item: S.items.find((i) => i.id === id) };
   }
@@ -57,7 +70,17 @@ function showShortage(s) {
   });
 }
 
-const cartTotal = () => [...cart.entries()].reduce((a, [id, q]) => a + priceOf(S.items.find((i) => i.id === id) || {}) * q, 0);
+const cartTotal = () => [...cart.keys()].reduce((a, id) => a + priceOf(S.items.find((i) => i.id === id) || {}) * effQty(id), 0);
+/* إجمالي الوزن بالكيلو في الفاتورة */
+const cartWeightKg = () => {
+  let kg = 0;
+  for (const id of cart.keys()) {
+    const it = S.items.find((i) => i.id === id);
+    const w = num(it && it.weightKg);
+    if (w > 0) kg += effQty(id) * w;
+  }
+  return Math.round(kg * 1000) / 1000;
+};
 const shipVal = () => Math.max(0, num(extra.shipping));
 const grandTotal = () => Math.round((cartTotal() + shipVal()) * 100) / 100;
 /* المبلغ المدفوع دلوقتي في البيعة الآجلة */
@@ -301,18 +324,20 @@ export function render(el, opts) {
         const it = S.items.find((i) => i.id === id);
         const price = priceOf(it);
         const avail = availOf(id);
-        const over = q > avail;
+        const qNow = effQty(id);
+        const wKg = num(it && it.weightKg);
+        const over = qNow > avail;
         return `<div class="sx-line" data-lid="${id}">
           <div class="sx-l1">
             <span class="sx-nm">${esc(itemTitle(it))}</span>
-            <span class="sx-tot">${EGP(price * q)}</span>
+            <span class="sx-tot">${EGP(price * qNow)}</span>
             <button class="sx-del" data-del type="button" aria-label="امسح السطر">${icon('x', 'ic-sm')}</button>
           </div>
           <div class="sx-l2">
-            <span class="sx-sub">${esc(unitOf(it))} · <b>${EGP(price)}</b>${over ? ` · <span style="color:var(--danger)">المتاح ${qtyTxt(avail)}</span>` : ''}</span>
+            <span class="sx-sub">${esc(unitOf(it))} · <b>${EGP(price)}</b><span class="sx-wt">${wKg > 0 ? ' · ' + qtyTxt(qNow * wKg) + ' كجم' : ''}</span>${over ? ` · <span style="color:var(--danger)">المتاح ${qtyTxt(avail)}</span>` : ''}</span>
             <span class="sx-step">
               <button data-act="minus" type="button" aria-label="أنقص">−</button>
-              <input class="sx-q" data-q inputmode="decimal" value="${qtyTxt(q)}" aria-label="الكمية" />
+              <input class="sx-q" data-q inputmode="decimal" value="${qtyDraft.has(id) ? esc(qtyDraft.get(id)) : qtyTxt(q)}" aria-label="الكمية" />
               <button data-act="plus" type="button" aria-label="زود">+</button>
             </span>
           </div>
@@ -321,8 +346,9 @@ export function render(el, opts) {
     </div>
 
     <div class="sx-sum">
+      ${cartWeightKg() > 0 ? `<div class="sx-sumrow"><span>الوزن</span><b id="wtVal">${qtyTxt(cartWeightKg())} كجم</b></div>` : ''}
       ${shipVal() > 0 ? `<div class="sx-sumrow"><span>شحن</span><b>${EGP(shipVal())}</b></div>` : ''}
-      <div class="sx-sumrow big"><span>الإجمالي</span><b>${EGP(grandTotal())}</b></div>
+      <div class="sx-sumrow big"><span>الإجمالي</span><b id="grandVal">${EGP(grandTotal())}</b></div>
       <button class="sx-more" id="detailsBtn" type="button">+ شحن أو ملاحظة</button>
     </div>
 
@@ -377,7 +403,7 @@ export function render(el, opts) {
           ? `<div class="sx-warn ok">البيعة هتسجل والرصيد هيبقى بالسالب — تمام</div>`
           : `<div class="sx-warn"><span>الرصيد مش كفاية: ${esc(itemTitle(short.item))} — المتاح ${qtyTxt(short.avail)} والمطلوب ${qtyTxt(short.qty)}</span><button class="btn btn-ghost btn-sm" id="allowShortBtn" type="button">كمّل</button></div>`) : ''}
         <div class="sx-bar-row">
-          <div class="sx-bar-tot"><span>الإجمالي</span><b>${EGP(grandTotal())}</b></div>
+          <div class="sx-bar-tot"><span>الإجمالي</span><b id="barVal">${EGP(grandTotal())}</b></div>
           <button class="sx-save" id="saveBtn" type="button" ${rows.length ? '' : 'disabled'}>${rows.length ? 'حفظ البيعة' : 'اختار صنف الأول'}</button>
         </div>
       </div>
@@ -394,7 +420,8 @@ export function render(el, opts) {
     items: allItems,
     meta: (it) => 'رصيد ' + qtyTxt(stockOf(it.id, warehouseId)) + (it.unitLabel ? ' • ' + it.unitLabel + ' • ' + EGP(priceOf(it)) : ''),
     onPick: (it) => {
-      const cur = cart.get(it.id) || 0;
+      const cur = effQty(it.id);
+      qtyDraft.delete(it.id);
       cart.set(it.id, cur + 1);
       vibrate(12);
       toast('اتضاف: ' + it.name, 'ok');
@@ -403,24 +430,57 @@ export function render(el, opts) {
     onNew: () => { const b = el.querySelector('#newItemSell'); if (b) b.click(); },
   });
 
+  /* --- تحديث الأرقام على الشاشة من غير ما الصفحة تتعاد (وإنت بتكتب الكمية) --- */
+  const paintTotals = () => {
+    el.querySelectorAll('.sx-line').forEach((r) => {
+      const rid = r.dataset.lid;
+      const it2 = S.items.find((i) => i.id === rid);
+      if (!it2) return;
+      const q2 = effQty(rid);
+      const totEl = r.querySelector('.sx-tot');
+      if (totEl) totEl.textContent = EGP(priceOf(it2) * q2);
+      const wtEl = r.querySelector('.sx-wt');
+      if (wtEl) {
+        const w2 = num(it2.weightKg);
+        wtEl.textContent = w2 > 0 ? ' · ' + qtyTxt(q2 * w2) + ' كجم' : '';
+      }
+    });
+    const g = grandTotal();
+    const gEl = el.querySelector('#grandVal'); if (gEl) gEl.textContent = EGP(g);
+    const bEl = el.querySelector('#barVal'); if (bEl) bEl.textContent = EGP(g);
+    const wEl = el.querySelector('#wtVal'); if (wEl) wEl.textContent = qtyTxt(cartWeightKg()) + ' كجم';
+    const rEl = el.querySelector('#paidRest b'); if (rEl) rEl.textContent = EGP(g - paidNowVal());
+  };
+
   /* --- سطور الفاتورة --- */
   el.querySelectorAll('.sx-line').forEach((row) => {
     const id = row.dataset.lid;
-    const setQ = (v, keep) => {
+    const setQ = (v) => {
+      qtyDraft.delete(id);
       const n = Math.round((Number(v) || 0) * 1000) / 1000;
       if (n <= 0) cart.delete(id); else cart.set(id, n);
       vibrate(8);
       const y = window.scrollY;
-      render(el, { focusQty: keep ? id : null });
+      render(el);
       window.scrollTo(0, y);
     };
-    row.querySelector('[data-act="plus"]').onclick = () => setQ((cart.get(id) || 0) + 1);
-    row.querySelector('[data-act="minus"]').onclick = () => setQ((cart.get(id) || 0) - 1);
+    row.querySelector('[data-act="plus"]').onclick = () => setQ(effQty(id) + 1);
+    row.querySelector('[data-act="minus"]').onclick = () => setQ(effQty(id) - 1);
     const inp = row.querySelector('[data-q]');
     inp.onfocus = () => inp.select();
-    inp.onchange = () => setQ(num(inp.value), true);
+    /* بتتسجل وهي بتتكتب — مش لما تسيب الخانة — عشان الرقم ما يضيعش */
+    inp.oninput = () => { qtyDraft.set(id, inp.value); paintTotals(); };
+    /* لما يسيب الخانة: بنسجل الكمية من غير ما نعيد رسم الشاشة —
+       إعادة الرسم هنا بتسحب التركيز من الخانة اللي بيدوس عليها بعدها، فالرقم بيتكتب في السطر الغلط */
+    inp.onchange = () => {
+      const n = Math.round((Number(inp.value) || 0) * 1000) / 1000;
+      qtyDraft.delete(id);
+      if (n <= 0) { cart.delete(id); vibrate(8); render(el); return; }
+      cart.set(id, n);
+      paintTotals();
+    };
     inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } };
-    row.querySelector('[data-del]').onclick = () => { cart.delete(id); vibrate(10); render(el); };
+    row.querySelector('[data-del]').onclick = () => { qtyDraft.delete(id); cart.delete(id); vibrate(10); render(el); };
   });
 
   /* --- إعدادات --- */
@@ -534,6 +594,7 @@ function openDetails(el) {
   root.querySelector('#clearCart').onclick = async () => {
     if (!(await confirmBox('مسح الفاتورة', 'هتمسح كل الأصناف اللي في الفاتورة. متأكد؟', 'امسح', true))) return;
     cart = new Map();
+    qtyDraft = new Map();
     extra = { shipping: '', note: '', partial: '' };
     m.close();
     render(el);
@@ -607,6 +668,7 @@ function askCollect(inv) {
 
 /* حفظ البيعة من الشريط الثابت */
 async function saveCurrent(el) {
+  commitQtyDrafts();
   if (!cartCount()) return;
   if (payment === 'credit' && !customerId) {
     toast('الآجل بيتسجل على عميل — اختار العميل الأول', 'err');
@@ -618,7 +680,11 @@ async function saveCurrent(el) {
     }
     return;
   }
-  if (shortageInCart() && !allowShort) { toast('الرصيد مش كفاية — دوس «كمّل» الأول', 'err'); return; }
+  if (shortageInCart() && !allowShort) {
+    render(el);
+    toast('الرصيد مش كفاية — دوس «كمّل» الأول', 'err');
+    return;
+  }
   const btn = el.querySelector('#saveBtn');
   if (btn) { btn.disabled = true; btn.textContent = 'بيحفظ…'; }
   try {
@@ -662,6 +728,7 @@ async function saveCurrent(el) {
 
 export function resetCart() {
   cart = new Map();
+  qtyDraft = new Map();
   allowShort = false;
   customerId = '';
   pendingNew = null;
