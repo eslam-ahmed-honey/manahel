@@ -27,7 +27,9 @@ function range() {
 
 function lineCost(l) {
   const it = itemById(l.itemId);
-  const cpu = costPerUnitOf(it);
+  /* تكلفة السطر وقت البيع لو متسجلة — عشان ربح الفواتير القديمة ما يتغيرش لو التكلفة زادت بعد كده */
+  const stored = num(l.unitCost);
+  const cpu = stored > 0 ? stored : costPerUnitOf(it);
   if (cpu === null) return { cost: 0, est: true, name: (it && it.name) || l.name || '' };
   return { cost: num(l.qty) * cpu, est: false, name: (it && it.name) || l.name || '' };
 }
@@ -45,7 +47,8 @@ export function render(el) {
   const invs = invoicesIn(from, to).filter((i) => !i.canceled);
   const sales = money2(salesTotal(invs));
   const costInfo = cogsFor(invs);
-  const cogs = money2(costInfo.cogs);
+  /* التكلفة من تكلفة كل سطر وقت بيعه (مش التكلفة الحالية) */
+  const cogs = money2(invs.reduce((a, inv) => a + profitOfInvoice(inv).cost, 0));
   const exp = money2(expensesTotal(expensesIn(from, to)));
   const gross = money2(sales - cogs);
   const net = money2(gross - exp);

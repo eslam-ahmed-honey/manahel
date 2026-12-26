@@ -27,6 +27,17 @@ const linesOf = () => [...cart.entries()].map(([id, v]) => {
   return { itemId: id, name: it.name || '', qty: r3(v.qty), cost: r2(v.cost), total: r2(v.qty * v.cost), unitLabel: it.unitLabel || '', weightKg: num(it.weightKg) };
 });
 const subtotalOf = () => r2(linesOf().reduce((a, l) => a + l.total, 0));
+/* تنبيه: سعر الشراء بقى أعلى من سعر البيع المسجل للصنف */
+const priceWarnOf = (itemId, cost) => {
+  const it = itemById(itemId);
+  const c = num(cost);
+  if (!it || !(c > 0)) return '';
+  const ret = num(it.retailPrice);
+  const wh = num(it.wholesalePrice);
+  if (ret > 0 && c >= ret) return `<span class="sp-warn">⚠ أعلى من سعر البيع (${EGP(ret)})</span>`;
+  if (wh > 0 && c > wh) return `<span class="sp-warn soft">أعلى من سعر الجملة (${EGP(wh)})</span>`;
+  return '';
+};
 const paidVal = () => Math.min(Math.max(0, num(paid)), subtotalOf());
 const restOf = () => r2(Math.max(0, subtotalOf() - (payment === 'cash' ? subtotalOf() : paidVal())));
 
@@ -60,6 +71,8 @@ const CSS = `
 .sp-empty{text-align:center;padding:18px 10px;color:var(--muted);font-size:13px;font-weight:700}
 .sp-note{display:flex;gap:8px;align-items:flex-start;background:color-mix(in srgb,var(--ok) 8%,var(--card));border:1px solid color-mix(in srgb,var(--ok) 25%,var(--line));border-radius:12px;padding:9px 11px;font-size:12px;font-weight:800;color:#1B5C3D;margin:10px 0}
 .sp-totals{padding:10px 12px}
+.sp-warn{display:inline-block;margin-top:4px;font-size:11.5px;font-weight:800;color:#C0392B;background:var(--danger-soft);border-radius:8px;padding:2px 7px}
+.sp-warn.soft{color:#8A5406;background:var(--amber-soft)}
 .sp-tr{display:flex;justify-content:space-between;align-items:center;font-size:13.5px;font-weight:800;color:var(--ink-2);padding:4px 0}
 .sp-tr.big{font-size:15px;color:var(--ink)}
 .sp-tr.big b{font-size:20px;font-weight:900}
@@ -129,6 +142,7 @@ export function render(el, opts) {
             <b>${esc(l.unitLabel)} • المتاح ${qtyTxt(stockOf(l.itemId, mainWarehouse().id))}</b>
             <span class="cost"><span class="lb">شراء</span>
               <input data-cost inputmode="decimal" value="${l.cost}" aria-label="سعر الشراء" /></span>
+            ${priceWarnOf(l.itemId, l.cost)}
           </span>
           <span class="sp-step">
             <button data-act="minus" type="button" aria-label="أنقص">−</button>

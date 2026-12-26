@@ -1,5 +1,5 @@
 // المخزن
-import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, itemById, minStockOf } from '../state.js?v=1798158000';
+import { S, activeItems, activeWarehouses, mainWarehouse, stockOf, itemById, minStockOf, costPerUnitOf } from '../state.js?v=1798158000';
 import { add, update } from '../db.js?v=1798158000';
 import { esc, EGP, num, qtyTxt, toast, modal, fmtDate, fmtTime, uid, dayKey, unitOptionsHtml, resolveUnit, vibrate } from '../util.js?v=1798158000';
 import { icon } from '../icons.js?v=1798158000';
@@ -44,6 +44,7 @@ const STOCK_CSS = `
 .stk-unit{font-size:12px;font-weight:800;color:var(--muted);white-space:nowrap}
 .stk-prices{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11.5px;font-weight:700;color:var(--muted)}
 .stk-prices b{font-weight:900;color:var(--ink-2)}
+.stk-loss{color:#C0392B;font-weight:900}
 .stk-step{display:flex;gap:6px;margin-top:auto}
 .stk-step button{flex:1;height:38px;border:1px solid var(--line);border-radius:10px;background:var(--card-2);
   font-family:inherit;font-size:19px;font-weight:900;color:var(--ink-2);line-height:1}
@@ -115,6 +116,7 @@ export function render(el) {
           <div class="stk-prices">
             <span>قطاعي <b>${EGP(it.retailPrice)}</b></span>
             ${num(it.wholesalePrice) > 0 ? `<span>جملة <b>${EGP(it.wholesalePrice)}</b></span>` : ''}
+            ${(() => { const cpu = costPerUnitOf(it); const rp = num(it.retailPrice); return cpu !== null && rp > 0 && cpu >= rp ? `<span class="stk-loss">التكلفة أعلى من البيع</span>` : ''; })()}
           </div>
           <div class="stk-step">
             <button data-act="minus" type="button" aria-label="أنقص">−</button>
