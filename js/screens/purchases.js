@@ -1,5 +1,5 @@
 // المشتريات — فواتير الشراء من الموردين
-import { S, activeItems, activeWarehouses, mainWarehouse, itemById, supplierById, nextPurchaseNumber, purchaseRemaining, stockOf, costPerUnitOf, allocatedToPurchase, nextSupplierReturnNumber, supplierReturnsOf, supplierReturnedQty, purchaseReturnedTotal } from '../state.js?v=1798158000';
+import { S, activeItems, activeWarehouses, mainWarehouse, itemById, supplierById, supplierDebt, supplierPurchases, nextPurchaseNumber, purchaseRemaining, stockOf, costPerUnitOf, allocatedToPurchase, nextSupplierReturnNumber, supplierReturnsOf, supplierReturnedQty, purchaseReturnedTotal } from '../state.js?v=1798158000';
 import { add, update } from '../db.js?v=1798158000';
 import { esc, EGP, num, qtyTxt, toast, dayKey, fmtDateShort, fmtDate, fmtTime, uid, modal, confirmBox, unitOptionsHtml, resolveUnit } from '../util.js?v=1798158000';
 import { icon } from '../icons.js?v=1798158000';
@@ -711,6 +711,12 @@ export function showPurchase(p, after) {
     <span class="grow"><span class="t">${esc(String(l.name || '').split('—')[0].trim())}</span><span class="s">${num(l.qty)} × ${EGP(l.unitCost)}</span></span>
     <span class="end">${EGP(l.total)}</span>
   </div>`).join('');
+  const sup = p.supplierId ? supplierById(p.supplierId) : null;
+  const supDebt = sup ? supplierDebt(p.supplierId) : 0;
+  const supOthers = sup
+    ? supplierPurchases(p.supplierId).filter((x) => x.id !== p.id)
+        .sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 4)
+    : [];
   const m = modal({
     title: 'فاتورة شراء ' + (p.number || ''),
     body: `
@@ -722,7 +728,17 @@ export function showPurchase(p, after) {
       ${purchaseReturnedTotal(p) > 0 ? `<div class="cart-line"><span class="nm">مرتجع</span><span class="end" style="color:#C0392B">−${EGP(purchaseReturnedTotal(p))}</span></div>` : ''}
       ${(p.payment === 'credit' || allocatedToPurchase(p.id) > 0) ? `<div class="cart-line"><span class="nm">مدفوع</span><span class="end">${EGP(num(p.total) - purchaseRemaining(p))}</span></div>
       <div class="cart-line"><span class="nm">باقي</span><span class="end" style="color:${purchaseRemaining(p) > 0.5 ? '#C0392B' : '#1F7A4D'}">${EGP(purchaseRemaining(p))}</span></div>` : ''}
-      ${p.note ? `<div class="s" style="color:var(--muted);margin-top:6px">ملاحظة: ${esc(p.note)}</div>` : ''}`,
+      ${p.note ? `<div class="s" style="color:var(--muted);margin-top:6px">ملاحظة: ${esc(p.note)}</div>` : ''}
+      ${sup ? `<div class="cart-line" style="border-top:2px solid var(--line);margin-top:10px">
+        <span class="nm">حساب ${esc(sup.name)}</span>
+        <span class="end" style="font-weight:900;color:${supDebt > 0 ? '#C0392B' : '#1F7A4D'}">${supDebt > 0 ? 'عليك له ' + EGP(supDebt) : supDebt < 0 ? 'ليه عندك ' + EGP(Math.abs(supDebt)) : 'الحساب مصفّر'}</span>
+      </div>` : ''}
+      ${sup && supOthers.length ? `<div class="sec-title" style="margin:10px 2px 6px"><h2 style="font-size:15px">آخر فواتير ${esc(sup.name)}</h2></div>
+        ${supOthers.map((o) => `<div class="list-row" data-other="${esc(o.id)}" style="cursor:pointer;margin-bottom:4px">
+          <span class="grow"><span class="t">${esc(o.number || '')}${o.canceled ? ' <span class="badge danger" style="font-size:10px">ملغية</span>' : ''}</span>
+            <span class="s">${fmtDate(o.date)} • ${EGP(num(o.total))}</span></span>
+          <span class="end" style="color:${purchaseRemaining(o) > 0.5 ? '#C0392B' : '#1F7A4D'}">${purchaseRemaining(o) > 0.5 ? 'باقي ' + EGP(purchaseRemaining(o)) : 'مدفوعة'}</span>
+        </div>`).join('')}` : ''}`,
     actions: [
       { label: 'إغلاق', cls: 'btn-ghost' },
       (!p.canceled && purchaseRemaining(p) > 0.5)
@@ -732,11 +748,11 @@ export function showPurchase(p, after) {
         label: 'مرتجع', cls: 'btn-ghost', onClick: () => { setTimeout(() => { m.close(); supplierReturnModal(p, after); }, 60); },
       } : null,
       p.supplierId ? {
-        label: 'كشف حساب المورد', cls: 'btn-ghost', onClick: () => {
+        label: 'كشف حساب المورد', cls: 'btn-ok', onClick: () => {
           setTimeout(async () => {
             m.close();
             try {
-              const mod = await import('./suppliers.js?v=1798160600');
+              const mod = await import('./suppliers.js?v=1798161000');
               mod.supplierPage(p.supplierId, after);
             } catch (e) { console.error(e); }
           }, 60);
@@ -750,6 +766,12 @@ export function showPurchase(p, after) {
       },
       { label: 'حذف نهائي', cls: 'btn-danger', onClick: () => { setTimeout(() => runDelete('purchase', p.id), 60); } },
     ].filter(Boolean),
+  });
+  m.el.querySelectorAll('[data-other]').forEach((row) => {
+    row.onclick = () => {
+      const o = (S.purchases || []).find((x) => x.id === row.dataset.other);
+      if (o) { m.close(); showPurchase(o, after); }
+    };
   });
   return m;
 }
