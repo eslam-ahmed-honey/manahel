@@ -567,23 +567,28 @@ input,select,textarea{max-width:100%;box-sizing:border-box}
   /* الهيدر بيتزق شمال القايمة فمفيش حاجة بتتغطى */
   .topbar{padding-right:calc(236px + 14px)}
   .app-body{display:block;padding:0;padding-right:236px}
-  .side-head{display:flex;align-items:center;gap:6px;font-weight:900;font-size:13.5px;color:var(--muted);
-    padding:14px 16px 10px;border-bottom:1px solid var(--line);margin:0}
+  .side-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;font-weight:900;font-size:14px;color:var(--ink);
+    padding:16px 16px 12px;margin:0;background:var(--side-bg);border-bottom:1px solid var(--side-line);
+    backdrop-filter:saturate(140%) blur(6px)}
   .side-head .ic{color:var(--honey)}
-  .side-list{display:flex;flex-direction:column;gap:1px;padding:8px 8px 18px}
-  .side-item{display:flex;align-items:center;gap:9px;width:100%;text-align:right;padding:9px 10px;border:0;
-    background:transparent;border-radius:10px;font-family:inherit;font-size:13.5px;font-weight:700;color:var(--ink-2);
-    cursor:pointer;transition:background .16s var(--ease),color .16s var(--ease),transform .12s var(--ease)}
-  .side-item .ic{color:var(--muted);flex:0 0 auto}
+  .side-list{display:flex;flex-direction:column;padding:6px 8px 22px}
+  .side-group{display:flex;flex-direction:column;gap:2px;padding:2px 0 6px}
+  .side-group + .side-group{border-top:1px solid color-mix(in srgb,var(--side-line) 70%,transparent);margin-top:4px;padding-top:6px}
+  .side-gt{font-size:10.5px;font-weight:900;letter-spacing:.4px;color:var(--muted);padding:10px 12px 5px;text-transform:none}
+  .side-item{display:flex;align-items:center;gap:10px;width:100%;text-align:right;padding:9px 11px;border:0;
+    background:transparent;border-radius:11px;font-family:inherit;font-size:13.5px;font-weight:800;color:var(--ink-2);
+    cursor:pointer;line-height:1.25;transition:background .16s var(--ease),color .16s var(--ease),transform .12s var(--ease)}
+  .side-item .ic{width:18px;height:18px;color:var(--muted);flex:0 0 auto;opacity:.9}
+  .side-item span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .side-item:active{transform:scale(.985)}
-  .side-item.on{background:var(--honey-soft);color:var(--honey);box-shadow:inset -3px 0 0 var(--honey)}
-  .side-item.on .ic{color:var(--honey)}
+  .side-item.on{background:var(--honey-soft);color:var(--honey);font-weight:900;box-shadow:inset 3px 0 0 var(--honey)}
+  .side-item.on .ic{color:var(--honey);opacity:1}
   .nav-item.more-slot{display:none}
   @media (hover:hover){
     .side-item{transition:background .18s var(--ease),color .18s var(--ease),transform .18s var(--ease),box-shadow .18s var(--ease)}
     .side-item:hover{background:var(--card);color:var(--ink);transform:translateX(-4px);box-shadow:var(--shadow-sm)}
     .side-item:hover .ic{color:var(--honey)}
-    .side-item.on:hover{background:var(--honey-soft);color:var(--honey);box-shadow:inset -3px 0 0 var(--honey), var(--shadow-sm)}
+    .side-item.on:hover{background:var(--honey-soft);color:var(--honey);box-shadow:inset 3px 0 0 var(--honey), var(--shadow-sm)}
   }
 }
 
@@ -753,3 +758,8 @@ input,select,textarea{max-width:100%;box-sizing:border-box}
 .icon-btn[hidden]{display:none}
 #backBtn{background:var(--card-2)}
 #backBtn .ic{width:22px;height:22px}
+
+/* ---------- قايمة «المزيد» على الموبايل: أقسام بعناوين صغيرة ---------- */
+.more-group{margin-bottom:10px}
+.more-gt{font-size:10.5px;font-weight:900;letter-spacing:.3px;color:var(--muted);padding:8px 6px 6px}
+.more-group .more-list{gap:6px}
