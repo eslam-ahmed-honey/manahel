@@ -708,13 +708,17 @@ export function payPurchase(p, after) {
 export function showPurchase(p, after) {
   if (!p) return;
   const rows = (p.lines || []).map((l, i) => `<div class="list-row" style="margin-bottom:6px">
-    <span class="grow"><span class="t">${esc(String(l.name || '').split('—')[0].trim())}</span><span class="s">${num(l.qty)} × ${EGP(l.unitCost)}</span></span>
+    <span class="grow"><span class="t">${esc(String(l.name || '').split('—')[0].trim())}</span><span class="s">${num(l.qty)} × ${EGP(num(l.unitCost) || num(l.cost))}</span></span>
     <span class="end">${EGP(l.total)}</span>
   </div>`).join('');
-  const sup = p.supplierId ? supplierById(p.supplierId) : null;
-  const supDebt = sup ? supplierDebt(p.supplierId) : 0;
-  const supOthers = sup
-    ? supplierPurchases(p.supplierId).filter((x) => x.id !== p.id)
+  /* المورد: بالمعرّف، ولو مش موجود بالاسم (فواتير قديمة) */
+  const sup = (p.supplierId && supplierById(p.supplierId))
+    || (S.suppliers || []).find((x) => x.name && x.name === p.supplierName)
+    || null;
+  const supId = sup ? sup.id : (p.supplierId || '');
+  const supDebt = supId ? supplierDebt(supId) : 0;
+  const supOthers = supId
+    ? supplierPurchases(supId).filter((x) => x.id !== p.id)
         .sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 4)
     : [];
   const m = modal({
@@ -747,13 +751,13 @@ export function showPurchase(p, after) {
       (!p.canceled && (p.lines || []).some((l) => supplierReturnedQty(p.id, l.itemId) < num(l.qty) - 0.0005)) ? {
         label: 'مرتجع', cls: 'btn-ghost', onClick: () => { setTimeout(() => { m.close(); supplierReturnModal(p, after); }, 60); },
       } : null,
-      p.supplierId ? {
+      supId ? {
         label: 'كشف حساب المورد', cls: 'btn-ok', onClick: () => {
           setTimeout(async () => {
             m.close();
             try {
-              const mod = await import('./suppliers.js?v=1798161000');
-              mod.supplierPage(p.supplierId, after);
+              const mod = await import('./suppliers.js?v=1798161400');
+              mod.supplierPage(supId, after);
             } catch (e) { console.error(e); }
           }, 60);
         },
