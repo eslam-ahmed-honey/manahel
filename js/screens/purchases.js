@@ -731,6 +731,17 @@ export function showPurchase(p, after) {
       (!p.canceled && (p.lines || []).some((l) => supplierReturnedQty(p.id, l.itemId) < num(l.qty) - 0.0005)) ? {
         label: 'مرتجع', cls: 'btn-ghost', onClick: () => { setTimeout(() => { m.close(); supplierReturnModal(p, after); }, 60); },
       } : null,
+      p.supplierId ? {
+        label: 'كشف حساب المورد', cls: 'btn-ghost', onClick: () => {
+          setTimeout(async () => {
+            m.close();
+            try {
+              const mod = await import('./suppliers.js?v=1798160600');
+              mod.supplierPage(p.supplierId, after);
+            } catch (e) { console.error(e); }
+          }, 60);
+        },
+      } : null,
       p.canceled ? null : {
         label: 'تعديل الفاتورة', cls: 'btn-primary', onClick: () => { setTimeout(() => { m.close(); startEditPurchase(p); }, 60); },
       },

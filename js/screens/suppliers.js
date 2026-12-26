@@ -6,7 +6,7 @@ import { delBtn } from '../purge.js?v=1798158000';
 import { icon } from '../icons.js?v=1798158000';
 import { logEvent } from '../audit.js?v=1798158000';
 import { whatsappPreview, money, businessName, dateTimeText } from '../messages.js?v=1798158000';
-import { showPurchase, startPurchase, payPurchase, payMethodLabel } from './purchases.js?v=1798158000';
+import { showPurchase, startPurchase, payPurchase, payMethodLabel } from './purchases.js?v=1798160400';
 
 export const SUP_TYPES = [
   { id: 'beekeeper', label: 'نحّال' },
