@@ -1,5 +1,5 @@
 // Service worker — تخزين مؤقت للبرنامج نفسه (يشتغل بدون نت) + إشعارات الموبايل
-const CACHE = 'manahel-v63';
+const CACHE = 'manahel-v64';
 const SHELL = [
   './?v=1798158000',
   './index.html?v=1798158000',
