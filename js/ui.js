@@ -5,7 +5,7 @@ import { esc, EGP, fmtDate, fmtTime, num, qtyTxt, modal, toast, confirmBox, vibr
 import { remove, update, add } from './db.js?v=1798158000';
 import { icon } from './icons.js?v=1798158000';
 import { logEvent } from './audit.js?v=1798158000';
-import { MORE_ITEMS } from './menu.js?v=1798158000';
+import { MORE_ITEMS, MENU_GROUPS } from './menu.js?v=1798158000';
 import { reminderText, whatsappPreview, invoiceStatementText, sendWhatsApp } from './messages.js?v=1798158000';
 import { openReturnModal } from './returnlog.js?v=1798158000';
 
@@ -17,16 +17,29 @@ export function showMoreMenu() {
       <span class="grow"><span class="t">${title}</span>${sub ? `<span class="s">${sub}</span>` : ''}</span>
       <span class="chev">‹</span>
     </button>`;
+  const groupHtml = MENU_GROUPS.map((g) => {
+    const items = MORE_ITEMS.filter((x) => x.g === g.id);
+    if (!items.length) return '';
+    return `<div class="more-group">
+      <div class="more-gt">${g.t}</div>
+      <div class="list more-list">${items.map((x) => item(x.r, x.ic, x.t, x.s)).join('')}</div>
+    </div>`;
+  }).join('');
+  const rest = MORE_ITEMS.filter((x) => !MENU_GROUPS.some((g) => g.id === x.g));
   const m = modal({
     title: 'المزيد',
     body: `
-      <div class="list more-list">
-        ${MORE_ITEMS.map((x) => item(x.r, x.ic, x.t, x.s)).join('')}
-        <button class="list-row more-row" id="themeRow">
-          <span class="ico-box">${icon(dark ? 'sun' : 'moon')}</span>
-          <span class="grow"><span class="t">${dark ? 'الوضع النهاري' : 'الوضع الليلي'}</span><span class="s">تغيير شكل البرنامج</span></span>
-          <span class="chev">‹</span>
-        </button>
+      ${groupHtml}
+      ${rest.length ? `<div class="more-group"><div class="more-gt">المزيد</div><div class="list more-list">${rest.map((x) => item(x.r, x.ic, x.t, x.s)).join('')}</div></div>` : ''}
+      <div class="more-group">
+        <div class="more-gt">الشكل</div>
+        <div class="list more-list">
+          <button class="list-row more-row" id="themeRow">
+            <span class="ico-box">${icon(dark ? 'sun' : 'moon')}</span>
+            <span class="grow"><span class="t">${dark ? 'الوضع النهاري' : 'الوضع الليلي'}</span><span class="s">تغيير شكل البرنامج</span></span>
+            <span class="chev">‹</span>
+          </button>
+        </div>
       </div>`,
     actions: [{ label: 'إغلاق', cls: 'btn-ghost' }],
   });

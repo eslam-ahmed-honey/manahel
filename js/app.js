@@ -34,7 +34,7 @@ import * as opening from './screens/opening.js?v=1798158000';
 import * as auditlog from './screens/log.js?v=1798158000';
 import * as compare from './screens/compare.js?v=1798158000';
 import { ensureWeeklyReport } from './weekly.js?v=1798158000';
-import { MORE_ITEMS } from './menu.js?v=1798158000';
+import { MORE_ITEMS, MENU_GROUPS } from './menu.js?v=1798158000';
 import { icon } from './icons.js?v=1798158000';
 
 const suppliersList = { render: (el) => { suppliers.setTab('list'); suppliers.render(el); } };
@@ -163,16 +163,37 @@ function buildSidebar() {
   if (!el || el.dataset.built === '1') return;
   const dark = currentTheme() === 'dark';
   el.innerHTML = `
-    <div class="side-head">${icon('menu', 'ic-sm')} المزيد</div>
+    <div class="side-head">${icon('menu', 'ic-sm')}<span>القائمة</span></div>
     <div class="side-list">
-      ${MORE_ITEMS.map((x) => `
-        <button class="side-item" data-side="${x.r}">
-          ${icon(x.ic, 'ic-sm')}<span>${x.t}</span>
-        </button>`).join('')}
-      <button class="side-item" id="sideTheme">
-        ${icon(dark ? 'sun' : 'moon', 'ic-sm')}<span>${dark ? 'الوضع النهاري' : 'الوضع الليلي'}</span>
-      </button>
+      ${MENU_GROUPS.map((g) => {
+        const items = MORE_ITEMS.filter((x) => x.g === g.id);
+        if (!items.length) return '';
+        return `<div class="side-group">
+          <div class="side-gt">${g.t}</div>
+          ${items.map((x) => `
+            <button class="side-item" data-side="${x.r}" title="${x.t}">
+              ${icon(x.ic, 'ic-sm')}<span>${x.t}</span>
+            </button>`).join('')}
+        </div>`;
+      }).join('')}
+      <div class="side-group">
+        <div class="side-gt">الشكل</div>
+        <button class="side-item" id="sideTheme">
+          ${icon(dark ? 'sun' : 'moon', 'ic-sm')}<span>${dark ? 'الوضع النهاري' : 'الوضع الليلي'}</span>
+        </button>
+      </div>
     </div>`;
+  /* أي عنصر مالوش قسم يظهر في الآخر */
+  const rest = MORE_ITEMS.filter((x) => !MENU_GROUPS.some((g) => g.id === x.g));
+  if (rest.length) {
+    const list = el.querySelector('.side-list');
+    const box = document.createElement('div');
+    box.className = 'side-group';
+    box.innerHTML = `<div class="side-gt">المزيد</div>` + rest.map((x) => `
+      <button class="side-item" data-side="${x.r}" title="${x.t}">${icon(x.ic, 'ic-sm')}<span>${x.t}</span></button>`).join('');
+    list.insertBefore(box, list.lastElementChild);
+    box.querySelectorAll('[data-side]').forEach((b) => { b.onclick = () => { location.hash = '#/' + b.dataset.side; }; });
+  }
   el.dataset.built = '1';
   el.querySelectorAll('[data-side]').forEach((b) => {
     b.onclick = () => { location.hash = '#/' + b.dataset.side; };
