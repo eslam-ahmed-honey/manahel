@@ -712,8 +712,10 @@ export function showPurchase(p, after) {
     <span class="end">${EGP(l.total)}</span>
   </div>`).join('');
   /* المورد: بالمعرّف، ولو مش موجود بالاسم (فواتير قديمة) */
+  const norm = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
   const sup = (p.supplierId && supplierById(p.supplierId))
-    || (S.suppliers || []).find((x) => x.name && x.name === p.supplierName)
+    || (S.suppliers || []).find((x) => norm(x.name) && norm(x.name) === norm(p.supplierName))
+    || (S.suppliers || []).find((x) => norm(x.name) && norm(p.supplierName) && (norm(p.supplierName).includes(norm(x.name)) || norm(x.name).includes(norm(p.supplierName))))
     || null;
   const supId = sup ? sup.id : (p.supplierId || '');
   const supDebt = supId ? supplierDebt(supId) : 0;
@@ -756,7 +758,7 @@ export function showPurchase(p, after) {
           setTimeout(async () => {
             m.close();
             try {
-              const mod = await import('./suppliers.js?v=1798161400');
+              const mod = await import('./suppliers.js?v=1798161800');
               mod.supplierPage(supId, after);
             } catch (e) { console.error(e); }
           }, 60);
