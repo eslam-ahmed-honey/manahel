@@ -763,3 +763,6 @@ input,select,textarea{max-width:100%;box-sizing:border-box}
 .more-group{margin-bottom:10px}
 .more-gt{font-size:10.5px;font-weight:900;letter-spacing:.3px;color:var(--muted);padding:8px 6px 6px}
 .more-group .more-list{gap:6px}
+
+/* الديسكتوب: القايمة اليمين هي التنقل الوحيد — شيل شريط التنقل العلوي */
+@media (min-width:900px){ .bottomnav{display:none!important} }
